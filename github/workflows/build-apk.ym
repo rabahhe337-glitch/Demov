@@ -41,6 +41,26 @@ jobs:
           npx cap add android
           npx cap copy android
 
+      - name: Add GPS and Internet permissions to AndroidManifest.xml
+        run: |
+          MANIFEST="android/app/src/main/AndroidManifest.xml"
+          node -e '
+            const fs = require("fs");
+            const p = process.argv[1];
+            let xml = fs.readFileSync(p, "utf8");
+            const perms = [
+              "android.permission.INTERNET",
+              "android.permission.ACCESS_COARSE_LOCATION",
+              "android.permission.ACCESS_FINE_LOCATION"
+            ];
+            for (const perm of perms) {
+              if (!xml.includes(perm)) {
+                xml = xml.replace("<manifest", `<manifest>\n    <uses-permission android:name="${perm}" />`);
+              }
+            }
+            fs.writeFileSync(p, xml, "utf8");
+          ' "$MANIFEST"
+
       - name: Build Debug APK
         run: |
           cd android
