@@ -34,10 +34,10 @@ jobs:
           mkdir -p www
           cp index.html www/index.html
 
-      - name: Initialize Capacitor and Android project
+      - name: Initialize Capacitor 6 and Android project
         run: |
           npm init -y
-          npm install @capacitor/core @capacitor/cli @capacitor/android
+          npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6
           npx cap init Demov dz.demov.app --web-dir www
           npx cap add android
           npx cap copy android
@@ -64,6 +64,7 @@ jobs:
 
       - name: Build Debug APK
         run: |
+          yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses >/dev/null 2>&1 || true
           cd android
           chmod +x gradlew
           ./gradlew assembleDebug
