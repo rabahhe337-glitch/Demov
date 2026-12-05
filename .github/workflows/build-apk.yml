@@ -1,4 +1,4 @@
-name: Build Demov Release APK
+  name: Build Demov Release APK
 
 on:
   workflow_dispatch:
@@ -93,33 +93,18 @@ jobs:
         run: |
           yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses >/dev/null 2>&1 || true
           echo "$KEYSTORE_BASE64" | base64 --decode > android/app/demov-release.keystore
+          cat << 'EOF' >> android/app/build.gradle
 
-          GRADLE_FILE="android/app/build.gradle"
-          node -e '
-            const fs = require("fs");
-            const p = process.argv[1];
-            let g = fs.readFileSync(p, "utf8");
-            if (!g.includes("signingConfigs")) {
-              g = g.replace(
-                /buildTypes\s*\{/,
-                `signingConfigs {
-        release {
-            storeFile file("demov-release.keystore")
-            storePassword System.getenv("KEYSTORE_PASSWORD")
-            keyAlias System.getenv("KEY_ALIAS")
-            keyPassword System.getenv("KEY_PASSWORD")
-        }
-    }
-    buildTypes {`
-              );
-            }
-            g = g.replace(
-              /(release\s*\{[\s\S]*?)(minifyEnabled)/,
-              `$1signingConfig signingConfigs.release\n            $2`
-            );
-            fs.writeFileSync(p, g, "utf8");
-          ' "$GRADLE_FILE"
-
+          android.signingConfigs {
+              release {
+                  storeFile file("demov-release.keystore")
+                  storePassword System.getenv("KEYSTORE_PASSWORD")
+                  keyAlias System.getenv("KEY_ALIAS")
+                  keyPassword System.getenv("KEY_PASSWORD")
+              }
+          }
+          android.buildTypes.release.signingConfig = android.signingConfigs.release
+          EOF
           cd android
           chmod +x gradlew
           ./gradlew assembleRelease
@@ -128,4 +113,4 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: demov-release-apk
-          path: android/app/build/outputs/apk/release/app-release.apk
+          path: android/app/build/outputs/apk/release/app-release.apk          
