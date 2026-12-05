@@ -1,4 +1,4 @@
-name: Build Demov Release AAB
+name: Build Demov Release AAB and APK
 
 on:
   workflow_dispatch:
@@ -7,7 +7,7 @@ on:
       - main
 
 jobs:
-  build-release-aab:
+  build-release:
     runs-on: ubuntu-latest
 
     env:
@@ -84,7 +84,7 @@ jobs:
             done
           fi
 
-      - name: Configure release signing and build Release AAB
+      - name: Configure release signing and build Release AAB and APK
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
@@ -107,10 +107,16 @@ jobs:
           EOF
           cd android
           chmod +x gradlew
-          ./gradlew bundleRelease
+          ./gradlew bundleRelease assembleRelease
 
       - name: Upload signed Release AAB artifact
         uses: actions/upload-artifact@v4
         with:
           name: demov-release-aab
           path: android/app/build/outputs/bundle/release/app-release.aab
+
+      - name: Upload signed Release APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: demov-release-apk
+          path: android/app/build/outputs/apk/release/app-release.apk
