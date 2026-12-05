@@ -65,7 +65,7 @@ jobs:
       - name: Replace app icons if present
         run: |
           ICON_FILE=""
-          for f in icon.png app-icon.png logo.png depannage.webp; do
+          for f in demov_icon_512.png icon.png app-icon.png logo.png depannage.webp; do
             if [ -f "$f" ]; then
               ICON_FILE="$f"
               break
