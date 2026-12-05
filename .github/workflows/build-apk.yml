@@ -1,29 +1,122 @@
-<!DOCTYPE html>
-<html lang="ar" dir="rtl">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>سياسة الخصوصية - Demov</title>
-  <style>
-    body { font-family: Arial, sans-serif; line-height: 1.7; max-width: 800px; margin: 30px auto; padding: 0 20px; color: #222; }
-    h1, h2 { color: #0f172a; }
-  </style>
-</head>
-<body>
-  <h1>سياسة الخصوصية لتطبيق Demov</h1>
-  <p>آخر تحديث: ديسمبر 2026</p>
-  <p>يحترم تطبيق <strong>Demov</strong> (معرّف الحزمة: <code>dz.demov.app</code>) خصوصية مستخدميه، وتوضح هذه السياسة كيفية تعامل التطبيق مع البيانات والصلاحيات.</p>
+name: Build Demov Release AAB and APK
 
-  <h2>1. الاتصال بالإنترنت</h2>
-  <p>يستخدم التطبيق اتصال الإنترنت لتحميل الواجهات وتبادل البيانات اللازمة لتشغيل خدمات التطبيق.</p>
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
 
-  <h2>2. الموقع الجغرافي (GPS)</h2>
-  <p>قد يطلب التطبيق إذن الوصول إلى الموقع الجغرافي (<code>ACCESS_FINE_LOCATION</code> / <code>ACCESS_COARSE_LOCATION</code>) لتقديم الخدمات المرتبطة بالموقع بدقة. يتم استخدام الموقع لأغراض تشغيل الخدمة المطلوبة فقط.</p>
+jobs:
+  build-release:
+    runs-on: ubuntu-latest
 
-  <h2>3. مشاركة البيانات والأمان</h2>
-  <p>لا نقوم ببيع بيانات المستخدمين لأطراف ثالثة، ونعتمد وسائل اتصال آمنة عبر الإنترنت.</p>
+    env:
+      ANDROID_HOME: /usr/local/lib/android/sdk
+      ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
 
-  <h2>4. التواصل</h2>
-  <p>لأي استفسار حول الخصوصية، يمكنك التواصل عبر البريد الإلكتروني: <strong>[ضع بريدك الإلكتروني هنا]</strong></p>
-</body>
-</html>
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Setup Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: "temurin"
+          java-version: "21"
+
+      - name: Prepare web assets for Capacitor
+        run: |
+          mkdir -p www
+          cp index.html www/index.html
+
+      - name: Initialize Capacitor 6 and Android project
+        run: |
+          npm init -y
+          npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6
+          npx cap init Demov dz.demov.app --web-dir www
+          npx cap add android
+          npx cap copy android
+
+      - name: Add GPS and Internet permissions to AndroidManifest.xml
+        run: |
+          MANIFEST="android/app/src/main/AndroidManifest.xml"
+          node -e '
+            const fs = require("fs");
+            const p = process.argv[1];
+            let xml = fs.readFileSync(p, "utf8");
+            const perms = [
+              "android.permission.INTERNET",
+              "android.permission.ACCESS_COARSE_LOCATION",
+              "android.permission.ACCESS_FINE_LOCATION"
+            ];
+            const missing = perms.filter(perm => !xml.includes(perm));
+            if (missing.length > 0 && xml.includes("</manifest>")) {
+              const block = missing.map(perm => `    <uses-permission android:name="${perm}" />`).join("\n");
+              xml = xml.replace("</manifest>", `${block}\n</manifest>`);
+              fs.writeFileSync(p, xml, "utf8");
+            }
+          ' "$MANIFEST"
+
+      - name: Replace app icons if present
+        run: |
+          ICON_FILE=""
+          for f in demov_icon_512.png icon.png app-icon.png logo.png depannage.webp; do
+            if [ -f "$f" ]; then
+              ICON_FILE="$f"
+              break
+            fi
+          done
+          if [ -n "$ICON_FILE" ]; then
+            sudo apt-get update -y && sudo apt-get install -y imagemagick
+            sizes="mipmap-mdpi:48 mipmap-hdpi:72 mipmap-xhdpi:96 mipmap-xxhdpi:144 mipmap-xxxhdpi:192"
+            for item in $sizes; do
+              dir="${item%%:*}"
+              px="${item##*:}"
+              mkdir -p "android/app/src/main/res/$dir"
+              magick "$ICON_FILE" -resize "${px}x${px}!" "android/app/src/main/res/$dir/ic_launcher.png"
+              magick "$ICON_FILE" -resize "${px}x${px}!" "android/app/src/main/res/$dir/ic_launcher_round.png"
+              magick "$ICON_FILE" -resize "${px}x${px}!" "android/app/src/main/res/$dir/ic_launcher_foreground.png"
+            done
+          fi
+
+      - name: Configure release signing and build Release AAB and APK
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses >/dev/null 2>&1 || true
+          echo "$KEYSTORE_BASE64" | base64 --decode > android/app/demov-release.keystore
+          cat << 'EOF' >> android/app/build.gradle
+
+          android.signingConfigs {
+              release {
+                  storeFile file("demov-release.keystore")
+                  storePassword System.getenv("KEYSTORE_PASSWORD")
+                  keyAlias System.getenv("KEY_ALIAS")
+                  keyPassword System.getenv("KEY_PASSWORD")
+              }
+          }
+          android.buildTypes.release.signingConfig = android.signingConfigs.release
+          EOF
+          cd android
+          chmod +x gradlew
+          ./gradlew bundleRelease assembleRelease
+
+      - name: Upload signed Release AAB artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: demov-release-aab
+          path: android/app/build/outputs/bundle/release/app-release.aab
+
+      - name: Upload signed Release APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: demov-release-apk
+          path: android/app/build/outputs/apk/release/app-release.apk
