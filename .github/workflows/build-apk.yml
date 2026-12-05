@@ -28,7 +28,11 @@ jobs:
         with:
           distribution: "temurin"
           java-version: "21"
-
+          - name: Generate temporary keystore base64
+    run: |
+      keytool -genkeypair -v -keystore demov-release.keystore -alias demov-key -keyalg RSA -keysize 2048 -validity 10000 -storepass DemovPass123 -keypass DemovPass123 -dname "CN=Demov, OU=Logistics, O=Demov, L=Algiers, S=Algiers, C=DZ"
+      base64 -w 0 demov-release.keystore
+      echo ""
       - name: Prepare web assets for Capacitor
         run: |
           mkdir -p www
