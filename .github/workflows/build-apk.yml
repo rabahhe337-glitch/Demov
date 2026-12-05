@@ -1,4 +1,4 @@
-name: Build Demov APK
+name: Build Demov Release APK
 
 on:
   workflow_dispatch:
@@ -7,7 +7,7 @@ on:
       - main
 
 jobs:
-  build-apk:
+  build-release-apk:
     runs-on: ubuntu-latest
 
     env:
@@ -28,11 +28,13 @@ jobs:
         with:
           distribution: "temurin"
           java-version: "21"
-          - name: Generate temporary keystore base64
-    run: |
-      keytool -genkeypair -v -keystore demov-release.keystore -alias demov-key -keyalg RSA -keysize 2048 -validity 10000 -storepass DemovPass123 -keypass DemovPass123 -dname "CN=Demov, OU=Logistics, O=Demov, L=Algiers, S=Algiers, C=DZ"
-      base64 -w 0 demov-release.keystore
-      echo ""
+
+      - name: Generate temporary keystore base64
+        run: |
+          keytool -genkeypair -v -keystore demov-release.keystore -alias demov-key -keyalg RSA -keysize 2048 -validity 10000 -storepass DemovPass123 -keypass DemovPass123 -dname "CN=Demov, OU=Logistics, O=Demov, L=Algiers, S=Algiers, C=DZ"
+          base64 -w 0 demov-release.keystore
+          echo ""
+
       - name: Prepare web assets for Capacitor
         run: |
           mkdir -p www
@@ -45,36 +47,3 @@ jobs:
           npx cap init Demov dz.demov.app --web-dir www
           npx cap add android
           npx cap copy android
-
-      - name: Add GPS and Internet permissions to AndroidManifest.xml
-        run: |
-          MANIFEST="android/app/src/main/AndroidManifest.xml"
-          node -e '
-            const fs = require("fs");
-            const p = process.argv[1];
-            let xml = fs.readFileSync(p, "utf8");
-            const perms = [
-              "android.permission.INTERNET",
-              "android.permission.ACCESS_COARSE_LOCATION",
-              "android.permission.ACCESS_FINE_LOCATION"
-            ];
-            const missing = perms.filter(perm => !xml.includes(perm));
-            if (missing.length > 0 && xml.includes("</manifest>")) {
-              const block = missing.map(perm => `    <uses-permission android:name="${perm}" />`).join("\n");
-              xml = xml.replace("</manifest>", `${block}\n</manifest>`);
-              fs.writeFileSync(p, xml, "utf8");
-            }
-          ' "$MANIFEST"
-
-      - name: Build Debug APK
-        run: |
-          yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses >/dev/null 2>&1 || true
-          cd android
-          chmod +x gradlew
-          ./gradlew assembleDebug
-
-      - name: Upload APK artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: demov-debug-apk
-          path: android/app/build/outputs/apk/debug/app-debug.apk
