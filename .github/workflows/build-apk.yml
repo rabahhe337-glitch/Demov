@@ -29,12 +29,6 @@ jobs:
           distribution: "temurin"
           java-version: "21"
 
-      - name: Generate temporary keystore base64
-        run: |
-          keytool -genkeypair -v -keystore demov-release.keystore -alias demov-key -keyalg RSA -keysize 2048 -validity 10000 -storepass DemovPass123 -keypass DemovPass123 -dname "CN=Demov, OU=Logistics, O=Demov, L=Algiers, S=Algiers, C=DZ"
-          base64 -w 0 demov-release.keystore
-          echo ""
-
       - name: Prepare web assets for Capacitor
         run: |
           mkdir -p www
@@ -47,3 +41,91 @@ jobs:
           npx cap init Demov dz.demov.app --web-dir www
           npx cap add android
           npx cap copy android
+
+      - name: Add GPS and Internet permissions to AndroidManifest.xml
+        run: |
+          MANIFEST="android/app/src/main/AndroidManifest.xml"
+          node -e '
+            const fs = require("fs");
+            const p = process.argv[1];
+            let xml = fs.readFileSync(p, "utf8");
+            const perms = [
+              "android.permission.INTERNET",
+              "android.permission.ACCESS_COARSE_LOCATION",
+              "android.permission.ACCESS_FINE_LOCATION"
+            ];
+            const missing = perms.filter(perm => !xml.includes(perm));
+            if (missing.length > 0 && xml.includes("</manifest>")) {
+              const block = missing.map(perm => `    <uses-permission android:name="${perm}" />`).join("\n");
+              xml = xml.replace("</manifest>", `${block}\n</manifest>`);
+              fs.writeFileSync(p, xml, "utf8");
+            }
+          ' "$MANIFEST"
+
+      - name: Replace app icons if present
+        run: |
+          ICON_FILE=""
+          for f in icon.png app-icon.png logo.png depannage.webp; do
+            if [ -f "$f" ]; then
+              ICON_FILE="$f"
+              break
+            fi
+          done
+          if [ -n "$ICON_FILE" ]; then
+            sudo apt-get update -y && sudo apt-get install -y imagemagick
+            sizes="mipmap-mdpi:48 mipmap-hdpi:72 mipmap-xhdpi:96 mipmap-xxhdpi:144 mipmap-xxxhdpi:192"
+            for item in $sizes; do
+              dir="${item%%:*}"
+              px="${item##*:}"
+              mkdir -p "android/app/src/main/res/$dir"
+              magick "$ICON_FILE" -resize "${px}x${px}!" "android/app/src/main/res/$dir/ic_launcher.png"
+              magick "$ICON_FILE" -resize "${px}x${px}!" "android/app/src/main/res/$dir/ic_launcher_round.png"
+              magick "$ICON_FILE" -resize "${px}x${px}!" "android/app/src/main/res/$dir/ic_launcher_foreground.png"
+            done
+          fi
+
+      - name: Configure release signing and build Release APK
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses >/dev/null 2>&1 || true
+          echo "$KEYSTORE_BASE64" | base64 --decode > android/app/demov-release.keystore
+
+          GRADLE_FILE="android/app/build.gradle"
+          node -e '
+            const fs = require("fs");
+            const p = process.argv[1];
+            let g = fs.readFileSync(p, "utf8");
+            if (!g.includes("signingConfigs")) {
+              g = g.replace(
+                /buildTypes\s*\{/,
+                `signingConfigs {
+        release {
+            storeFile file("demov-release.keystore")
+            storePassword System.getenv("KEYSTORE_PASSWORD")
+            keyAlias System.getenv("KEY_ALIAS")
+            keyPassword System.getenv("KEY_PASSWORD")
+        }
+    }
+    buildTypes {`
+              );
+            }
+            g = g.replace(
+              /(release\s*\{[\s\S]*?)(minifyEnabled)/,
+              `$1signingConfig signingConfigs.release\n            $2`
+            );
+            fs.writeFileSync(p, g, "utf8");
+          ' "$GRADLE_FILE"
+
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleRelease
+
+      - name: Upload signed Release APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: demov-release-apk
+          path: android/app/build/outputs/apk/release/app-release.apk
