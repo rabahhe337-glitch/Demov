@@ -39,9 +39,9 @@ jobs:
         run: |
           mkdir -p www
           cp index.html www/index.html
+          cp -f *.png *.jpg *.jpeg *.webp www/ 2>/dev/null || true
           if [ -d assets ]; then cp -r assets www/assets; fi
           if [ -f privacy-policy.html ]; then cp privacy-policy.html www/privacy-policy.html; fi
-          if [ -f demov_icon_512.png ]; then cp demov_icon_512.png www/demov_icon_512.png; fi
 
       - name: Init Capacitor and build Android APK
         run: |
@@ -49,6 +49,21 @@ jobs:
           npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6
           npx cap init Demov dz.demov.app --web-dir www
           npx cap add android
+          python3 - <<'EOF'
+          p = "android/app/src/main/AndroidManifest.xml"
+          s = open(p, encoding="utf-8").read()
+          perms = [
+              '<uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />',
+              '<uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />',
+              '<uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />',
+              '<uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />',
+              '<uses-permission android:name="android.permission.CAMERA" />',
+          ]
+          for perm in perms:
+              if perm not in s:
+                  s = s.replace("<application", perm + "\n    <application", 1)
+          open(p, "w", encoding="utf-8").write(s)
+          EOF
           npx cap sync android
           cd android
           if [ -f variables.gradle ]; then
