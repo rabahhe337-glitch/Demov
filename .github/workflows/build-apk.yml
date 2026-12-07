@@ -1,122 +1,605 @@
-name: Build Demov Release AAB and APK
-
-on:
-  workflow_dispatch:
-  push:
-    branches:
-      - main
-
-jobs:
-  build-release:
-    runs-on: ubuntu-latest
-
-    env:
-      ANDROID_HOME: /usr/local/lib/android/sdk
-      ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
-
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: "20"
-
-      - name: Setup Java 21
-        uses: actions/setup-java@v4
-        with:
-          distribution: "temurin"
-          java-version: "21"
-
-      - name: Prepare web assets for Capacitor
-        run: |
-          mkdir -p www
-          cp index.html www/index.html
-
-      - name: Initialize Capacitor 6 and Android project
-        run: |
-          npm init -y
-          npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6
-          npx cap init Demov dz.demov.app --web-dir www
-          npx cap add android
-          npx cap copy android
-
-      - name: Add GPS and Internet permissions to AndroidManifest.xml
-        run: |
-          MANIFEST="android/app/src/main/AndroidManifest.xml"
-          node -e '
-            const fs = require("fs");
-            const p = process.argv[1];
-            let xml = fs.readFileSync(p, "utf8");
-            const perms = [
-              "android.permission.INTERNET",
-              "android.permission.ACCESS_COARSE_LOCATION",
-              "android.permission.ACCESS_FINE_LOCATION"
-            ];
-            const missing = perms.filter(perm => !xml.includes(perm));
-            if (missing.length > 0 && xml.includes("</manifest>")) {
-              const block = missing.map(perm => `    <uses-permission android:name="${perm}" />`).join("\n");
-              xml = xml.replace("</manifest>", `${block}\n</manifest>`);
-              fs.writeFileSync(p, xml, "utf8");
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#090d16" />
+  <meta name="description" content="Demov - منصة ترحيل ونقل الأثاث عبر 58 ولاية جزائرية بإشراف مباشر من الإدارة وتنسيق السائقين والعمال." />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23f97316'/%3E%3Ctext x='32' y='44' text-anchor='middle' fill='%23ffffff' font-family='sans-serif' font-weight='900' font-size='34'%3ED%3C/text%3E%3C/svg%3E" />
+  <title>Demov | ترحيل ونقل الأثاث - 58 ولاية</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Cairo & Inter -->
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=Inter:wght@500;700;800&display=swap" rel="stylesheet" />
+  <!-- Supabase JS Client -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <!-- Leaflet Map for Admin Live GPS Fleet Tracking -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Cairo', 'Inter', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              bg: '#090d16',
+              surface: '#111827',
+              surface2: '#1a2438',
+              accent: '#f97316',
+              accentHover: '#ea580c',
             }
-          ' "$MANIFEST"
-
-      - name: Replace app icons if present
-        run: |
-          ICON_FILE=""
-          for f in demov_icon_512.png icon.png app-icon.png logo.png depannage.webp; do
-            if [ -f "$f" ]; then
-              ICON_FILE="$f"
-              break
-            fi
-          done
-          if [ -n "$ICON_FILE" ]; then
-            sudo apt-get update -y && sudo apt-get install -y imagemagick
-            sizes="mipmap-mdpi:48 mipmap-hdpi:72 mipmap-xhdpi:96 mipmap-xxhdpi:144 mipmap-xxxhdpi:192"
-            for item in $sizes; do
-              dir="${item%%:*}"
-              px="${item##*:}"
-              mkdir -p "android/app/src/main/res/$dir"
-              magick "$ICON_FILE" -resize "${px}x${px}!" "android/app/src/main/res/$dir/ic_launcher.png"
-              magick "$ICON_FILE" -resize "${px}x${px}!" "android/app/src/main/res/$dir/ic_launcher_round.png"
-              magick "$ICON_FILE" -resize "${px}x${px}!" "android/app/src/main/res/$dir/ic_launcher_foreground.png"
-            done
-          fi
-
-      - name: Configure release signing and build Release AAB and APK
-        env:
-          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
-          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
-          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
-        run: |
-          yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses >/dev/null 2>&1 || true
-          echo "$KEYSTORE_BASE64" | base64 --decode > android/app/demov-release.keystore
-          cat << 'EOF' >> android/app/build.gradle
-
-          android.signingConfigs {
-              release {
-                  storeFile file("demov-release.keystore")
-                  storePassword System.getenv("KEYSTORE_PASSWORD")
-                  keyAlias System.getenv("KEY_ALIAS")
-                  keyPassword System.getenv("KEY_PASSWORD")
-              }
           }
-          android.buildTypes.release.signingConfig = android.signingConfigs.release
-          EOF
-          cd android
-          chmod +x gradlew
-          ./gradlew bundleRelease assembleRelease
+        }
+      }
+    }
+  </script>
+  <style>
+    * { -webkit-tap-highlight-color: transparent; }
+    body {
+      background: radial-gradient(circle at top, #172554 0%, #090d16 55%);
+      color: #f8fafc;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+    ::-webkit-scrollbar { width: 5px; height: 5px; }
+    ::-webkit-scrollbar-track { background: #090d16; }
+    ::-webkit-scrollbar-thumb { background: #334155; border-radius: 999px; }
+    .glass-header {
+      background: rgba(9, 13, 22, 0.9);
+      backdrop-filter: blur(14px);
+    }
+    .glass-nav {
+      background: rgba(9, 13, 22, 0.96);
+      backdrop-filter: blur(16px);
+    }
+    .fade-in {
+      animation: fadeIn 0.22s ease-out;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes floatBox {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-4px); }
+    }
+    @keyframes liftWorker {
+      0%, 100% { transform: translateY(0px) rotate(0deg); }
+      50% { transform: translateY(-3px) rotate(-1.5deg); }
+    }
+    .anim-float { animation: floatBox 2.8s ease-in-out infinite; }
+    .anim-lift { animation: liftWorker 2.2s ease-in-out infinite; }
+    @media (prefers-reduced-motion: reduce) {
+      .anim-float, .anim-lift, .fade-in { animation: none !important; }
+    }
+    html, body {
+      overscroll-behavior-y: none;
+      -webkit-font-smoothing: antialiased;
+    }
+    button, nav, header {
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    .view-enter {
+      animation: appSlideIn 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    @keyframes appSlideIn {
+      from { opacity: 0; transform: translateY(12px) scale(0.985); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .app-dock {
+      background: rgba(13, 19, 33, 0.92);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      box-shadow: 0 12px 32px -4px rgba(0, 0, 0, 0.7), 0 0 0 1px rgba(255, 255, 255, 0.08);
+    }
+  </style>
+</head>
+<body class="pb-28">
+  <!-- Native App Welcome / Onboarding Splash Screen -->
+  <div id="welcome-screen" class="fixed inset-0 z-50 bg-gradient-to-b from-[#0f172a] via-[#090d16] to-[#060911] flex flex-col justify-between p-6 overflow-y-auto transition-all duration-500">
+    <div class="flex items-center justify-between pt-2">
+      <div class="flex items-center gap-2.5">
+        <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-orange-500 to-amber-600 flex items-center justify-center font-black text-2xl text-white shadow-lg shadow-orange-500/35">D</div>
+        <div>
+          <span class="text-xl font-black tracking-wide text-white block leading-none">Demov</span>
+          <span class="text-[11px] font-bold text-emerald-400">إشراف إداري مباشر • 58 ولاية</span>
+        </div>
+      </div>
+      <span class="px-3 py-1 rounded-full bg-white/5 border border-white/10 text-[11px] font-bold text-slate-300">الجزائر 🇩🇿</span>
+    </div>
 
-      - name: Upload signed Release AAB artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: demov-release-aab
-          path: android/app/build/outputs/bundle/release/app-release.aab
+    <div class="my-auto py-6 text-center space-y-5 max-w-md mx-auto">
+      <div class="relative mx-auto w-28 h-28 rounded-3xl bg-gradient-to-tr from-orange-500/25 via-amber-500/10 to-emerald-500/20 border border-orange-500/30 flex items-center justify-center shadow-2xl shadow-orange-500/15">
+        <span class="text-5xl anim-float">🚚</span>
+        <span class="absolute -bottom-2 -right-2 px-2.5 py-0.5 rounded-full bg-emerald-500 text-slate-950 font-black text-[10px] shadow-md">58 ولاية</span>
+      </div>
 
-      - name: Upload signed Release APK artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: demov-release-apk
-          path: android/app/build/outputs/apk/release/app-release.apk
+      <div class="space-y-2.5">
+        <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-orange-500/15 border border-orange-500/30 text-orange-300 text-xs font-extrabold">
+          <span>✨ مرحباً بك في بيتك الجديد قبل أن تصل إليه</span>
+        </div>
+        <h1 class="text-2xl sm:text-3xl font-black text-white leading-snug">
+          نرحّل لك أثاثك بكل <span class="text-transparent bg-clip-text bg-gradient-to-l from-orange-400 to-amber-300">أمان وراحة بال</span>
+        </h1>
+        <p class="text-xs sm:text-sm text-slate-300 leading-relaxed px-2">
+          لا قلق بعد اليوم من عناء النقل أو البحث عن شاحنة وعمال. أرسل طلبك في ثوانٍ، وتتولى إدارتنا شخصياً تنسيق <strong>أفضل سائق وعمال محترفين</strong> لباب منزلك في أي ولاية.
+        </p>
+      </div>
+
+      <div class="grid grid-cols-3 gap-2 text-center pt-1">
+        <div class="p-2.5 rounded-2xl bg-white/[0.03] border border-white/10">
+          <div class="text-lg mb-0.5">🛡️</div>
+          <div class="text-[11px] font-extrabold text-white">إشراف مباشر</div>
+          <div class="text-[10px] text-slate-400">متابعة خطوة بخطوة</div>
+        </div>
+        <div class="p-2.5 rounded-2xl bg-white/[0.03] border border-white/10">
+          <div class="text-lg mb-0.5">💪</div>
+          <div class="text-[11px] font-extrabold text-white">عمال ثقة</div>
+          <div class="text-[10px] text-slate-400">رفع وتنزيل بعناية</div>
+        </div>
+        <div class="p-2.5 rounded-2xl bg-white/[0.03] border border-white/10">
+          <div class="text-lg mb-0.5">⚡</div>
+          <div class="text-[11px] font-extrabold text-white">استجابة سريعة</div>
+          <div class="text-[10px] text-slate-400">عبر 58 ولاية</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="space-y-2.5 max-w-md mx-auto w-full pb-2">
+      <button type="button" onclick="enterApp('client')" class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-orange-500 via-orange-600 to-amber-600 text-white font-black text-sm shadow-xl shadow-orange-500/30 active:scale-[0.98] transition flex items-center justify-center gap-2">
+        <span>ابدأ طلب الترحيل الآن</span>
+        <span class="text-base">⬅️</span>
+      </button>
+      <button type="button" onclick="enterApp('driver')" class="w-full py-3 rounded-2xl bg-slate-900/90 hover:bg-slate-800 border border-slate-700/80 text-slate-200 font-bold text-xs active:scale-[0.98] transition">
+        أنا سائق شاحنة أو عامل رفع وتنزيل
+      </button>
+    </div>
+  </div>
+
+  <!-- Toast Notification Banner -->
+  <div id="toast-container" aria-live="polite" class="fixed top-16 left-4 right-4 z-50 flex flex-col items-center pointer-events-none gap-2"></div>
+
+  <!-- Custom Modal Dialog -->
+  <div id="custom-modal" role="dialog" aria-modal="true" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-[#111827] border border-slate-700/80 rounded-2xl w-full max-w-sm p-5 shadow-2xl fade-in">
+      <h3 id="modal-title" class="text-lg font-extrabold text-white mb-2"></h3>
+      <p id="modal-desc" class="text-xs text-slate-300 mb-3 leading-relaxed"></p>
+      <div id="modal-input-wrap" class="mb-4 hidden">
+        <input id="modal-input" type="text" class="w-full px-3.5 py-2.5 rounded-xl bg-[#090d16] border border-slate-700 text-white text-sm focus:border-orange-500 outline-none" />
+      </div>
+      <div class="flex gap-2">
+        <button id="modal-confirm-btn" type="button" class="flex-1 py-2.5 rounded-xl bg-gradient-to-r from-orange-500 to-orange-600 text-white font-bold text-sm shadow-lg shadow-orange-500/20">تأكيد</button>
+        <button id="modal-cancel-btn" type="button" onclick="closeModal()" class="flex-1 py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-slate-200 font-bold text-sm">إلغاء</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- File Review Modal (For Admin to inspect Driver & Worker Documents) -->
+  <div id="files-modal" role="dialog" aria-modal="true" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-[#111827] border border-slate-700 rounded-2xl w-full max-w-md max-h-[88vh] flex flex-col p-5 shadow-2xl fade-in">
+      <div class="flex items-center justify-between mb-3 pb-2 border-b border-slate-800">
+        <h3 id="files-modal-title" class="text-base font-extrabold text-white">مراجعة ملف ووثائق المتقدم</h3>
+        <button type="button" onclick="closeFilesModal()" aria-label="إغلاق" class="text-slate-400 hover:text-white text-xl leading-none">&times;</button>
+      </div>
+      <div id="files-modal-body" class="overflow-y-auto space-y-3 text-xs text-slate-200 pr-1"></div>
+      <div id="files-modal-actions" class="mt-4 pt-3 border-t border-slate-800 grid grid-cols-3 gap-2"></div>
+    </div>
+  </div>
+
+  <!-- Privacy Policy & Terms Modal -->
+  <div id="legal-modal" role="dialog" aria-modal="true" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-[#111827] border border-slate-700 rounded-2xl w-full max-w-md max-h-[85vh] flex flex-col p-5 shadow-2xl fade-in">
+      <div class="flex items-center justify-between mb-3 pb-2 border-b border-slate-800">
+        <h3 class="text-base font-extrabold text-white">سياسة الخصوصية وشروط الاستخدام</h3>
+        <button type="button" onclick="toggleLegalModal(false)" aria-label="إغلاق" class="text-slate-400 hover:text-white text-xl leading-none">&times;</button>
+      </div>
+      <div class="overflow-y-auto space-y-3 text-xs text-slate-300 leading-relaxed pr-1">
+        <p><strong class="text-orange-400">1. سرية طلبات الترحيل:</strong> جميع طلبات النقل التي يرسلها الزبائن تُوجَّه حصرياً لإدارة Demov ولا تُنشر للعموم أو لأي طرف ثالث، وتقوم الإدارة بالتواصل الخاص مع الزبون لتزويده برقم السائق والعمال المعتمدين.</p>
+        <p><strong class="text-orange-400">2. التوثيق وتتبع GPS الإلزامي:</strong> تُستخدم وثائق السائقين والعمال للتحقق الإداري الحصري، كما يُشترط تفعيل نظام تحديد المواقع <strong>GPS</strong> أثناء العمل لتمكين الإدارة من المتابعة المباشرة وضمان سلامة عمليات الترحيل.</p>
+        <p><strong class="text-orange-400">3. شروط السائقين والعمولة:</strong> يلتزم السائق بدفع مبلغ رمزي يُحدَّد لاحقاً من طرف الإدارة نظير كل عملية توصيل أو تفعيل، مع الالتزام التام بحسن معاملة الزبون وسلامة المنقولات.</p>
+        <p><strong class="text-orange-400">4. حقوق المستخدم وحذف البيانات:</strong> يحق للمستخدم حذف بياناته المحلية أو طلب حذف ملفه من الإدارة في أي وقت.</p>
+      </div>
+      <div class="mt-4 pt-2 border-t border-slate-800 flex justify-end">
+        <button type="button" onclick="toggleLegalModal(false)" class="px-4 py-2 rounded-xl bg-orange-500 text-white font-bold text-xs">فهمت</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Top Sticky App Header -->
+  <header class="glass-header sticky top-0 z-40 border-b border-slate-800/80 px-4 py-3 flex items-center justify-between gap-2">
+    <div class="flex items-center gap-2.5 cursor-pointer" onclick="switchTab('client')">
+      <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-orange-500 to-orange-600 flex items-center justify-center font-black text-xl text-white shadow-lg shadow-orange-500/30">
+        D
+      </div>
+      <div>
+        <div class="text-lg font-black tracking-wide leading-tight flex items-center gap-1.5">
+          <span>Demov</span>
+          <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-orange-500/15 text-orange-400 border border-orange-500/30">DZ</span>
+        </div>
+        <div id="conn-status-badge" class="text-xs sm:text-sm font-extrabold text-emerald-400 flex items-center gap-1.5 mt-0.5">
+          <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 inline-block animate-pulse"></span>
+          <span>إشراف إداري مباشر • متصل بالـ Worker</span>
+        </div>
+      </div>
+    </div>
+    <div class="flex items-center gap-1.5">
+      <button type="button" onclick="openWelcomeScreen()" class="px-2.5 py-1.5 rounded-full bg-orange-500/15 border border-orange-500/30 text-[11px] font-bold text-orange-300 active:scale-95 transition">
+        الرئيسية
+      </button>
+      <button type="button" onclick="toggleLegalModal(true)" class="px-2.5 py-1.5 rounded-full bg-slate-800/70 border border-slate-700/80 text-[11px] font-bold text-slate-300 active:scale-95 transition">
+        الخصوصية
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Mobile Container -->
+  <main class="max-w-xl mx-auto px-3.5 pt-4">
+
+    <!-- Hero Banner -->
+    <section class="rounded-2xl bg-gradient-to-br from-orange-500/20 via-[#111827] to-[#0f172a] border border-orange-500/35 p-4 mb-4 shadow-xl overflow-hidden">
+      <div class="flex items-start justify-between gap-2 mb-2">
+        <div>
+          <div class="text-[11px] font-extrabold text-orange-300 mb-0.5">أهلاً بك زبوننا الكريم 👋</div>
+          <h1 class="text-base sm:text-lg font-black text-white">نقل وترحيل الأثاث براحة وأمان تام</h1>
+          <p class="text-xs text-slate-300 mt-1 leading-relaxed">
+            سواء كنت تنتقل إلى بيت جديد أو تنقل أغراضك، نوفّر لك <strong>هاربين، فورقون أو كاميون</strong> مع عمال ثقة يعتنون بأثاثك كأنه أثاثهم، تحت إشراف إداري مباشر.
+          </p>
+        </div>
+        <span class="shrink-0 px-2.5 py-1 rounded-full text-[11px] font-bold bg-orange-500/20 text-orange-300 border border-orange-500/40">58 ولاية</span>
+      </div>
+
+      <!-- Interactive Scene -->
+      <div class="relative mt-2 rounded-2xl bg-[#090d16]/90 border border-slate-800/90 p-2.5">
+        <div class="flex items-center justify-between text-[11px] text-slate-400 px-1 mb-1">
+          <span class="flex items-center gap-1.5">
+            <span class="w-2 h-2 rounded-full bg-orange-500 animate-pulse"></span>
+            <strong class="text-slate-200" id="hero-scene-caption">هاربين محمّلة بالقش + عمال يرفدون الأثاث</strong>
+          </span>
+          <button type="button" onclick="toggleHeroSceneMode()" class="px-2 py-0.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-[10px] font-bold text-orange-300 border border-slate-700 transition">
+            تبديل المشهد
+          </button>
+        </div>
+
+        <svg viewBox="0 0 640 190" class="w-full h-auto rounded-xl bg-gradient-to-b from-[#0f172a] via-[#111827] to-[#0b1120]" role="img" aria-label="هاربين ترحل في قش وعمال يرفدون الأثاث">
+          <defs>
+            <linearGradient id="truckBodyGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#f97316" />
+              <stop offset="100%" stop-color="#c2410c" />
+            </linearGradient>
+            <linearGradient id="boxGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stop-color="#fbbf24" />
+              <stop offset="100%" stop-color="#d97706" />
+            </linearGradient>
+          </defs>
+
+          <rect x="28" y="42" width="44" height="114" rx="4" fill="#1e293b" opacity="0.45" />
+          <rect x="80" y="64" width="36" height="92" rx="4" fill="#1e293b" opacity="0.35" />
+          <rect x="515" y="48" width="48" height="108" rx="4" fill="#1e293b" opacity="0.4" />
+          <rect x="570" y="70" width="42" height="86" rx="4" fill="#1e293b" opacity="0.3" />
+
+          <rect x="0" y="154" width="640" height="36" fill="#070b14" />
+          <line x1="0" y1="154" x2="640" y2="154" stroke="#334155" stroke-width="2" />
+          <line x1="20" y1="172" x2="620" y2="172" stroke="#f97316" stroke-width="2" stroke-dasharray="14 12" opacity="0.55" />
+
+          <g id="harbin-truck">
+            <rect x="235" y="76" width="185" height="62" rx="6" fill="#1e293b" stroke="#475569" stroke-width="2" />
+            <line x1="242" y1="92" x2="414" y2="92" stroke="#94a3b8" stroke-width="2" opacity="0.6" />
+            <line x1="242" y1="108" x2="414" y2="108" stroke="#94a3b8" stroke-width="2" opacity="0.6" />
+            <line x1="235" y1="136" x2="188" y2="152" stroke="#f97316" stroke-width="4" stroke-linecap="round" />
+
+            <g class="anim-float">
+              <rect x="352" y="34" width="56" height="44" rx="4" fill="#b45309" stroke="#fbbf24" stroke-width="1.5" />
+              <line x1="380" y1="34" x2="380" y2="78" stroke="#78350f" stroke-width="1.5" />
+              <circle cx="375" cy="56" r="2" fill="#fef08a" />
+              <circle cx="385" cy="56" r="2" fill="#fef08a" />
+
+              <rect x="304" y="44" width="42" height="34" rx="4" fill="url(#boxGrad)" stroke="#fef08a" stroke-width="1" />
+              <line x1="312" y1="56" x2="338" y2="56" stroke="#92400e" stroke-width="2" stroke-linecap="round" />
+              <line x1="312" y1="64" x2="330" y2="64" stroke="#92400e" stroke-width="2" stroke-linecap="round" />
+
+              <rect x="246" y="54" width="52" height="24" rx="11" fill="#e2e8f0" stroke="#94a3b8" stroke-width="1.5" />
+              <ellipse cx="296" cy="66" rx="5" ry="11" fill="#cbd5e1" stroke="#64748b" stroke-width="1.2" />
+            </g>
+
+            <path d="M420 82 L466 82 Q476 82 480 92 L494 116 Q498 122 498 130 L498 138 L420 138 Z" fill="url(#truckBodyGrad)" />
+            <path d="M428 90 L462 90 Q468 90 471 97 L479 112 L428 112 Z" fill="#0f172a" stroke="#e2e8f0" stroke-width="1.5" />
+            <path d="M433 94 L452 94 L445 108 L433 108 Z" fill="#38bdf8" opacity="0.35" />
+            <rect x="488" y="122" width="10" height="7" rx="2" fill="#fef08a" />
+            <rect x="260" y="114" width="130" height="18" rx="5" fill="#090d16" opacity="0.85" />
+            <text x="325" y="127" text-anchor="middle" fill="#fb923c" font-size="11" font-weight="900">DEMOV • نقل القش</text>
+
+            <g>
+              <circle cx="276" cy="140" r="16" fill="#0f172a" stroke="#64748b" stroke-width="3" />
+              <circle cx="276" cy="140" r="7" fill="#94a3b8" />
+              <circle cx="462" cy="140" r="16" fill="#0f172a" stroke="#64748b" stroke-width="3" />
+              <circle cx="462" cy="140" r="7" fill="#94a3b8" />
+            </g>
+          </g>
+
+          <g id="worker-lifting" class="anim-lift">
+            <rect x="132" y="72" width="44" height="32" rx="4" fill="url(#boxGrad)" stroke="#fef08a" stroke-width="1.5" />
+            <line x1="140" y1="84" x2="168" y2="84" stroke="#92400e" stroke-width="2" />
+            <text x="154" y="96" text-anchor="middle" fill="#78350f" font-size="9" font-weight="800">قش</text>
+
+            <circle cx="134" cy="84" r="8" fill="#fdba74" />
+            <path d="M125 81 Q134 72 143 81 Z" fill="#f97316" />
+            <rect x="126" y="92" width="16" height="28" rx="5" fill="#f97316" />
+            <path d="M140 96 L154 88" stroke="#fdba74" stroke-width="4.5" stroke-linecap="round" />
+            <line x1="130" y1="120" x2="124" y2="152" stroke="#1e293b" stroke-width="5" stroke-linecap="round" />
+            <line x1="138" y1="120" x2="146" y2="152" stroke="#1e293b" stroke-width="5" stroke-linecap="round" />
+          </g>
+
+          <g id="worker-carrying" class="anim-float">
+            <rect x="66" y="78" width="46" height="24" rx="5" fill="#38bdf8" stroke="#bae6fd" stroke-width="1.5" />
+            <rect x="72" y="70" width="34" height="10" rx="3" fill="#0284c7" />
+
+            <circle cx="88" cy="88" r="8" fill="#fdba74" />
+            <path d="M79 85 Q88 76 97 85 Z" fill="#eab308" />
+            <rect x="80" y="96" width="16" height="28" rx="5" fill="#10b981" />
+            <path d="M82 100 L72 92" stroke="#fdba74" stroke-width="4.5" stroke-linecap="round" />
+            <path d="M94 100 L106 92" stroke="#fdba74" stroke-width="4.5" stroke-linecap="round" />
+            <line x1="84" y1="124" x2="80" y2="152" stroke="#1e293b" stroke-width="5" stroke-linecap="round" />
+            <line x1="92" y1="124" x2="98" y2="152" stroke="#1e293b" stroke-width="5" stroke-linecap="round" />
+          </g>
+        </svg>
+      </div>
+
+      <div class="flex flex-wrap gap-1.5 mt-3">
+        <span class="px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/40 text-xs font-extrabold text-emerald-300">🛡️ إشراف إداري مباشر</span>
+        <span class="px-2.5 py-1 rounded-full bg-[#090d16]/75 border border-slate-700/80 text-[11px] text-slate-200">🚚 سائقون موثقون</span>
+        <span class="px-2.5 py-1 rounded-full bg-[#090d16]/75 border border-slate-700/80 text-[11px] text-slate-200">💪 عمال رفع وتنزيل</span>
+      </div>
+    </section>
+
+    <!-- ========================================== -->
+    <!-- 1. VIEW: CLIENT (طلب ترحيل - للإدارة فقط)   -->
+    <!-- ========================================== -->
+    <div id="view-client" class="fade-in space-y-4">
+      <div class="bg-[#111827]/95 border border-slate-800 rounded-2xl p-4 shadow-xl">
+        <div class="flex items-center justify-between mb-2">
+          <h2 class="text-base font-extrabold text-white flex items-center gap-2">
+            <span class="w-2 h-5 rounded-full bg-orange-500 inline-block"></span>
+            <span>إرسال طلب ترحيل أو نقل أثاث</span>
+          </h2>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="c-name" class="block text-xs font-bold text-slate-400 mb-1">الاسم الكامل *</label>
+            <input id="c-name" type="text" placeholder="مثال: أمين بن علي" class="w-full px-3.5 py-2.5 rounded-xl bg-[#090d16] border border-slate-700/90 text-sm text-white focus:border-orange-500 outline-none" />
+          </div>
+          <div>
+            <label for="c-phone" class="block text-xs font-bold text-slate-400 mb-1">رقم الهاتف *</label>
+            <input id="c-phone" type="tel" placeholder="05XXXXXXXX" class="w-full px-3.5 py-2.5 rounded-xl bg-[#090d16] border border-slate-700/90 text-sm text-white focus:border-orange-500 outline-none" dir="ltr" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-3">
+          <div>
+            <label for="c-wilaya" class="block text-xs font-bold text-slate-400 mb-1">الولاية (من 58 ولاية)</label>
+            <select id="c-wilaya" class="w-full px-3.5 py-2.5 rounded-xl bg-[#090d16] border border-slate-700/90 text-sm text-white focus:border-orange-500 outline-none"></select>
+          </div>
+          <div>
+            <label for="c-vehicle" class="block text-xs font-bold text-slate-400 mb-1">حجم المركبة المطلوبة</label>
+            <select id="c-vehicle" class="w-full px-3.5 py-2.5 rounded-xl bg-[#090d16] border border-slate-700/90 text-sm text-white focus:border-orange-500 outline-none">
+              <option value="Harbin">Harbin (أغراض خفيفة / ثلاجة)</option>
+              <option value="Fourgon">Fourgon (غرفة أو شقة صغيرة)</option>
+              <option value="Camion">Camion (ترحيل منزل كامل)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="mt-3">
+          <label for="c-pickup" class="block text-xs font-bold text-slate-400 mb-1">نقطة الانطلاق (الحي / البلدية) *</label>
+          <input id="c-pickup" type="text" placeholder="مثال: باب الزوار، الجزائر العاصمة" class="w-full px-3.5 py-2.5 rounded-xl bg-[#090d16] border border-slate-700/90 text-sm text-white focus:border-orange-500 outline-none" />
+        </div>
+
+        <div class="mt-3">
+          <label for="c-dropoff" class="block text-xs font-bold text-slate-400 mb-1">نقطة الوصول (الحي / البلدية) *</label>
+          <input id="c-dropoff" type="text" placeholder="مثال: أولاد يعيش، البليدة" class="w-full px-3.5 py-2.5 rounded-xl bg-[#090d16] border border-slate-700/90 text-sm text-white focus:border-orange-500 outline-none" />
+        </div>
+
+        <div class="grid grid-cols-3 gap-2.5 mt-3">
+          <div>
+            <label for="c-workers" class="block text-xs font-bold text-slate-400 mb-1">عدد العمال</label>
+            <select id="c-workers" class="w-full px-2.5 py-2.5 rounded-xl bg-[#090d16] border border-slate-700/90 text-xs sm:text-sm text-white focus:border-orange-500 outline-none">
+              <option value="0">بدون عمال (0)</option>
+              <option value="1">عامل واحد (1)</option>
+              <option value="2">عاملان (2)</option>
+              <option value="3">3 عمال أو أكثر</option>
+            </select>
+          </div>
+          <div>
+            <label for="c-floor" class="block text-xs font-bold text-slate-400 mb-1">الطابق</label>
+            <select id="c-floor" class="w-full px-2.5 py-2.5 rounded-xl bg-[#090d16] border border-slate-700/90 text-xs sm:text-sm text-white focus:border-orange-500 outline-none">
+              <option value="أرضي">أرضي / فيلا</option>
+              <option value="الطابق 1">الطابق 1</option>
+              <option value="الطابق 2">الطابق 2</option>
+              <option value="الطابق 3">الطابق 3</option>
+              <option value="الطابق 4+">الطابق 4+</option>
+            </select>
+          </div>
+          <div>
+            <label for="c-elevator" class="block text-xs font-bold text-slate-400 mb-1">المصعد</label>
+            <select id="c-elevator" class="w-full px-2.5 py-2.5 rounded-xl bg-[#090d16] border border-slate-700/90 text-xs sm:text-sm text-white focus:border-orange-500 outline-none">
+              <option value="false">بدون مصعد</option>
+              <option value="true">يوجد مصعد</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="mt-3">
+          <label for="c-notes" class="block text-xs font-bold text-slate-400 mb-1">ملاحظات وتفاصيل الأثاث</label>
+          <textarea id="c-notes" rows="2" placeholder="مثال: غرفة نوم + ثلاجة + غسالة + حاجة لفك وتركيب الخزانة" class="w-full px-3.5 py-2.5 rounded-xl bg-[#090d16] border border-slate-700/90 text-sm text-white focus:border-orange-500 outline-none"></textarea>
+        </div>
+
+        <button type="button" onclick="createMoveRequest()" class="w-full mt-4 py-3 rounded-xl bg-gradient-to-r from-orange-500 to-orange-600 hover:from-orange-400 hover:to-orange-500 text-white font-extrabold text-sm shadow-lg shadow-orange-500/25 active:scale-[0.99] transition">
+          إرسال الطلب للإدارة
+        </button>
+      </div>
+
+      <!-- Client Private Tracking & Direct Chat with Admin -->
+      <div id="client-private-tracker" class="hidden bg-[#111827]/95 border border-orange-500/40 rounded-2xl p-4 shadow-xl space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <h3 class="text-base font-extrabold text-white flex items-center gap-2">
+            <span>📩 متابعة طلبك الخاص مع الإدارة</span>
+          </h3>
+          <button type="button" onclick="loadClientPrivateSession(true)" class="px-3 py-1 rounded-xl bg-slate-800 border border-slate-700 text-xs font-bold text-slate-200">
+            تحديث الرد
+          </button>
+        </div>
+
+        <div id="client-request-status-card" class="p-3.5 rounded-xl bg-[#090d16] border border-slate-800 text-xs space-y-1.5"></div>
+
+        <div>
+          <div class="text-xs font-bold text-orange-400 mb-1.5">💬 المراسلة المباشرة مع الإدارة (استلام رقم السائق والعمال):</div>
+          <div id="client-chat-box" class="bg-[#090d16] border border-slate-800 rounded-xl h-56 overflow-y-auto p-3 flex flex-col gap-2"></div>
+          <div class="flex gap-2 mt-2">
+            <input id="client-msg-input" type="text" placeholder="اكتب رسالتك للإدارة هنا..." class="flex-1 px-3.5 py-2.5 rounded-xl bg-[#090d16] border border-slate-700 text-sm text-white focus:border-orange-500 outline-none" onkeypress="if(event.key==='Enter') sendClientMessage()" />
+            <button type="button" onclick="sendClientMessage()" class="px-4 py-2.5 rounded-xl bg-orange-500 hover:bg-orange-600 text-white font-bold text-sm">
+              إرسال
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Client Lookup Box -->
+      <div class="bg-[#111827]/95 border border-slate-800 rounded-2xl p-4 shadow-xl">
+        <h3 class="text-sm font-extrabold text-white mb-1">هل أرسلت طلباً مسبقاً؟</h3>
+        <p class="text-[11px] text-slate-400 mb-2.5">أدخل رقم هاتفك لفتح محادثتك الخاصة مع الإدارة ومعرفة رقم السائق والعمال المخصصين لك.</p>
+        <div class="flex gap-2">
+          <input id="c-lookup-phone" type="tel" placeholder="05XXXXXXXX" class="flex-1 px-3.5 py-2 rounded-xl bg-[#090d16] border border-slate-700 text-sm text-white focus:border-orange-500 outline-none" dir="ltr" />
+          <button type="button" onclick="lookupClientRequest()" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-orange-300">
+            متابعة طلبي
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- 2. VIEW: STAFF & DRIVERS (السائقين والعمال) -->
+    <!-- ========================================== -->
+    <div id="view-driver" class="hidden fade-in space-y-4">
+      <div id="driver-login-card" class="bg-[#111827]/95 border border-slate-800 rounded-2xl p-4 shadow-xl">
+        <h2 class="text-base font-extrabold text-white mb-1">دخول السائقين وموظفي الرفع والتنزيل</h2>
+        <p class="text-xs text-slate-400 mb-3">أدخل رقم هاتفك المسجل لمتابعة حالة ملفك والتواصل المباشر عبر الخاص مع الإدارة.</p>
+        <div class="flex gap-2">
+          <input id="d-login-phone" type="tel" placeholder="06XXXXXXXX" class="flex-1 px-3.5 py-2.5 rounded-xl bg-[#090d16] border border-slate-700 text-sm text-white focus:border-orange-500 outline-none" dir="ltr" />
+          <button type="button" onclick="driverLogin()" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-orange-500 to-orange-600 text-white font-extrabold text-sm shadow-lg shadow-orange-500/20">
+            دخول
+          </button>
+        </div>
+      </div>
+
+      <div id="driver-dashboard" class="hidden space-y-4">
+        <div class="bg-[#111827]/95 border border-slate-800 rounded-2xl p-4 shadow-xl">
+          <div class="flex items-center justify-between gap-2 mb-2">
+            <div>
+              <div class="flex items-center gap-1.5">
+                <h3 id="d-info-name" class="text-base font-black text-white"></h3>
+                <span id="d-info-role-badge" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-500/15 text-sky-300 border border-sky-500/30"></span>
+              </div>
+              <div id="d-info-vehicle" class="text-xs text-slate-400 mt-0.5"></div>
+            </div>
+            <div class="flex items-center gap-2">
+              <span id="d-info-status" class="px-2.5 py-1 rounded-full text-xs font-bold"></span>
+              <button type="button" onclick="driverLogout()" class="px-2.5 py-1 rounded-lg bg-slate-800 text-xs text-slate-300 border border-slate-700">خروج</button>
+            </div>
+          </div>
+
+          <div class="mt-3 p-3 rounded-xl bg-[#090d16] border border-sky-500/40 flex items-center justify-between gap-2">
+            <div>
+              <div class="text-xs font-extrabold text-white flex items-center gap-1.5">
+                <span id="d-gps-dot" class="w-2.5 h-2.5 rounded-full bg-rose-500 inline-block"></span>
+                <span id="d-gps-status-text">GPS غير مفعّل (إلزامي للعمل)</span>
+              </div>
+              <div id="d-gps-last-update" class="text-[10px] text-slate-400 mt-0.5">يرجى تفعيل الموقع لإرسال إحداثياتك للإدارة</div>
+            </div>
+            <button type="button" id="d-gps-btn" onclick="toggleDriverLiveGps()" class="shrink-0 px-3.5 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-extrabold text-xs shadow">
+              تفعيل GPS
+            </button>
+          </div>
+
+          <div class="mt-3 flex items-center justify-between gap-2">
+            <div id="d-status-notice" class="flex-1 p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 text-xs text-amber-200 leading-relaxed"></div>
+            <button type="button" onclick="refreshCurrentDriver()" class="shrink-0 px-3 py-2 rounded-xl bg-slate-800 border border-slate-700 text-xs font-bold text-slate-200">تحديث</button>
+          </div>
+        </div>
+
+        <div class="bg-[#111827]/95 border border-slate-800 rounded-2xl p-4 shadow-xl">
+          <div class="flex items-center justify-between mb-2">
+            <h3 class="text-base font-extrabold text-white">💬 التواصل الخاص مع الإدارة</h3>
+            <button type="button" onclick="loadDriverChat(true)" class="text-xs text-orange-400 font-bold">تحديث</button>
+          </div>
+          <p class="text-[11px] text-slate-400 mb-2">تستقبل هنا توجيهات الإدارة، مهام التوصيل المخصصة لك، وتأكيد دفع المبلغ الرمزي.</p>
+          <div id="driver-chat-box" class="bg-[#090d16] border border-slate-800 rounded-xl h-64 overflow-y-auto p-3 flex flex-col gap-2"></div>
+          <div class="flex gap-2 mt-2.5">
+            <input id="driver-msg-input" type="text" placeholder="اكتب رسالتك للإدارة هنا..." class="flex-1 px-3.5 py-2.5 rounded-xl bg-[#090d16] border border-slate-700 text-sm text-white focus:border-orange-500 outline-none" onkeypress="if(event.key==='Enter') sendDriverMessage()" />
+            <button type="button" onclick="sendDriverMessage()" class="px-4 py-2.5 rounded-xl bg-orange-500 hover:bg-orange-600 text-white font-bold text-sm">
+              إرسال
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div id="driver-register-card" class="bg-[#111827]/95 border border-slate-800 rounded-2xl p-4 shadow-xl">
+        <h3 class="text-base font-extrabold text-white mb-1">تقديم طلب عمل (سائق شاحنة / عامل رفع وتنزيل)</h3>
+        <p class="text-xs text-slate-400 mb-3">يُراجع ملفك ووثائقك من طرف الإدارة حصرياً، ويتم إشعارك بالقبول أو الرفض والتواصل معك عبر الخاص.</p>
+
+        <div class="mb-3">
+          <label for="r-role" class="block text-xs font-bold text-orange-400 mb-1">نوع طلب العمل *</label>
+          <select id="r-role" onchange="toggleRoleFields()" class="w-full px-3.5 py-2.5 rounded-xl bg-[#090d16] border border-orange-500/50 text-sm font-bold text-white focus:border-orange-500 outline-none">
+            <option value="driver">🚚 سائق شاحنة (صاحب مركبة هاربين / فورقون / كاميون)</option>
+            <option value="worker">💪 عامل رفع وتنزيل وفك وتركيب الأثاث</option>
+          </select>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="r-name" class="block text-xs font-bold text-slate-400 mb-1">الاسم واللقب الكامل *</label>
+            <input id="r-name" type="text" placeholder="الاسم واللقب" class="w-full px-3.5 py-2.5 rounded-xl bg-[#090d16] border border-slate-700 text-sm text-white focus:border-orange-500 outline-none" />
+          </div>
+          <div>
+            <label for="r-phone" class="block text-xs font-bold text-slate-400 mb-1">رقم الهاتف *</label>
+            <input id="r-phone" type="tel" placeholder="06XXXXXXXX" class="w-full px-3.5 py-2.5 rounded-xl bg-[#090d16] border border-slate-700 text-sm text-white focus:border-orange-500 outline-none" dir="ltr" />
+          </div>
+        </div>
+
+        <div class="mt-3">
+          <label for="r-wilaya" class="block text-xs font-bold text-slate-400 mb-1">ولاية العمل (من 58 ولاية)</label>
+          <select id="r-wilaya" class="w-full px-3.5 py-2.5 rounded-xl bg-[#090d16] border border-slate-700/90 text-sm text-white focus:border-orange-500 outline-none"></select>
+        </div>
+
+        <div id="driver-only-fields" class="space-y-3 mt-3">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label for="r-vehicle" class="block text-xs font-bold text-slate-400 mb-1">نوع الشاحنة</label>
+              <select id="r-vehicle" class="w-full px-3.5 py-2.5 rounded-xl bg-[#090d16] border border-slate-700 text-sm text-white focus:border-orange-500 outline-none">
+                <option value="Harbin">Harbin</option>
+                <option value="Fourgon">Fourgon</option>
+                <option value="Camion">Camion</option>
+              </select>
+            </div>
+            <div>
+              <label for="r-model" class="block text-xs font-bold text-slate-400 mb-1">موديل المركبة وسنة الصنع *</label>
+              <input id="r-model" type="text" placeholder="مثال: Hyundai H100 / Renault Master" class="w-full px-3.5 py-2.5 rounded-xl bg-[#090d16] border border-slate-700 text-sm text-white focus:border-orange-500 outline-none" />
+            </div>
+          </div>
+        </div>
+
+        <div id="worker-only-fields" class="hidden mt-3">
+          <label for="r-worker-skill" class="block text-xs font-bold text-slate-400 mb-1">التخصص والخبرة *</label>
+          <input id="r-worker-skill" type="text" placeholder="مثال: رفع وتنزيل الأثاث الثقيل + فك وتركيب غرف النوم" class="w-full px-3.5 py-2.5 rounded-xl bg-[#090d16] border border-slate-700 text-sm text-white focus:border-orange-500 outline-none" />
+        </div>
+
+        <div class="mt-4 p-3.5 rounded-xl bg-[#090d16] border border-slate-800 space-y-2.5">
+          <div class="text-xs font-extrabold text-orange-400 mb-1">وثائق الملف الإلزامية للمراجعة الإدارية:</div>
+
+          <div>
+            <label for="r-doc-selfie" class="block text-[11px
