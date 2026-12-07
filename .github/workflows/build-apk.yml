@@ -25,6 +25,12 @@ jobs:
           distribution: "temurin"
           java-version: "17"
 
+      - name: Install ImageMagick for icon generation
+        shell: bash
+        run: |
+          sudo apt-get update -y
+          sudo apt-get install -y imagemagick
+
       - name: Prepare Capacitor web project
         shell: bash
         run: |
@@ -32,6 +38,9 @@ jobs:
           cp index.html www/index.html
           if [ -f "privacy-policy.html" ]; then
             cp privacy-policy.html www/privacy-policy.html
+          fi
+          if [ -f "demov_icon_512.png" ]; then
+            cp demov_icon_512.png www/demov_icon_512.png
           fi
           if [ ! -f "package.json" ]; then
             cat << 'EOF' > package.json
@@ -63,6 +72,60 @@ jobs:
           else
             npx cap sync android
           fi
+
+      - name: Apply demov_icon_512.png to Android app icons
+        shell: bash
+        run: |
+          if [ ! -f "demov_icon_512.png" ]; then
+            echo "Error: demov_icon_512.png not found in repository root."
+            exit 1
+          fi
+
+          for dir in mipmap-mdpi mipmap-hdpi mipmap-xhdpi mipmap-xxhdpi mipmap-xxxhdpi; do
+            mkdir -p "android/app/src/main/res/$dir"
+          done
+
+          convert demov_icon_512.png -resize 48x48   android/app/src/main/res/mipmap-mdpi/ic_launcher.png
+          convert demov_icon_512.png -resize 48x48   android/app/src/main/res/mipmap-mdpi/ic_launcher_round.png
+          convert demov_icon_512.png -resize 108x108 android/app/src/main/res/mipmap-mdpi/ic_launcher_foreground.png
+
+          convert demov_icon_512.png -resize 72x72   android/app/src/main/res/mipmap-hdpi/ic_launcher.png
+          convert demov_icon_512.png -resize 72x72   android/app/src/main/res/mipmap-hdpi/ic_launcher_round.png
+          convert demov_icon_512.png -resize 162x162 android/app/src/main/res/mipmap-hdpi/ic_launcher_foreground.png
+
+          convert demov_icon_512.png -resize 96x96   android/app/src/main/res/mipmap-xhdpi/ic_launcher.png
+          convert demov_icon_512.png -resize 96x96   android/app/src/main/res/mipmap-xhdpi/ic_launcher_round.png
+          convert demov_icon_512.png -resize 216x216 android/app/src/main/res/mipmap-xhdpi/ic_launcher_foreground.png
+
+          convert demov_icon_512.png -resize 144x144 android/app/src/main/res/mipmap-xxhdpi/ic_launcher.png
+          convert demov_icon_512.png -resize 144x144 android/app/src/main/res/mipmap-xxhdpi/ic_launcher_round.png
+          convert demov_icon_512.png -resize 324x324 android/app/src/main/res/mipmap-xxhdpi/ic_launcher_foreground.png
+
+          convert demov_icon_512.png -resize 192x192 android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png
+          convert demov_icon_512.png -resize 192x192 android/app/src/main/res/mipmap-xxxhdpi/ic_launcher_round.png
+          convert demov_icon_512.png -resize 432x432 android/app/src/main/res/mipmap-xxxhdpi/ic_launcher_foreground.png
+
+      - name: Ensure Internet and Location permissions in AndroidManifest.xml
+        shell: bash
+        run: |
+          MANIFEST="android/app/src/main/AndroidManifest.xml"
+          if [ -f "$MANIFEST" ]; then
+            if ! grep -q 'xmlns:android="http://schemas.android.com/apk/res/android"' "$MANIFEST"; then
+              sed -i 's/<manifest/<manifest xmlns:android="http:\/\/schemas.android.com\/apk\/res\/android"/g' "$MANIFEST"
+            fi
+            if ! grep -q "android.permission.INTERNET" "$MANIFEST"; then
+              sed -i '/<application/i \    <uses-permission android:name="android.permission.INTERNET" />' "$MANIFEST"
+            fi
+            if ! grep -q "android.permission.ACCESS_COARSE_LOCATION" "$MANIFEST"; then
+              sed -i '/<application/i \    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />' "$MANIFEST"
+            fi
+            if ! grep -q "android.permission.ACCESS_FINE_LOCATION" "$MANIFEST"; then
+              sed -i '/<application/i \    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />' "$MANIFEST"
+            fi
+          fi
+
+      - name: Sync Capacitor with Android
+        run: npx cap sync android
 
       - name: Build Debug APK
         shell: bash
