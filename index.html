@@ -2439,7 +2439,7 @@ ${cleanInfo}
     });
   </script>
 </body>
-<style>
+<style id="demov-smooth-sync-style">
   [data-screen], .app-screen {
     transition: opacity 0.16s ease, transform 0.16s ease;
     will-change: opacity, transform;
@@ -2452,335 +2452,246 @@ ${cleanInfo}
     opacity: 1;
     transform: translateY(0);
   }
-  #demovPwdModal {
+  [data-nav-target], [data-nav-back], button {
+    transition: transform 0.12s ease, opacity 0.15s ease, filter 0.15s ease;
+  }
+  button:active, [data-nav-target]:active, [data-nav-back]:active {
+    transform: scale(0.97);
+  }
+  #demovAdminRingBanner {
     position: fixed;
-    inset: 0;
-    z-index: 9999;
+    top: 14px;
+    left: 14px;
+    right: 14px;
+    z-index: 99999;
     display: none;
     align-items: center;
-    justify-content: center;
-    background: rgba(0, 0, 0, 0.55);
-    padding: 16px;
-  }
-  #demovPwdModal.open {
-    display: flex;
-  }
-  #demovPwdModal .demov-modal-box {
-    width: 100%;
-    max-width: 420px;
-    background: #ffffff;
-    color: #111827;
-    border-radius: 16px;
-    padding: 18px;
-    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.22);
+    justify-content: space-between;
+    gap: 10px;
+    background: #111827;
+    color: #ffffff;
+    border: 1px solid #f97316;
+    border-radius: 14px;
+    padding: 12px 14px;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
     direction: rtl;
     text-align: right;
-  }
-  #demovPwdModal input,
-  #demovPwdModal select,
-  #demovPwdModal textarea {
-    width: 100%;
-    box-sizing: border-box;
-    padding: 10px 12px;
-    margin-top: 6px;
-    margin-bottom: 12px;
-    border: 1px solid #cbd5e1;
-    border-radius: 10px;
-    font-size: 14px;
-  }
-  .demov-btn-row {
-    display: flex;
-    gap: 8px;
-    justify-content: flex-end;
-  }
-  .demov-btn {
-    border: none;
-    border-radius: 10px;
-    padding: 10px 14px;
     font-size: 13px;
+  }
+  #demovAdminRingBanner.show {
+    display: flex;
+  }
+  #demovAdminRingBanner .demov-ring-title {
+    font-weight: 700;
+    color: #fb923c;
+    margin-bottom: 2px;
+  }
+  #demovAdminRingBanner .demov-ring-actions {
+    display: flex;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+  #demovAdminRingBanner button {
+    border: none;
+    border-radius: 9px;
+    padding: 7px 10px;
+    font-size: 12px;
     font-weight: 700;
     cursor: pointer;
   }
-  .demov-btn-primary {
-    background: #0f172a;
+  #demovRingOpenBtn {
+    background: #f97316;
     color: #ffffff;
   }
-  .demov-btn-secondary {
-    background: #e2e8f0;
-    color: #0f172a;
+  #demovRingDismissBtn {
+    background: #334155;
+    color: #f8fafc;
   }
 </style>
 
-<div id="demovPwdModal" aria-hidden="true">
-  <div class="demov-modal-box">
-    <h3 style="margin:0 0 8px 0;font-size:17px;">طلب تغيير كلمة السر من الإدارة</h3>
-    <p style="margin:0 0 10px 0;font-size:13px;color:#475569;">
-      أدخل بيانات الحساب وكلمة السر الجديدة المقترحة ليتم إرسال الطلب إلى الإدارة وحفظه سحابياً.
-    </p>
-    <form id="demovPwdForm">
-      <label style="font-size:13px;font-weight:600;">الاسم الكامل</label>
-      <input type="text" id="demovPwdName" required placeholder="مثال: كريم بن علي" />
-
-      <label style="font-size:13px;font-weight:600;">رقم الهاتف</label>
-      <input type="tel" id="demovPwdPhone" required placeholder="مثال: 0550000000" />
-
-      <label style="font-size:13px;font-weight:600;">الصفة</label>
-      <select id="demovPwdRole">
-        <option value="driver">سائق (Driver)</option>
-        <option value="worker">عامل (Worker)</option>
-      </select>
-
-      <label style="font-size:13px;font-weight:600;">الولاية</label>
-      <input type="text" id="demovPwdWilaya" placeholder="مثال: الجزائر / سطيف" />
-
-      <label style="font-size:13px;font-weight:600;">كلمة السر الجديدة المطلوبة</label>
-      <input type="password" id="demovPwdNew" required minlength="4" placeholder="أدخل كلمة السر الجديدة" />
-
-      <label style="font-size:13px;font-weight:600;">ملاحظة للإدارة (اختياري)</label>
-      <textarea id="demovPwdReason" rows="2" placeholder="سبب طلب تغيير كلمة السر..."></textarea>
-
-      <div class="demov-btn-row">
-        <button type="button" class="demov-btn demov-btn-secondary" id="demovPwdCancel">إلغاء</button>
-        <button type="submit" class="demov-btn demov-btn-primary">إرسال الطلب للإدارة</button>
-      </div>
-    </form>
+<div id="demovAdminRingBanner" role="alert" aria-live="assertive">
+  <div>
+    <div class="demov-ring-title" id="demovRingTitle">طلب خدمة جديد للإدارة</div>
+    <div id="demovRingDesc">تم استلام طلب جديد، اضغط لفتحه ومراجعته.</div>
+  </div>
+  <div class="demov-ring-actions">
+    <button type="button" id="demovRingOpenBtn">فتح</button>
+    <button type="button" id="demovRingDismissBtn">إغلاق</button>
   </div>
 </div>
 
-<script>
+<script id="demov-smooth-sync-script">
 (function () {
   const WORKER_URL = "https://demovdz.rabahhe337.workers.dev";
-  const CLOUD_KEY = "demov_cloud_store_v1";
+  const DB_KEY = "demov_local_db_v2";
   const LAST_SCREEN_KEY = "demov_last_screen_v1";
-  const navHistory = [];
+  const COUNT_KEY = "demov_admin_orders_count_v1";
 
-  // 1) طبقة التخزين السحابي والمحلي معاً
-  function readLocalStore() {
+  let syncingFromCloud = false;
+  let pushTimer = null;
+  let audioCtx = null;
+  const navStack = [];
+
+  const origSetItem = localStorage.setItem.bind(localStorage);
+
+  function safeParse(raw) {
     try {
-      return JSON.parse(localStorage.getItem(CLOUD_KEY) || "{}");
+      return JSON.parse(raw);
     } catch (e) {
-      return {};
+      return null;
     }
   }
 
-  function writeLocalStore(obj) {
+  // حساب إجمالي الطلبات والرسائل الواردة للإدارة للكشف عن طلب جديد
+  function countAdminIncoming(dbObj) {
+    if (!dbObj || typeof dbObj !== "object") return 0;
+    let total = 0;
+    const arraysToCheck = [
+      dbObj.orders,
+      dbObj.requests,
+      dbObj.trip_requests,
+      dbObj.transport_requests,
+      dbObj.client_requests,
+      dbObj.work_requests,
+      dbObj.worker_requests,
+      dbObj.driver_requests,
+      dbObj.messages,
+      dbObj.client_messages
+    ];
+    arraysToCheck.forEach((arr) => {
+      if (Array.isArray(arr)) total += arr.length;
+    });
+    return total;
+  }
+
+  // تشغيل نغمة رنين تنبيهية للإدارة عند وصول طلب جديد
+  window.demovPlayRingtone = function () {
     try {
-      localStorage.setItem(CLOUD_KEY, JSON.stringify(obj));
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return;
+      if (!audioCtx) audioCtx = new Ctx();
+      if (audioCtx.state === "suspended") {
+        audioCtx.resume().catch(() => {});
+      }
+
+      const now = audioCtx.currentTime;
+      const notes = [880, 1174.66, 880, 1318.51];
+      notes.forEach((freq, idx) => {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = "triangle";
+        osc.frequency.setValueAtTime(freq, now + idx * 0.14);
+
+        gain.gain.setValueAtTime(0.001, now + idx * 0.14);
+        gain.gain.exponentialRampToValueAtTime(0.22, now + idx * 0.14 + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.14 + 0.13);
+
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now + idx * 0.14);
+        osc.stop(now + idx * 0.14 + 0.14);
+      });
+
+      if (navigator.vibrate) {
+        navigator.vibrate([180, 90, 180]);
+      }
+    } catch (e) {}
+  };
+
+  function showAdminRingNotification(customText) {
+    window.demovPlayRingtone();
+    const banner = document.getElementById("demovAdminRingBanner");
+    const desc = document.getElementById("demovRingDesc");
+    if (desc && customText) desc.textContent = customText;
+    if (banner) {
+      banner.classList.add("show");
+      clearTimeout(banner._hideTimer);
+      banner._hideTimer = setTimeout(() => {
+        banner.classList.remove("show");
+      }, 9000);
+    }
+  }
+
+  function checkNewAdminOrder(rawJson) {
+    const parsed = typeof rawJson === "string" ? safeParse(rawJson) : rawJson;
+    if (!parsed) return;
+    const currentCount = countAdminIncoming(parsed);
+    const prevCount = Number(localStorage.getItem(COUNT_KEY) || 0);
+    if (currentCount > prevCount) {
+      origSetItem(COUNT_KEY, String(currentCount));
+      showAdminRingNotification("وصل طلب خدمة جديد إلى الإدارة، تم إشعارك بالرنين.");
+    } else if (currentCount !== prevCount) {
+      origSetItem(COUNT_KEY, String(currentCount));
+    }
+  }
+
+  function refreshAppViews() {
+    window.dispatchEvent(new Event("storage"));
+    const fnNames = [
+      "renderAll",
+      "updateUI",
+      "renderOrders",
+      "renderRequests",
+      "renderAdmin",
+      "renderStaff",
+      "refreshAll"
+    ];
+    fnNames.forEach((fn) => {
+      if (typeof window[fn] === "function") {
+        try {
+          window[fn]();
+        } catch (e) {}
+      }
+    });
+  }
+
+  async function pushToCloud(rawValue) {
+    if (!rawValue) return;
+    try {
+      await fetch(`${WORKER_URL}?key=${encodeURIComponent(DB_KEY)}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: rawValue
+      });
     } catch (e) {}
   }
 
-  window.demovCloud = {
-    async pull() {
-      try {
-        const res = await fetch(`${WORKER_URL}?key=${encodeURIComponent(CLOUD_KEY)}`, {
-          method: "GET"
-        });
-        if (!res.ok) return readLocalStore();
-        const remote = await res.json();
-        if (remote && typeof remote === "object") {
-          const local = readLocalStore();
-          const merged = {
-            ...local,
-            ...remote,
-            staffAccounts:
-              Array.isArray(remote.staffAccounts) && remote.staffAccounts.length
-                ? remote.staffAccounts
-                : local.staffAccounts || [],
-            passwordChangeRequests:
-              Array.isArray(remote.passwordChangeRequests) && remote.passwordChangeRequests.length
-                ? remote.passwordChangeRequests
-                : local.passwordChangeRequests || []
-          };
-          writeLocalStore(merged);
-          return merged;
-        }
-      } catch (e) {}
-      return readLocalStore();
-    },
+  async function pullFromCloud() {
+    try {
+      const res = await fetch(`${WORKER_URL}?key=${encodeURIComponent(DB_KEY)}`, {
+        method: "GET"
+      });
+      if (!res.ok) return;
+      const text = await res.text();
+      if (!text || text === "null" || text === "{}") return;
 
-    async push(patch = {}) {
-      const current = readLocalStore();
-      const next = {
-        ...current,
-        ...patch,
-        staffAccounts: patch.staffAccounts || current.staffAccounts || [],
-        passwordChangeRequests:
-          patch.passwordChangeRequests || current.passwordChangeRequests || [],
-        updatedAt: Date.now()
-      };
-      writeLocalStore(next);
-      try {
-        await fetch(`${WORKER_URL}?key=${encodeURIComponent(CLOUD_KEY)}`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(next)
-        });
-      } catch (e) {}
-      return next;
-    },
-
-    // حفظ أو تحديث كلمة سر سائق أو عامل
-    async saveStaffPassword({ id, name, phone, role, wilaya, password }) {
-      const store = await this.pull();
-      const accounts = Array.isArray(store.staffAccounts) ? [...store.staffAccounts] : [];
-      const idx = accounts.findIndex(
-        (a) => (id && a.id === id) || (phone && a.phone === phone)
-      );
-
-      const record = {
-        id: idx >= 0 ? accounts[idx].id : id || "staff_" + Date.now(),
-        name: name || (idx >= 0 ? accounts[idx].name : ""),
-        phone: phone || (idx >= 0 ? accounts[idx].phone : ""),
-        role: role || (idx >= 0 ? accounts[idx].role : "driver"),
-        wilaya: wilaya || (idx >= 0 ? accounts[idx].wilaya : ""),
-        password: password,
-        updatedAt: Date.now()
-      };
-
-      if (idx >= 0) {
-        accounts[idx] = { ...accounts[idx], ...record };
-      } else {
-        accounts.unshift(record);
-      }
-
-      await this.push({ staffAccounts: accounts });
-      return record;
-    },
-
-    // التحقق من كلمة السر عند دخول السائق أو العامل
-    async verifyStaffLogin(phone, password) {
-      const store = await this.pull();
-      const accounts = Array.isArray(store.staffAccounts) ? store.staffAccounts : [];
-      return (
-        accounts.find(
-          (a) => String(a.phone).trim() === String(phone).trim() && a.password === password
-        ) || null
-      );
-    },
-
-    // إرسال طلب تغيير كلمة السر من السائق أو العامل إلى الإدارة
-    async requestPasswordChange(payload) {
-      const store = await this.pull();
-      const reqs = Array.isArray(store.passwordChangeRequests)
-        ? [...store.passwordChangeRequests]
-        : [];
-
-      const item = {
-        id: "pwd_" + Date.now(),
-        name: payload.name || "",
-        phone: payload.phone || "",
-        role: payload.role || "driver",
-        wilaya: payload.wilaya || "",
-        newPassword: payload.newPassword || "",
-        reason: payload.reason || "طلب تغيير كلمة السر من الإدارة",
-        status: "pending", // pending | approved | rejected
-        createdAt: new Date().toISOString()
-      };
-
-      reqs.unshift(item);
-      await this.push({ passwordChangeRequests: reqs });
-      return item;
-    },
-
-    // مراجعة طلب تغيير كلمة السر من لوحة الإدارة (قبول أو رفض)
-    async reviewPasswordRequest(requestId, status) {
-      const store = await this.pull();
-      const reqs = Array.isArray(store.passwordChangeRequests)
-        ? [...store.passwordChangeRequests]
-        : [];
-      const accounts = Array.isArray(store.staffAccounts) ? [...store.staffAccounts] : [];
-
-      const req = reqs.find((r) => r.id === requestId);
-      if (!req) return null;
-
-      req.status = status; // "approved" أو "rejected"
-      req.reviewedAt = new Date().toISOString();
-
-      if (status === "approved" && req.newPassword) {
-        const idx = accounts.findIndex((a) => a.phone === req.phone);
-        if (idx >= 0) {
-          accounts[idx].password = req.newPassword;
-          accounts[idx].updatedAt = Date.now();
-        } else {
-          accounts.unshift({
-            id: "staff_" + Date.now(),
-            name: req.name,
-            phone: req.phone,
-            role: req.role,
-            wilaya: req.wilaya,
-            password: req.newPassword,
-            updatedAt: Date.now()
-          });
+      const parsed = safeParse(text);
+      if (parsed && typeof parsed === "object") {
+        const current = localStorage.getItem(DB_KEY);
+        if (current !== text) {
+          syncingFromCloud = true;
+          origSetItem(DB_KEY, text);
+          syncingFromCloud = false;
+          checkNewAdminOrder(parsed);
+          refreshAppViews();
         }
       }
+    } catch (e) {
+      syncingFromCloud = false;
+    }
+  }
 
-      await this.push({
-        passwordChangeRequests: reqs,
-        staffAccounts: accounts
-      });
-
-      return req;
+  // اعتراض الحفظ في demov_local_db_v2 للمزامنة الفورية والرنين عند طلب جديد
+  localStorage.setItem = function (key, value) {
+    origSetItem(key, value);
+    if (key === DB_KEY && !syncingFromCloud) {
+      checkNewAdminOrder(value);
+      clearTimeout(pushTimer);
+      pushTimer = setTimeout(() => pushToCloud(value), 250);
     }
   };
 
-  // فتح وإغلاق نافذة طلب تغيير كلمة السر
-  window.openDemovPasswordModal = function (prefill = {}) {
-    const modal = document.getElementById("demovPwdModal");
-    if (!modal) return;
-    document.getElementById("demovPwdName").value = prefill.name || "";
-    document.getElementById("demovPwdPhone").value = prefill.phone || "";
-    document.getElementById("demovPwdRole").value = prefill.role || "driver";
-    document.getElementById("demovPwdWilaya").value = prefill.wilaya || "";
-    document.getElementById("demovPwdNew").value = "";
-    document.getElementById("demovPwdReason").value = prefill.reason || "";
-    modal.classList.add("open");
-    modal.setAttribute("aria-hidden", "false");
-  };
-
-  window.closeDemovPasswordModal = function () {
-    const modal = document.getElementById("demovPwdModal");
-    if (!modal) return;
-    modal.classList.remove("open");
-    modal.setAttribute("aria-hidden", "true");
-  };
-
-  document.addEventListener("DOMContentLoaded", () => {
-    const modal = document.getElementById("demovPwdModal");
-    const form = document.getElementById("demovPwdForm");
-    const cancelBtn = document.getElementById("demovPwdCancel");
-
-    if (cancelBtn) {
-      cancelBtn.addEventListener("click", () => window.closeDemovPasswordModal());
-    }
-    if (modal) {
-      modal.addEventListener("click", (e) => {
-        if (e.target === modal) window.closeDemovPasswordModal();
-      });
-    }
-    if (form) {
-      form.addEventListener("submit", async (e) => {
-        e.preventDefault();
-        const payload = {
-          name: document.getElementById("demovPwdName").value.trim(),
-          phone: document.getElementById("demovPwdPhone").value.trim(),
-          role: document.getElementById("demovPwdRole").value,
-          wilaya: document.getElementById("demovPwdWilaya").value.trim(),
-          newPassword: document.getElementById("demovPwdNew").value,
-          reason: document.getElementById("demovPwdReason").value.trim()
-        };
-        await window.demovCloud.requestPasswordChange(payload);
-        window.closeDemovPasswordModal();
-        alert("تم إرسال طلب تغيير كلمة السر إلى الإدارة وحفظه سحابياً.");
-      });
-    }
-
-    // مزامنة أولية صامتة عند فتح التطبيق
-    setTimeout(() => {
-      window.demovCloud.pull();
-    }, 250);
-  });
-
-  // 2) التنقل السلس بين الشاشات
+  // التنقل السلس بين الشاشات
   function getScreens() {
     return Array.from(document.querySelectorAll("[data-screen], .app-screen"));
   }
@@ -2789,12 +2700,12 @@ ${cleanInfo}
     const screens = getScreens();
     if (!screens.length) return;
 
-    let found = null;
+    let matched = null;
     screens.forEach((el) => {
       const id = el.getAttribute("data-screen") || el.id;
-      const match = id === screenName;
-      if (match) {
-        found = el;
+      const isTarget = id === screenName;
+      if (isTarget) {
+        matched = el;
         el.style.display = "";
         el.classList.remove("hidden");
         el.classList.add("demov-screen-enter");
@@ -2808,14 +2719,12 @@ ${cleanInfo}
       }
     });
 
-    if (found) {
+    if (matched) {
       if (!opts.skipHistory) {
-        const top = navHistory[navHistory.length - 1];
-        if (top !== screenName) navHistory.push(screenName);
+        const top = navStack[navStack.length - 1];
+        if (top !== screenName) navStack.push(screenName);
       }
-      try {
-        localStorage.setItem(LAST_SCREEN_KEY, screenName);
-      } catch (e) {}
+      origSetItem(LAST_SCREEN_KEY, screenName);
       document.querySelectorAll("[data-nav-target]").forEach((btn) => {
         btn.classList.toggle("active", btn.getAttribute("data-nav-target") === screenName);
       });
@@ -2823,38 +2732,59 @@ ${cleanInfo}
     }
   };
 
-  window.demovBack = function (fallbackScreen = "home") {
-    if (navHistory.length > 1) {
-      navHistory.pop();
-      const prev = navHistory[navHistory.length - 1];
+  window.demovBack = function (fallback = "home") {
+    if (navStack.length > 1) {
+      navStack.pop();
+      const prev = navStack[navStack.length - 1];
       window.demovNavigate(prev, { skipHistory: true });
     } else {
-      window.demovNavigate(fallbackScreen, { skipHistory: true });
+      window.demovNavigate(fallback, { skipHistory: true });
     }
   };
 
   document.addEventListener("click", (e) => {
-    const pwdTrigger = e.target.closest("[data-open-password-request]");
-    if (pwdTrigger) {
+    const navEl = e.target.closest("[data-nav-target]");
+    if (navEl) {
       e.preventDefault();
-      window.openDemovPasswordModal({
-        role: pwdTrigger.getAttribute("data-role") || "driver"
+      window.demovNavigate(navEl.getAttribute("data-nav-target"));
+      return;
+    }
+    const backEl = e.target.closest("[data-nav-back]");
+    if (backEl) {
+      e.preventDefault();
+      window.demovBack(backEl.getAttribute("data-nav-back") || "home");
+    }
+  });
+
+  document.addEventListener("DOMContentLoaded", () => {
+    const openBtn = document.getElementById("demovRingOpenBtn");
+    const dismissBtn = document.getElementById("demovRingDismissBtn");
+    const banner = document.getElementById("demovAdminRingBanner");
+
+    if (openBtn) {
+      openBtn.addEventListener("click", () => {
+        if (banner) banner.classList.remove("show");
+        window.demovNavigate("admin");
       });
-      return;
+    }
+    if (dismissBtn) {
+      dismissBtn.addEventListener("click", () => {
+        if (banner) banner.classList.remove("show");
+      });
     }
 
-    const navTrigger = e.target.closest("[data-nav-target]");
-    if (navTrigger) {
-      e.preventDefault();
-      window.demovNavigate(navTrigger.getAttribute("data-nav-target"));
-      return;
+    const existingDb = safeParse(localStorage.getItem(DB_KEY));
+    if (existingDb) {
+      origSetItem(COUNT_KEY, String(countAdminIncoming(existingDb)));
     }
 
-    const backTrigger = e.target.closest("[data-nav-back]");
-    if (backTrigger) {
-      e.preventDefault();
-      window.demovBack(backTrigger.getAttribute("data-nav-back") || "home");
+    const savedScreen = localStorage.getItem(LAST_SCREEN_KEY);
+    if (savedScreen && getScreens().length) {
+      setTimeout(() => window.demovNavigate(savedScreen, { skipHistory: true }), 60);
     }
+
+    pullFromCloud();
+    setInterval(pullFromCloud, 8000);
   });
 })();
 </script>
