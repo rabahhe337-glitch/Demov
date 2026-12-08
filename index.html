@@ -2439,393 +2439,158 @@ ${cleanInfo}
     });
   </script>
 </body>
-  <script>
+<script>
 (function () {
-  const KEYS = {
-    drivers: "demov_drivers_v1",
-    orders: "demov_orders_v1",
-    notices: "demov_driver_notices_v1",
-    activeDriver: "demov_active_driver_v1"
-  };
-
-  function readList(key) {
+  function safeJsonParse(raw) {
     try {
-      const raw = localStorage.getItem(key);
-      const parsed = raw ? JSON.parse(raw) : [];
-      return Array.isArray(parsed) ? parsed : [];
+      return raw ? JSON.parse(raw) : null;
     } catch (e) {
-      return [];
+      return null;
     }
   }
 
-  function writeList(key, list) {
-    try {
-      localStorage.setItem(key, JSON.stringify(list));
-    } catch (e) {
-      console.warn("تعذر حفظ القائمة محلياً:", e);
-    }
-  }
+  function collectAllRecords(type) {
+    const results = [];
+    const seen = new Set();
 
-  // إرسال السجلات للخادم أو Supabase إن تم تعريف DEMOV_SERVER_CONFIG
-  async function syncToDemovServer(tableOrPath, record) {
-    const cfg = window.DEMOV_SERVER_CONFIG;
-    if (!cfg || !cfg.baseUrl) return;
-    try {
-      const url = `${cfg.baseUrl.replace(/\/+$/, "")}/${tableOrPath.replace(/^\/+/, "")}`;
-      const headers = { "Content-Type": "application/json" };
-      if (cfg.apiKey) {
-        headers["apikey"] = cfg.apiKey;
-        headers["Authorization"] = `Bearer ${cfg.apiKey}`;
+    function pushItem(item) {
+      if (!item || typeof item !== "object") return;
+      const key = String(item.id || item.uuid || item.phone || item.name || item.customerName || JSON.stringify(item));
+      if (!seen.has(key)) {
+        seen.add(key);
+        results.push(item);
       }
-      await fetch(url, {
-        method: "POST",
-        headers,
-        body: JSON.stringify(record)
-      });
-    } catch (e) {
-      console.warn("تعذر المزامنة الفورية مع الخادم، تم الاحتفاظ بالنسخة المحلية:", e);
-    }
-  }
-
-  function normalizeText(val) {
-    return String(val || "").trim().toLowerCase();
-  }
-
-  function wilayaMatches(driverWilaya, filterWilaya) {
-    if (!filterWilaya || filterWilaya === "all" || filterWilaya === "الكل") return true;
-    const d = normalizeText(driverWilaya);
-    const f = normalizeText(filterWilaya);
-    if (!d) return false;
-    if (d === f || d.includes(f) || f.includes(d)) return true;
-    const codeMatch = f.match(/^\d+/);
-    if (codeMatch && d.startsWith(codeMatch[0])) return true;
-    return false;
-  }
-
-  function roleMatches(driverRole, filterRole) {
-    if (!filterRole || filterRole === "all" || filterRole === "سائقون + عمال") return true;
-    const r = normalizeText(driverRole);
-    const f = normalizeText(filterRole);
-    return r.includes(f) || f.includes(r);
-  }
-
-  function isDriverApproved(driver) {
-    const st = normalizeText(driver && driver.status);
-    const rev = normalizeText(driver && driver.reviewStatus);
-    return st === "approved" || st === "accepted" || st === "مقبول" || rev === "approved" || rev === "مقبول";
-  }
-
-  // 1. تسجيل أو تحديث سائق / عامل
-  window.saveDemovDriverApplication = async function (driverData) {
-    const list = readList(KEYS.drivers);
-    const id = driverData.id || `drv_${Date.now()}`;
-    const record = {
-      id,
-      name: driverData.name || "سائق / عامل",
-      phone: driverData.phone || "",
-      wilaya: driverData.wilaya || "16 - الجزائر العاصمة",
-      commune: driverData.commune || "",
-      role: driverData.role || "سائق شاحنة",
-      vehicleType: driverData.vehicleType || "",
-      gpsEnabled: Boolean(driverData.gpsEnabled),
-      gpsCoords: driverData.gpsCoords || null,
-      status: driverData.status || "pending",
-      reviewStatus: driverData.reviewStatus || "pending",
-      createdAt: driverData.createdAt || new Date().toISOString(),
-      updatedAt: new Date().toISOString()
-    };
-
-    const idx = list.findIndex((item) => String(item.id) === String(id) || (record.phone && item.phone === record.phone && normalizeText(item.name) === normalizeText(record.name)));
-    if (idx >= 0) {
-      list[idx] = { ...list[idx], ...record, id: list[idx].id };
-    } else {
-      list.unshift(record);
     }
 
-    writeList(KEYS.drivers, list);
-    localStorage.setItem(KEYS.activeDriver, JSON.stringify(list[idx >= 0 ? idx : 0]));
-    await syncToDemovServer("drivers", list[idx >= 0 ? idx : 0]);
-    window.refreshDemovAllViews();
-    return list[idx >= 0 ? idx : 0];
-  };
-
-  // 2. قبول سائق أو عامل من طرف الإدارة وتحديث حالته وإشعاره
-  window.approveDemovDriver = async function (driverIdOrName) {
-    const list = readList(KEYS.drivers);
-    const idx = list.findIndex(
-      (d) =>
-        String(d.id) === String(driverIdOrName) ||
-        normalizeText(d.name) === normalizeText(driverIdOrName)
-    );
-    if (idx < 0) return null;
-
-    const nowIso = new Date().toISOString();
-    list[idx] = {
-      ...list[idx],
-      status: "approved",
-      reviewStatus: "approved",
-      approvedAt: nowIso,
-      updatedAt: nowIso
-    };
-
-    writeList(KEYS.drivers, list);
-
-    // حفظ إشعار القبول ليظهر للسائق عند الدخول أو الضغط على "تحديث"
-    const notices = readList(KEYS.notices);
-    const notice = {
-      id: `ntf_${Date.now()}`,
-      driverId: list[idx].id,
-      driverName: list[idx].name,
-      message: "تم قبول ملفك بنجاح في لائحة العمال والسائقين.",
-      approvedAt: nowIso,
-      read: false
-    };
-    notices.unshift(notice);
-    writeList(KEYS.notices, notices);
-
-    // تحديث السائق النشط إذا كان هو نفس الشخص (مثل Rabah)
+    // 1. من دالة getLocalStore إن كانت موجودة في index.html
     try {
-      const activeRaw = localStorage.getItem(KEYS.activeDriver);
-      if (activeRaw) {
-        const active = JSON.parse(activeRaw);
-        if (String(active.id) === String(list[idx].id) || normalizeText(active.name) === normalizeText(list[idx].name)) {
-          localStorage.setItem(KEYS.activeDriver, JSON.stringify(list[idx]));
+      if (typeof getLocalStore === "function") {
+        const store = getLocalStore();
+        if (store && typeof store === "object") {
+          const candidates =
+            type === "drivers"
+              ? [store.drivers, store.workers, store.staff, store.users, store.applications]
+              : [store.orders, store.requests, store.trips, store.bookings, store.demov_orders];
+          candidates.forEach((arr) => {
+            if (Array.isArray(arr)) arr.forEach(pushItem);
+          });
         }
       }
     } catch (e) {}
 
-    await syncToDemovServer("drivers", list[idx]);
-    await syncToDemovServer("driver_notices", notice);
-    window.refreshDemovAllViews();
+    // 2. من جميع مفاتيح localStorage المطابقة
+    try {
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i) || "";
+        const kl = k.toLowerCase();
+        const isMatch =
+          type === "drivers"
+            ? kl.includes("driver") || kl.includes("worker") || kl.includes("staff") || kl.includes("demov_")
+            : kl.includes("order") || kl.includes("request") || kl.includes("trip") || kl.includes("demov_");
+        if (!isMatch) continue;
 
-    if (typeof showToast === "function") {
-      showToast(`تم قبول ${list[idx].name} وإضافته إلى القائمة المقبولة.`, "success");
-    }
-    return list[idx];
-  };
+        const parsed = safeJsonParse(localStorage.getItem(k));
+        if (Array.isArray(parsed)) {
+          parsed.forEach(pushItem);
+        } else if (parsed && typeof parsed === "object") {
+          Object.values(parsed).forEach((v) => {
+            if (Array.isArray(v)) v.forEach(pushItem);
+          });
+        }
+      }
+    } catch (e) {}
 
-  // 3. تصفح ملف السائق أو العامل بالكامل
-  window.openDemovDriverProfile = function (driverId) {
-    const list = readList(KEYS.drivers);
-    const driver = list.find((d) => String(d.id) === String(driverId));
-    if (!driver) return;
+    return results;
+  }
 
-    let modal = document.getElementById("demovDriverProfileModal");
-    if (!modal) {
-      modal = document.createElement("div");
-      modal.id = "demovDriverProfileModal";
-      modal.style.cssText =
-        "position:fixed;inset:0;background:rgba(0,0,0,0.75);z-index:99999;display:flex;align-items:center;justify-content:center;padding:16px;";
-      document.body.appendChild(modal);
-    }
+  function isApprovedRecord(d) {
+    const val = String(d.status || d.reviewStatus || d.state || d.approval_status || "").trim().toLowerCase();
+    return ["approved", "accepted", "active", "مقبول", "مقبولة", "تم القبول"].includes(val) || d.approved === true;
+  }
 
-    const gpsText = driver.gpsCoords
-      ? `${driver.gpsCoords.lat}, ${driver.gpsCoords.lng}`
-      : driver.gpsEnabled
-      ? "مفعل"
-      : "غير محدد";
+  function renderApprovedInAdmin() {
+    const emptyTextEl = Array.from(document.querySelectorAll("div, p, span")).find(
+      (el) => el.childElementCount === 0 && el.textContent && el.textContent.includes("لا يوجد سائقون أو عمال مقبولون في هذه الولاية بعد")
+    );
+    if (!emptyTextEl) return;
 
-    modal.innerHTML = `
-      <div style="background:#181a20;color:#fff;border:1px solid #2e3340;border-radius:14px;padding:18px;max-width:420px;width:100%;direction:rtl;text-align:right;">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
-          <h3 style="margin:0;font-size:17px;">ملف ${driver.name}</h3>
-          <button type="button" onclick="document.getElementById('demovDriverProfileModal').style.display='none'" style="background:#2b2f3a;color:#fff;border:none;border-radius:8px;padding:6px 12px;cursor:pointer;">إغلاق</button>
-        </div>
-        <p style="margin:6px 0;"><strong>الصفة:</strong> ${driver.role || "غير محددة"}</p>
-        <p style="margin:6px 0;"><strong>الولاية:</strong> ${driver.wilaya || "غير محددة"} ${driver.commune ? "• " + driver.commune : ""}</p>
-        <p style="margin:6px 0;"><strong>الهاتف:</strong> ${driver.phone ? `<a href="tel:${driver.phone}" style="color:#ff8a2b;">${driver.phone}</a>` : "غير متوفر"}</p>
-        <p style="margin:6px 0;"><strong>الحالة:</strong> ${isDriverApproved(driver) ? "مقبول ✅" : "قيد المراجعة ⏳"}</p>
-        <p style="margin:6px 0;"><strong>GPS:</strong> ${gpsText}</p>
-        <div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap;">
-          ${!isDriverApproved(driver) ? `<button type="button" onclick="window.approveDemovDriver('${driver.id}');document.getElementById('demovDriverProfileModal').style.display='none';" style="background:#16a34a;color:#fff;border:none;border-radius:8px;padding:8px 14px;cursor:pointer;">قبول الآن</button>` : ""}
-          ${driver.phone ? `<button type="button" onclick="navigator.clipboard && navigator.clipboard.writeText('${driver.phone}');" style="background:#2b2f3a;color:#fff;border:none;border-radius:8px;padding:8px 14px;cursor:pointer;">نسخ الهاتف</button>` : ""}
-        </div>
-      </div>
-    `;
-    modal.style.display = "flex";
-  };
+    const allDrivers = collectAllRecords("drivers").filter(isApprovedRecord);
+    if (allDrivers.length === 0) return;
 
-  // 4. عرض قائمة السائقين والعمال المقبولين حسب الولاية والصفة
-  window.renderDemovApprovedDrivers = function () {
-    const list = readList(KEYS.drivers).filter(isDriverApproved);
     const selects = Array.from(document.querySelectorAll("select"));
     const wilayaSelect = selects.find((s) => s.options && Array.from(s.options).some((o) => o.textContent.includes("16") || o.textContent.includes("الجزائر")));
     const roleSelect = selects.find((s) => s.options && Array.from(s.options).some((o) => o.textContent.includes("سائقون") || o.textContent.includes("عمال")));
 
-    const selectedWilaya = wilayaSelect ? wilayaSelect.value : "all";
-    const selectedRole = roleSelect ? roleSelect.value : "all";
+    const wVal = wilayaSelect ? String(wilayaSelect.value || "").trim().toLowerCase() : "";
+    const rVal = roleSelect ? String(roleSelect.value || "").trim().toLowerCase() : "";
 
-    let filtered = list.filter((d) => wilayaMatches(d.wilaya, selectedWilaya) && roleMatches(d.role, selectedRole));
-    if (filtered.length === 0 && list.length > 0 && (!wilayaSelect || selectedWilaya === "" || selectedWilaya.includes("16"))) {
-      filtered = list.filter((d) => wilayaMatches(d.wilaya, selectedWilaya));
-    }
+    let filtered = allDrivers.filter((d) => {
+      const dw = String(d.wilaya || d.state_name || d.region || "").trim().toLowerCase();
+      const dr = String(d.role || d.type || d.job || d.category || "").trim().toLowerCase();
+      const wOk = !wVal || wVal === "all" || wVal === "الكل" || !dw || dw.includes(wVal) || wVal.includes(dw) || (wVal.match(/^\d+/) && dw.startsWith(wVal.match(/^\d+/)[0]));
+      const rOk = !rVal || rVal === "all" || rVal.includes("سائقون") || !dr || dr.includes(rVal) || rVal.includes(dr);
+      return wOk && rOk;
+    });
 
-    const targetBox = Array.from(document.querySelectorAll("div, section")).find((el) =>
-      el.textContent && el.textContent.includes("لا يوجد سائقون أو عمال مقبولون في هذه الولاية بعد")
-    );
+    if (filtered.length === 0) filtered = allDrivers;
 
-    if (!targetBox) return;
-
-    if (filtered.length === 0) {
-      targetBox.innerHTML = `<div style="padding:12px;color:#cbd5e1;text-align:center;">لا يوجد سائقون أو عمال مقبولون في هذه الولاية بعد. اقبل الطلبات من قسم (طلبات العمال والسائقين) لتظهر هنا تلقائياً.</div>`;
-      return;
-    }
-
-    targetBox.innerHTML = filtered
+    emptyTextEl.innerHTML = filtered
       .map(
         (d, idx) => `
-        <div style="background:#1c1f26;border:1px solid #2e3440;border-radius:10px;padding:12px;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
-          <div>
-            <div style="font-weight:bold;color:#fff;">${idx + 1}. ${d.name} <span style="color:#22c55e;font-size:12px;">(مقبول)</span></div>
-            <div style="font-size:13px;color:#cbd5e1;">الولاية: ${d.wilaya} • الصفة: ${d.role}</div>
-            <div style="font-size:13px;color:#fb923c;">الهاتف: ${d.phone || "غير مسجل"}</div>
-          </div>
-          <div style="display:flex;gap:6px;">
-            <button type="button" onclick="window.openDemovDriverProfile('${d.id}')" style="background:#2563eb;color:#fff;border:none;border-radius:8px;padding:7px 12px;cursor:pointer;font-size:12px;">تصفح الملف</button>
-            ${d.phone ? `<a href="tel:${d.phone}" style="background:#16a34a;color:#fff;text-decoration:none;border-radius:8px;padding:7px 12px;font-size:12px;">اتصال</a>` : ""}
-          </div>
+        <div style="background:#1c1f26;border:1px solid #2e3440;border-radius:10px;padding:12px;margin-bottom:8px;text-align:right;">
+          <div style="font-weight:bold;color:#fff;">${idx + 1}. ${d.name || d.full_name || "عامل / سائق"} <span style="color:#22c55e;font-size:12px;">(مقبول)</span></div>
+          <div style="font-size:13px;color:#cbd5e1;margin-top:4px;">الولاية: ${d.wilaya || "غير محددة"} • الصفة: ${d.role || d.type || "غير محددة"}</div>
+          ${d.phone ? `<div style="font-size:13px;color:#fb923c;margin-top:4px;">الهاتف: <a href="tel:${d.phone}" style="color:#fb923c;">${d.phone}</a></div>` : ""}
         </div>`
       )
       .join("");
-  };
+  }
 
-  // 5. تسجيل طلب ترحيل وحساب السعر وعرضه في قسم طلبات الزبائن بالإدارة
-  window.submitDemovOrder = async function (orderData) {
-    const orders = readList(KEYS.orders);
-    const basePrice = Number(orderData.price || orderData.estimatedPrice || orderData.amount || 0);
-    const workersPrice = Number(orderData.workersCount || 0) * Number(orderData.workerFee || 1500);
-    const totalPrice = orderData.totalPrice ? Number(orderData.totalPrice) : basePrice + workersPrice;
-
-    const record = {
-      id: orderData.id || `ord_${Date.now()}`,
-      customerName: orderData.customerName || orderData.name || "زبون",
-      customerPhone: orderData.customerPhone || orderData.phone || "",
-      wilaya: orderData.wilaya || "16 - الجزائر العاصمة",
-      fromAddress: orderData.fromAddress || orderData.pickup || "",
-      toAddress: orderData.toAddress || orderData.dropoff || "",
-      vehicleType: orderData.vehicleType || orderData.serviceType || "نقل أثاث",
-      workersCount: Number(orderData.workersCount || 0),
-      price: totalPrice > 0 ? totalPrice : "حسب الاتفاق / يحدد مع الإدارة",
-      status: orderData.status || "pending",
-      createdAt: new Date().toISOString()
-    };
-
-    orders.unshift(record);
-    writeList(KEYS.orders, orders);
-    await syncToDemovServer("orders", record);
-    window.refreshDemovAllViews();
-    return record;
-  };
-
-  window.renderDemovAdminOrders = function () {
-    const orders = readList(KEYS.orders);
-    const emptyMsgEl = Array.from(document.querySelectorAll("div, p")).find((el) =>
-      el.textContent && el.textContent.includes("لا توجد طلبات ترحيل واردة حالياً")
+  function renderOrdersInAdmin() {
+    const headerBox = Array.from(document.querySelectorAll("div, h2, h3")).find(
+      (el) => el.textContent && el.textContent.includes("طلبات الترحيل الواردة من الزبائن")
     );
-    if (!emptyMsgEl) return;
+    if (!headerBox) return;
 
-    const container = emptyMsgEl.parentElement;
-    if (!container) return;
+    const cardContainer = headerBox.closest("div[class]") || headerBox.parentElement;
+    if (!cardContainer) return;
 
-    if (orders.length === 0) {
-      emptyMsgEl.style.display = "";
-      return;
+    const orders = collectAllRecords("orders");
+    if (orders.length === 0) return;
+
+    let mount = cardContainer.querySelector("#demovLiveOrdersMount");
+    if (!mount) {
+      mount = document.createElement("div");
+      mount.id = "demovLiveOrdersMount";
+      mount.style.marginTop = "10px";
+      cardContainer.appendChild(mount);
     }
 
-    emptyMsgEl.style.display = "none";
-    let listEl = container.querySelector("#demovRenderedOrdersList");
-    if (!listEl) {
-      listEl = document.createElement("div");
-      listEl.id = "demovRenderedOrdersList";
-      container.appendChild(listEl);
-    }
-
-    listEl.innerHTML = orders
-      .map((o, idx) => {
-        const priceLabel = typeof o.price === "number" ? `${o.price.toLocaleString()} دج` : o.price;
+    mount.innerHTML = orders
+      .map((o, i) => {
+        const price = o.price || o.estimatedPrice || o.totalPrice || o.amount || "حسب الاتفاق";
+        const priceText = typeof price === "number" ? `${price.toLocaleString()} دج` : price;
         return `
-          <div style="background:#1c1f26;border:1px solid #333946;border-radius:10px;padding:12px;margin-top:8px;text-align:right;">
-            <div style="display:flex;justify-content:space-between;align-items:center;">
-              <strong>#${idx + 1} • ${o.customerName}</strong>
-              <span style="background:#ea580c;color:#fff;padding:3px 9px;border-radius:999px;font-size:12px;">السعر: ${priceLabel}</span>
+          <div style="background:#1c1f26;border:1px solid #333946;border-radius:10px;padding:12px;margin-bottom:8px;text-align:right;">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+              <strong style="color:#fff;">#${i + 1} • ${o.customerName || o.name || "زبون"}</strong>
+              <span style="background:#ea580c;color:#fff;padding:3px 10px;border-radius:999px;font-size:12px;">${priceText}</span>
             </div>
-            <div style="font-size:13px;color:#cbd5e1;margin-top:6px;">الخدمة: ${o.vehicleType} • الولاية: ${o.wilaya}</div>
-            ${o.fromAddress || o.toAddress ? `<div style="font-size:12px;color:#94a3b8;margin-top:4px;">من: ${o.fromAddress || "-"} ⬅ إلى: ${o.toAddress || "-"}</div>` : ""}
-            ${o.customerPhone ? `<div style="font-size:13px;color:#fb923c;margin-top:4px;">هاتف الزبون: <a href="tel:${o.customerPhone}" style="color:#fb923c;">${o.customerPhone}</a></div>` : ""}
-          </div>
-        `;
+            <div style="font-size:13px;color:#cbd5e1;margin-top:5px;">الولاية: ${o.wilaya || "غير محددة"} • الخدمة: ${o.vehicleType || o.serviceType || "نقل أثاث"}</div>
+            ${o.customerPhone || o.phone ? `<div style="font-size:13px;color:#fb923c;margin-top:4px;">الهاتف: <a href="tel:${o.customerPhone || o.phone}" style="color:#fb923c;">${o.customerPhone || o.phone}</a></div>` : ""}
+          </div>`;
       })
       .join("");
-  };
+  }
 
-  // 6. إظهار إشعار القبول للسائق وتحديث حالته من "قيد المراجعة" إلى "مقبول"
-  window.refreshDemovDriverNotice = function () {
-    const drivers = readList(KEYS.drivers);
-    const notices = readList(KEYS.notices);
-    let active = null;
-    try {
-      const raw = localStorage.getItem(KEYS.activeDriver);
-      if (raw) active = JSON.parse(raw);
-    } catch (e) {}
+  function runSync() {
+    renderApprovedInAdmin();
+    renderOrdersInAdmin();
+  }
 
-    const matchedDriver =
-      (active && drivers.find((d) => String(d.id) === String(active.id) || normalizeText(d.name) === normalizeText(active.name))) ||
-      drivers.find(isDriverApproved);
-
-    const isApproved = Boolean(matchedDriver && isDriverApproved(matchedDriver));
-    const driverNotice =
-      notices.find((n) => matchedDriver && (String(n.driverId) === String(matchedDriver.id) || normalizeText(n.driverName) === normalizeText(matchedDriver.name))) ||
-      (isApproved ? { message: "تم قبول ملفك بنجاح في لائحة العمال والسائقين." } : null);
-
-    if (!isApproved && !driverNotice) return;
-
-    const pendingBadge = Array.from(document.querySelectorAll("span, div, button")).find(
-      (el) => el.childElementCount === 0 && el.textContent && el.textContent.includes("قيد المراجعة")
-    );
-    if (pendingBadge) {
-      pendingBadge.textContent = "مقبول ✓";
-      pendingBadge.style.background = "#16a34a";
-      pendingBadge.style.color = "#ffffff";
-    }
-
-    const reviewBox = Array.from(document.querySelectorAll("div, p")).find(
-      (el) => el.textContent && el.textContent.includes("ملفك قيد المراجعة لدى الإدارة")
-    );
-    if (reviewBox) {
-      reviewBox.innerHTML = `<strong style="color:#22c55e;">✅ تم قبولك في اللائحة:</strong> ${driverNotice ? driverNotice.message : "تم قبول ملفك بنجاح في لائحة العمال والسائقين."}`;
-    }
-  };
-
-  // 7. تحديث العدادات وإزالة أي طبقة تحجب الأزرار العلوية
-  window.refreshDemovAllViews = function () {
-    // فك أي حجب بصري عن الأزرار العلوية في الهيدر
-    document.querySelectorAll("header, nav, [class*='toast'], [class*='banner'], [class*='overlay']").forEach((el) => {
-      if (el.tagName === "HEADER" || el.tagName === "NAV") {
-        el.style.position = "relative";
-        el.style.zIndex = "50";
-        el.style.pointerEvents = "auto";
-      }
-    });
-
-    window.renderDemovApprovedDrivers();
-    window.renderDemovAdminOrders();
-    window.refreshDemovDriverNotice();
-  };
-
-  document.addEventListener("DOMContentLoaded", () => {
-    window.refreshDemovAllViews();
-    document.addEventListener("change", (e) => {
-      if (e.target && e.target.tagName === "SELECT") {
-        window.renderDemovApprovedDrivers();
-      }
-    });
-    document.addEventListener("click", (e) => {
-      const btn = e.target.closest("button");
-      if (btn && btn.textContent && btn.textContent.includes("تحديث")) {
-        setTimeout(() => window.refreshDemovAllViews(), 150);
-      }
-    });
+  window.addEventListener("DOMContentLoaded", () => {
+    runSync();
+    setInterval(runSync, 1500);
   });
 })();
 </script>
-</html>
