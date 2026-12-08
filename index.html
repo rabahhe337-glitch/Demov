@@ -2439,158 +2439,422 @@ ${cleanInfo}
     });
   </script>
 </body>
+<style>
+  [data-screen], .app-screen {
+    transition: opacity 0.16s ease, transform 0.16s ease;
+    will-change: opacity, transform;
+  }
+  .demov-screen-enter {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  .demov-screen-active {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  #demovPwdModal {
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    background: rgba(0, 0, 0, 0.55);
+    padding: 16px;
+  }
+  #demovPwdModal.open {
+    display: flex;
+  }
+  #demovPwdModal .demov-modal-box {
+    width: 100%;
+    max-width: 420px;
+    background: #ffffff;
+    color: #111827;
+    border-radius: 16px;
+    padding: 18px;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.22);
+    direction: rtl;
+    text-align: right;
+  }
+  #demovPwdModal input,
+  #demovPwdModal select,
+  #demovPwdModal textarea {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 10px 12px;
+    margin-top: 6px;
+    margin-bottom: 12px;
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+    font-size: 14px;
+  }
+  .demov-btn-row {
+    display: flex;
+    gap: 8px;
+    justify-content: flex-end;
+  }
+  .demov-btn {
+    border: none;
+    border-radius: 10px;
+    padding: 10px 14px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .demov-btn-primary {
+    background: #0f172a;
+    color: #ffffff;
+  }
+  .demov-btn-secondary {
+    background: #e2e8f0;
+    color: #0f172a;
+  }
+</style>
+
+<div id="demovPwdModal" aria-hidden="true">
+  <div class="demov-modal-box">
+    <h3 style="margin:0 0 8px 0;font-size:17px;">طلب تغيير كلمة السر من الإدارة</h3>
+    <p style="margin:0 0 10px 0;font-size:13px;color:#475569;">
+      أدخل بيانات الحساب وكلمة السر الجديدة المقترحة ليتم إرسال الطلب إلى الإدارة وحفظه سحابياً.
+    </p>
+    <form id="demovPwdForm">
+      <label style="font-size:13px;font-weight:600;">الاسم الكامل</label>
+      <input type="text" id="demovPwdName" required placeholder="مثال: كريم بن علي" />
+
+      <label style="font-size:13px;font-weight:600;">رقم الهاتف</label>
+      <input type="tel" id="demovPwdPhone" required placeholder="مثال: 0550000000" />
+
+      <label style="font-size:13px;font-weight:600;">الصفة</label>
+      <select id="demovPwdRole">
+        <option value="driver">سائق (Driver)</option>
+        <option value="worker">عامل (Worker)</option>
+      </select>
+
+      <label style="font-size:13px;font-weight:600;">الولاية</label>
+      <input type="text" id="demovPwdWilaya" placeholder="مثال: الجزائر / سطيف" />
+
+      <label style="font-size:13px;font-weight:600;">كلمة السر الجديدة المطلوبة</label>
+      <input type="password" id="demovPwdNew" required minlength="4" placeholder="أدخل كلمة السر الجديدة" />
+
+      <label style="font-size:13px;font-weight:600;">ملاحظة للإدارة (اختياري)</label>
+      <textarea id="demovPwdReason" rows="2" placeholder="سبب طلب تغيير كلمة السر..."></textarea>
+
+      <div class="demov-btn-row">
+        <button type="button" class="demov-btn demov-btn-secondary" id="demovPwdCancel">إلغاء</button>
+        <button type="submit" class="demov-btn demov-btn-primary">إرسال الطلب للإدارة</button>
+      </div>
+    </form>
+  </div>
+</div>
+
 <script>
 (function () {
-  function safeJsonParse(raw) {
+  const WORKER_URL = "https://demovdz.rabahhe337.workers.dev";
+  const CLOUD_KEY = "demov_cloud_store_v1";
+  const LAST_SCREEN_KEY = "demov_last_screen_v1";
+  const navHistory = [];
+
+  // 1) طبقة التخزين السحابي والمحلي معاً
+  function readLocalStore() {
     try {
-      return raw ? JSON.parse(raw) : null;
+      return JSON.parse(localStorage.getItem(CLOUD_KEY) || "{}");
     } catch (e) {
-      return null;
+      return {};
     }
   }
 
-  function collectAllRecords(type) {
-    const results = [];
-    const seen = new Set();
+  function writeLocalStore(obj) {
+    try {
+      localStorage.setItem(CLOUD_KEY, JSON.stringify(obj));
+    } catch (e) {}
+  }
 
-    function pushItem(item) {
-      if (!item || typeof item !== "object") return;
-      const key = String(item.id || item.uuid || item.phone || item.name || item.customerName || JSON.stringify(item));
-      if (!seen.has(key)) {
-        seen.add(key);
-        results.push(item);
+  window.demovCloud = {
+    async pull() {
+      try {
+        const res = await fetch(`${WORKER_URL}?key=${encodeURIComponent(CLOUD_KEY)}`, {
+          method: "GET"
+        });
+        if (!res.ok) return readLocalStore();
+        const remote = await res.json();
+        if (remote && typeof remote === "object") {
+          const local = readLocalStore();
+          const merged = {
+            ...local,
+            ...remote,
+            staffAccounts:
+              Array.isArray(remote.staffAccounts) && remote.staffAccounts.length
+                ? remote.staffAccounts
+                : local.staffAccounts || [],
+            passwordChangeRequests:
+              Array.isArray(remote.passwordChangeRequests) && remote.passwordChangeRequests.length
+                ? remote.passwordChangeRequests
+                : local.passwordChangeRequests || []
+          };
+          writeLocalStore(merged);
+          return merged;
+        }
+      } catch (e) {}
+      return readLocalStore();
+    },
+
+    async push(patch = {}) {
+      const current = readLocalStore();
+      const next = {
+        ...current,
+        ...patch,
+        staffAccounts: patch.staffAccounts || current.staffAccounts || [],
+        passwordChangeRequests:
+          patch.passwordChangeRequests || current.passwordChangeRequests || [],
+        updatedAt: Date.now()
+      };
+      writeLocalStore(next);
+      try {
+        await fetch(`${WORKER_URL}?key=${encodeURIComponent(CLOUD_KEY)}`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(next)
+        });
+      } catch (e) {}
+      return next;
+    },
+
+    // حفظ أو تحديث كلمة سر سائق أو عامل
+    async saveStaffPassword({ id, name, phone, role, wilaya, password }) {
+      const store = await this.pull();
+      const accounts = Array.isArray(store.staffAccounts) ? [...store.staffAccounts] : [];
+      const idx = accounts.findIndex(
+        (a) => (id && a.id === id) || (phone && a.phone === phone)
+      );
+
+      const record = {
+        id: idx >= 0 ? accounts[idx].id : id || "staff_" + Date.now(),
+        name: name || (idx >= 0 ? accounts[idx].name : ""),
+        phone: phone || (idx >= 0 ? accounts[idx].phone : ""),
+        role: role || (idx >= 0 ? accounts[idx].role : "driver"),
+        wilaya: wilaya || (idx >= 0 ? accounts[idx].wilaya : ""),
+        password: password,
+        updatedAt: Date.now()
+      };
+
+      if (idx >= 0) {
+        accounts[idx] = { ...accounts[idx], ...record };
+      } else {
+        accounts.unshift(record);
       }
+
+      await this.push({ staffAccounts: accounts });
+      return record;
+    },
+
+    // التحقق من كلمة السر عند دخول السائق أو العامل
+    async verifyStaffLogin(phone, password) {
+      const store = await this.pull();
+      const accounts = Array.isArray(store.staffAccounts) ? store.staffAccounts : [];
+      return (
+        accounts.find(
+          (a) => String(a.phone).trim() === String(phone).trim() && a.password === password
+        ) || null
+      );
+    },
+
+    // إرسال طلب تغيير كلمة السر من السائق أو العامل إلى الإدارة
+    async requestPasswordChange(payload) {
+      const store = await this.pull();
+      const reqs = Array.isArray(store.passwordChangeRequests)
+        ? [...store.passwordChangeRequests]
+        : [];
+
+      const item = {
+        id: "pwd_" + Date.now(),
+        name: payload.name || "",
+        phone: payload.phone || "",
+        role: payload.role || "driver",
+        wilaya: payload.wilaya || "",
+        newPassword: payload.newPassword || "",
+        reason: payload.reason || "طلب تغيير كلمة السر من الإدارة",
+        status: "pending", // pending | approved | rejected
+        createdAt: new Date().toISOString()
+      };
+
+      reqs.unshift(item);
+      await this.push({ passwordChangeRequests: reqs });
+      return item;
+    },
+
+    // مراجعة طلب تغيير كلمة السر من لوحة الإدارة (قبول أو رفض)
+    async reviewPasswordRequest(requestId, status) {
+      const store = await this.pull();
+      const reqs = Array.isArray(store.passwordChangeRequests)
+        ? [...store.passwordChangeRequests]
+        : [];
+      const accounts = Array.isArray(store.staffAccounts) ? [...store.staffAccounts] : [];
+
+      const req = reqs.find((r) => r.id === requestId);
+      if (!req) return null;
+
+      req.status = status; // "approved" أو "rejected"
+      req.reviewedAt = new Date().toISOString();
+
+      if (status === "approved" && req.newPassword) {
+        const idx = accounts.findIndex((a) => a.phone === req.phone);
+        if (idx >= 0) {
+          accounts[idx].password = req.newPassword;
+          accounts[idx].updatedAt = Date.now();
+        } else {
+          accounts.unshift({
+            id: "staff_" + Date.now(),
+            name: req.name,
+            phone: req.phone,
+            role: req.role,
+            wilaya: req.wilaya,
+            password: req.newPassword,
+            updatedAt: Date.now()
+          });
+        }
+      }
+
+      await this.push({
+        passwordChangeRequests: reqs,
+        staffAccounts: accounts
+      });
+
+      return req;
+    }
+  };
+
+  // فتح وإغلاق نافذة طلب تغيير كلمة السر
+  window.openDemovPasswordModal = function (prefill = {}) {
+    const modal = document.getElementById("demovPwdModal");
+    if (!modal) return;
+    document.getElementById("demovPwdName").value = prefill.name || "";
+    document.getElementById("demovPwdPhone").value = prefill.phone || "";
+    document.getElementById("demovPwdRole").value = prefill.role || "driver";
+    document.getElementById("demovPwdWilaya").value = prefill.wilaya || "";
+    document.getElementById("demovPwdNew").value = "";
+    document.getElementById("demovPwdReason").value = prefill.reason || "";
+    modal.classList.add("open");
+    modal.setAttribute("aria-hidden", "false");
+  };
+
+  window.closeDemovPasswordModal = function () {
+    const modal = document.getElementById("demovPwdModal");
+    if (!modal) return;
+    modal.classList.remove("open");
+    modal.setAttribute("aria-hidden", "true");
+  };
+
+  document.addEventListener("DOMContentLoaded", () => {
+    const modal = document.getElementById("demovPwdModal");
+    const form = document.getElementById("demovPwdForm");
+    const cancelBtn = document.getElementById("demovPwdCancel");
+
+    if (cancelBtn) {
+      cancelBtn.addEventListener("click", () => window.closeDemovPasswordModal());
+    }
+    if (modal) {
+      modal.addEventListener("click", (e) => {
+        if (e.target === modal) window.closeDemovPasswordModal();
+      });
+    }
+    if (form) {
+      form.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const payload = {
+          name: document.getElementById("demovPwdName").value.trim(),
+          phone: document.getElementById("demovPwdPhone").value.trim(),
+          role: document.getElementById("demovPwdRole").value,
+          wilaya: document.getElementById("demovPwdWilaya").value.trim(),
+          newPassword: document.getElementById("demovPwdNew").value,
+          reason: document.getElementById("demovPwdReason").value.trim()
+        };
+        await window.demovCloud.requestPasswordChange(payload);
+        window.closeDemovPasswordModal();
+        alert("تم إرسال طلب تغيير كلمة السر إلى الإدارة وحفظه سحابياً.");
+      });
     }
 
-    // 1. من دالة getLocalStore إن كانت موجودة في index.html
-    try {
-      if (typeof getLocalStore === "function") {
-        const store = getLocalStore();
-        if (store && typeof store === "object") {
-          const candidates =
-            type === "drivers"
-              ? [store.drivers, store.workers, store.staff, store.users, store.applications]
-              : [store.orders, store.requests, store.trips, store.bookings, store.demov_orders];
-          candidates.forEach((arr) => {
-            if (Array.isArray(arr)) arr.forEach(pushItem);
-          });
-        }
-      }
-    } catch (e) {}
+    // مزامنة أولية صامتة عند فتح التطبيق
+    setTimeout(() => {
+      window.demovCloud.pull();
+    }, 250);
+  });
 
-    // 2. من جميع مفاتيح localStorage المطابقة
-    try {
-      for (let i = 0; i < localStorage.length; i++) {
-        const k = localStorage.key(i) || "";
-        const kl = k.toLowerCase();
-        const isMatch =
-          type === "drivers"
-            ? kl.includes("driver") || kl.includes("worker") || kl.includes("staff") || kl.includes("demov_")
-            : kl.includes("order") || kl.includes("request") || kl.includes("trip") || kl.includes("demov_");
-        if (!isMatch) continue;
-
-        const parsed = safeJsonParse(localStorage.getItem(k));
-        if (Array.isArray(parsed)) {
-          parsed.forEach(pushItem);
-        } else if (parsed && typeof parsed === "object") {
-          Object.values(parsed).forEach((v) => {
-            if (Array.isArray(v)) v.forEach(pushItem);
-          });
-        }
-      }
-    } catch (e) {}
-
-    return results;
+  // 2) التنقل السلس بين الشاشات
+  function getScreens() {
+    return Array.from(document.querySelectorAll("[data-screen], .app-screen"));
   }
 
-  function isApprovedRecord(d) {
-    const val = String(d.status || d.reviewStatus || d.state || d.approval_status || "").trim().toLowerCase();
-    return ["approved", "accepted", "active", "مقبول", "مقبولة", "تم القبول"].includes(val) || d.approved === true;
-  }
+  window.demovNavigate = function (screenName, opts = {}) {
+    const screens = getScreens();
+    if (!screens.length) return;
 
-  function renderApprovedInAdmin() {
-    const emptyTextEl = Array.from(document.querySelectorAll("div, p, span")).find(
-      (el) => el.childElementCount === 0 && el.textContent && el.textContent.includes("لا يوجد سائقون أو عمال مقبولون في هذه الولاية بعد")
-    );
-    if (!emptyTextEl) return;
-
-    const allDrivers = collectAllRecords("drivers").filter(isApprovedRecord);
-    if (allDrivers.length === 0) return;
-
-    const selects = Array.from(document.querySelectorAll("select"));
-    const wilayaSelect = selects.find((s) => s.options && Array.from(s.options).some((o) => o.textContent.includes("16") || o.textContent.includes("الجزائر")));
-    const roleSelect = selects.find((s) => s.options && Array.from(s.options).some((o) => o.textContent.includes("سائقون") || o.textContent.includes("عمال")));
-
-    const wVal = wilayaSelect ? String(wilayaSelect.value || "").trim().toLowerCase() : "";
-    const rVal = roleSelect ? String(roleSelect.value || "").trim().toLowerCase() : "";
-
-    let filtered = allDrivers.filter((d) => {
-      const dw = String(d.wilaya || d.state_name || d.region || "").trim().toLowerCase();
-      const dr = String(d.role || d.type || d.job || d.category || "").trim().toLowerCase();
-      const wOk = !wVal || wVal === "all" || wVal === "الكل" || !dw || dw.includes(wVal) || wVal.includes(dw) || (wVal.match(/^\d+/) && dw.startsWith(wVal.match(/^\d+/)[0]));
-      const rOk = !rVal || rVal === "all" || rVal.includes("سائقون") || !dr || dr.includes(rVal) || rVal.includes(dr);
-      return wOk && rOk;
+    let found = null;
+    screens.forEach((el) => {
+      const id = el.getAttribute("data-screen") || el.id;
+      const match = id === screenName;
+      if (match) {
+        found = el;
+        el.style.display = "";
+        el.classList.remove("hidden");
+        el.classList.add("demov-screen-enter");
+        requestAnimationFrame(() => {
+          el.classList.add("demov-screen-active");
+          el.classList.remove("demov-screen-enter");
+        });
+      } else {
+        el.classList.remove("demov-screen-active");
+        el.style.display = "none";
+      }
     });
 
-    if (filtered.length === 0) filtered = allDrivers;
+    if (found) {
+      if (!opts.skipHistory) {
+        const top = navHistory[navHistory.length - 1];
+        if (top !== screenName) navHistory.push(screenName);
+      }
+      try {
+        localStorage.setItem(LAST_SCREEN_KEY, screenName);
+      } catch (e) {}
+      document.querySelectorAll("[data-nav-target]").forEach((btn) => {
+        btn.classList.toggle("active", btn.getAttribute("data-nav-target") === screenName);
+      });
+      window.scrollTo({ top: 0, behavior: "instant" });
+    }
+  };
 
-    emptyTextEl.innerHTML = filtered
-      .map(
-        (d, idx) => `
-        <div style="background:#1c1f26;border:1px solid #2e3440;border-radius:10px;padding:12px;margin-bottom:8px;text-align:right;">
-          <div style="font-weight:bold;color:#fff;">${idx + 1}. ${d.name || d.full_name || "عامل / سائق"} <span style="color:#22c55e;font-size:12px;">(مقبول)</span></div>
-          <div style="font-size:13px;color:#cbd5e1;margin-top:4px;">الولاية: ${d.wilaya || "غير محددة"} • الصفة: ${d.role || d.type || "غير محددة"}</div>
-          ${d.phone ? `<div style="font-size:13px;color:#fb923c;margin-top:4px;">الهاتف: <a href="tel:${d.phone}" style="color:#fb923c;">${d.phone}</a></div>` : ""}
-        </div>`
-      )
-      .join("");
-  }
+  window.demovBack = function (fallbackScreen = "home") {
+    if (navHistory.length > 1) {
+      navHistory.pop();
+      const prev = navHistory[navHistory.length - 1];
+      window.demovNavigate(prev, { skipHistory: true });
+    } else {
+      window.demovNavigate(fallbackScreen, { skipHistory: true });
+    }
+  };
 
-  function renderOrdersInAdmin() {
-    const headerBox = Array.from(document.querySelectorAll("div, h2, h3")).find(
-      (el) => el.textContent && el.textContent.includes("طلبات الترحيل الواردة من الزبائن")
-    );
-    if (!headerBox) return;
-
-    const cardContainer = headerBox.closest("div[class]") || headerBox.parentElement;
-    if (!cardContainer) return;
-
-    const orders = collectAllRecords("orders");
-    if (orders.length === 0) return;
-
-    let mount = cardContainer.querySelector("#demovLiveOrdersMount");
-    if (!mount) {
-      mount = document.createElement("div");
-      mount.id = "demovLiveOrdersMount";
-      mount.style.marginTop = "10px";
-      cardContainer.appendChild(mount);
+  document.addEventListener("click", (e) => {
+    const pwdTrigger = e.target.closest("[data-open-password-request]");
+    if (pwdTrigger) {
+      e.preventDefault();
+      window.openDemovPasswordModal({
+        role: pwdTrigger.getAttribute("data-role") || "driver"
+      });
+      return;
     }
 
-    mount.innerHTML = orders
-      .map((o, i) => {
-        const price = o.price || o.estimatedPrice || o.totalPrice || o.amount || "حسب الاتفاق";
-        const priceText = typeof price === "number" ? `${price.toLocaleString()} دج` : price;
-        return `
-          <div style="background:#1c1f26;border:1px solid #333946;border-radius:10px;padding:12px;margin-bottom:8px;text-align:right;">
-            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
-              <strong style="color:#fff;">#${i + 1} • ${o.customerName || o.name || "زبون"}</strong>
-              <span style="background:#ea580c;color:#fff;padding:3px 10px;border-radius:999px;font-size:12px;">${priceText}</span>
-            </div>
-            <div style="font-size:13px;color:#cbd5e1;margin-top:5px;">الولاية: ${o.wilaya || "غير محددة"} • الخدمة: ${o.vehicleType || o.serviceType || "نقل أثاث"}</div>
-            ${o.customerPhone || o.phone ? `<div style="font-size:13px;color:#fb923c;margin-top:4px;">الهاتف: <a href="tel:${o.customerPhone || o.phone}" style="color:#fb923c;">${o.customerPhone || o.phone}</a></div>` : ""}
-          </div>`;
-      })
-      .join("");
-  }
+    const navTrigger = e.target.closest("[data-nav-target]");
+    if (navTrigger) {
+      e.preventDefault();
+      window.demovNavigate(navTrigger.getAttribute("data-nav-target"));
+      return;
+    }
 
-  function runSync() {
-    renderApprovedInAdmin();
-    renderOrdersInAdmin();
-  }
-
-  window.addEventListener("DOMContentLoaded", () => {
-    runSync();
-    setInterval(runSync, 1500);
+    const backTrigger = e.target.closest("[data-nav-back]");
+    if (backTrigger) {
+      e.preventDefault();
+      window.demovBack(backTrigger.getAttribute("data-nav-back") || "home");
+    }
   });
 })();
 </script>
