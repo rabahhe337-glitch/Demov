@@ -1,79 +1,74 @@
-name: Build Demov APK
+<script>
+// 1. حفظ السائق أو المستخدم في الخادم (مثال عبر رابط API أو Supabase)
+async function saveDemovRecordToServer(endpointUrl, apiKey, payload) {
+  // حفظ محلي احتياطي لضمان عدم ضياع البيانات
+  const localKey = "demov_server_records";
+  const currentLocal = JSON.parse(localStorage.getItem(localKey) || "[]");
+  const idx = currentLocal.findIndex((item) => String(item.id) === String(payload.id));
+  if (idx >= 0) currentLocal[idx] = payload;
+  else currentLocal.push(payload);
+  localStorage.setItem(localKey, JSON.stringify(currentLocal));
 
-on:
-  push:
-    branches:
-      - main
-  workflow_dispatch:
+  if (!endpointUrl) return payload;
 
-jobs:
-  build:
-    runs-on: ubuntu-latest
+  const headers = { "Content-Type": "application/json" };
+  if (apiKey) {
+    headers["apikey"] = apiKey;
+    headers["Authorization"] = "Bearer " + apiKey;
+  }
 
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
+  const res = await fetch(endpointUrl, {
+    method: "POST",
+    headers,
+    body: JSON.stringify(payload)
+  });
 
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: "20"
+  if (!res.ok) {
+    throw new Error("فشل الحفظ في الخادم: " + res.status);
+  }
+  return payload;
+}
 
-      - name: Setup Java
-        uses: actions/setup-java@v4
-        with:
-          distribution: "temurin"
-          java-version: "21"
+// 2. قبول السائق من طرف الإدارة ونقله إلى قائمة المقبولين
+async function approveDriverInDemov(driverId, driversArray, containerId, serverConfig = {}) {
+  const driver = driversArray.find((d) => String(d.id) === String(driverId));
+  if (!driver) return;
 
-      - name: Setup Android SDK
-        run: |
-          SDK_ROOT="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-/usr/local/lib/android/sdk}}"
-          mkdir -p "$SDK_ROOT"
-          echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
-          echo "ANDROID_SDK_ROOT=$SDK_ROOT" >> "$GITHUB_ENV"
-          echo "$SDK_ROOT/platform-tools:$SDK_ROOT/cmdline-tools/latest/bin:$SDK_ROOT/cmdline-tools/tools/bin" >> "$GITHUB_PATH"
-          yes | sdkmanager --licenses >/dev/null 2>&1 || true
-          sdkmanager --install "platform-tools" "platforms;android-34" "build-tools;34.0.0" || true
+  driver.status = "approved";
+  driver.approvedAt = new Date().toISOString();
 
-      - name: Prepare web assets
-        run: |
-          mkdir -p www
-          cp index.html www/index.html
-          cp -f *.png *.jpg *.jpeg *.webp www/ 2>/dev/null || true
-          if [ -d assets ]; then cp -r assets www/assets; fi
-          if [ -f privacy-policy.html ]; then cp privacy-policy.html www/privacy-policy.html; fi
+  await saveDemovRecordToServer(
+    serverConfig.endpointUrl || "",
+    serverConfig.apiKey || "",
+    driver
+  );
 
-      - name: Init Capacitor and build Android APK
-        run: |
-          npm init -y
-          npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6
-          npx cap init Demov dz.demov.app --web-dir www
-          npx cap add android
-          python3 - <<'EOF'
-          p = "android/app/src/main/AndroidManifest.xml"
-          s = open(p, encoding="utf-8").read()
-          perms = [
-              '<uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />',
-              '<uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />',
-              '<uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />',
-              '<uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />',
-              '<uses-permission android:name="android.permission.CAMERA" />',
-          ]
-          for perm in perms:
-              if perm not in s:
-                  s = s.replace("<application", perm + "\n    <application", 1)
-          open(p, "w", encoding="utf-8").write(s)
-          EOF
-          npx cap sync android
-          cd android
-          if [ -f variables.gradle ]; then
-            sed -i 's/compileSdkVersion = [0-9]*/compileSdkVersion = 34/' variables.gradle
-            sed -i 's/targetSdkVersion = [0-9]*/targetSdkVersion = 34/' variables.gradle
-          fi
-          ./gradlew assembleDebug --no-daemon
+  renderApprovedDriversList(driversArray, containerId);
+}
 
-      - name: Upload APK artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: demov-debug-apk
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+// 3. عرض وتنظيم قائمة السائقين المقبولين فقط
+function renderApprovedDriversList(driversArray, containerId) {
+  const container = document.getElementById(containerId);
+  if (!container) return;
+
+  const approved = (driversArray || [])
+    .filter((d) => d.status === "approved")
+    .sort((a, b) => String(a.wilaya || "").localeCompare(String(b.wilaya || ""), "ar"));
+
+  if (approved.length === 0) {
+    container.innerHTML = "<p>لا يوجد سواق مقبولون حالياً.</p>";
+    return;
+  }
+
+  container.innerHTML = approved
+    .map(
+      (d, index) => `
+      <div class="approved-driver-card" style="padding:10px;border:1px solid #ddd;border-radius:8px;margin-bottom:8px;">
+        <strong>${index + 1}. ${d.name || "سائق"}</strong>
+        <div>الولاية: ${d.wilaya || "غير محددة"}</div>
+        <div>الهاتف: <a href="tel:${d.phone || ""}">${d.phone || ""}</a></div>
+      </div>`
+    )
+    .join("");
+}
+</script>
