@@ -2439,171 +2439,95 @@ ${cleanInfo}
     });
   </script>
 </body>
-<style id="demov-admin-actions-style">
-  .dm-act-btn {
-    border: none;
-    border-radius: 8px;
-    padding: 5px 9px;
-    font-size: 11px;
-    font-weight: 800;
-    cursor: pointer;
-    margin-left: 4px;
-    margin-top: 4px;
-  }
-  .dm-btn-accept {
-    background: #16a34a;
-    color: #ffffff;
-  }
-  .dm-btn-reject {
-    background: #dc2626;
-    color: #ffffff;
-  }
-  .dm-btn-del-price {
-    background: #d97706;
-    color: #0b1120;
-  }
-  .dm-btn-del-person {
-    background: #7f1d1d;
-    color: #fecaca;
-    border: 1px solid #ef4444;
-  }
-  .dm-btn-msg-user {
-    background: #2563eb;
-    color: #ffffff;
-  }
-  .dm-status-pill-ok {
-    background: #16a34a !important;
-    color: #ffffff !important;
-    border-radius: 999px;
-    padding: 2px 9px;
-    font-size: 11px;
-    font-weight: 800;
-  }
-  .dm-status-pill-no {
-    background: #dc2626 !important;
-    color: #ffffff !important;
-    border-radius: 999px;
-    padding: 2px 9px;
-    font-size: 11px;
-    font-weight: 800;
-  }
-  .dm-status-pill-new {
-    background: #10b981 !important;
-    color: #05251b !important;
-    border-radius: 999px;
-    padding: 2px 9px;
-    font-size: 11px;
-    font-weight: 800;
-  }
-  .dm-row-controls {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: flex-end;
-    align-items: center;
-    margin-top: 6px;
-  }
-
-  /* نافذة رسائل خاصة بشخص واحد فقط */
-  #dmPrivateChatModal {
-    position: fixed;
-    inset: 0;
-    z-index: 999999;
+<style id="demov-focused-fix-style">
+  #dmStaffListsBox {
     display: none;
-    align-items: center;
-    justify-content: center;
-    background: rgba(2, 6, 23, 0.78);
-    padding: 14px;
-  }
-  #dmPrivateChatModal.open {
-    display: flex;
-  }
-  .dm-priv-box {
-    width: 100%;
-    max-width: 420px;
     background: #111b30;
     border: 1.5px solid #f59e0b;
     border-radius: 14px;
     padding: 12px;
+    margin: 12px 0;
     color: #f8fafc;
     direction: rtl;
     text-align: right;
   }
-  .dm-priv-head {
+  #dmStaffListsBox.dm-visible {
+    display: block;
+  }
+  .dm-two-btns {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .dm-tab-choice {
+    flex: 1;
+    border: none;
+    border-radius: 10px;
+    padding: 9px 12px;
+    font-size: 13px;
+    font-weight: 800;
+    cursor: pointer;
+  }
+  .dm-tab-active {
+    background: #f59e0b;
+    color: #0b1120;
+  }
+  .dm-tab-idle {
+    background: #1e293b;
+    color: #f8fafc;
+    border: 1px solid #334155;
+  }
+  .dm-staff-card {
+    background: #0b1120;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 10px;
+    padding: 9px 11px;
+    margin-top: 7px;
     display: flex;
     justify-content: space-between;
     align-items: center;
     gap: 8px;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-    padding-bottom: 8px;
-    margin-bottom: 8px;
   }
-  .dm-priv-messages {
-    max-height: 230px;
-    overflow-y: auto;
-    background: #0a101d;
-    border: 1px solid rgba(255, 255, 255, 0.08);
-    border-radius: 10px;
-    padding: 8px;
-    margin-bottom: 8px;
-  }
-  .dm-priv-msg {
-    background: #182542;
-    border-radius: 8px;
-    padding: 7px 9px;
-    margin-bottom: 6px;
-    font-size: 12px;
-  }
-  .dm-priv-form {
-    display: flex;
-    gap: 6px;
-  }
-  .dm-priv-input {
-    flex: 1;
-    background: #0a101d;
-    color: #ffffff;
-    border: 1px solid #334155;
-    border-radius: 9px;
-    padding: 8px 10px;
-    font-size: 12px;
+  .dm-tag-ok {
+    background: #16a34a !important;
+    color: #ffffff !important;
+    border-radius: 999px !important;
+    padding: 2px 9px !important;
+    font-size: 11px !important;
+    font-weight: 800 !important;
+    flex-shrink: 0;
   }
 </style>
 
-<!-- نافذة الرسائل الفردية الخاصة بشخص واحد فقط -->
-<div id="dmPrivateChatModal" aria-hidden="true">
-  <div class="dm-priv-box">
-    <div class="dm-priv-head">
-      <div>
-        <div id="dmPrivTitle" style="font-weight:800;font-size:13px;color:#fbbf24;">رسائل خاصة</div>
-        <div id="dmPrivSub" style="font-size:11px;color:#cbd5e1;">محادثة خاصة بهذا الشخص فقط</div>
-      </div>
-      <button type="button" id="dmPrivCloseBtn" class="dm-act-btn dm-btn-reject" style="margin:0;">إغلاق</button>
-    </div>
-    <div id="dmPrivMessages" class="dm-priv-messages"></div>
-    <form id="dmPrivForm" class="dm-priv-form">
-      <input type="text" id="dmPrivInput" class="dm-priv-input" required placeholder="اكتب رسالة خاصة لهذا الشخص..." />
-      <button type="submit" class="dm-act-btn dm-btn-accept" style="margin:0;">إرسال</button>
-    </form>
+<div id="dmStaffListsBox" aria-hidden="true">
+  <div class="dm-two-btns">
+    <button type="button" class="dm-tab-choice dm-tab-active" id="dmBtnShowWorkers">قائمة العمال</button>
+    <button type="button" class="dm-tab-choice dm-tab-idle" id="dmBtnShowDrivers">قائمة السائقين</button>
   </div>
+
+  <div id="dmWorkersPanelBox"></div>
+  <div id="dmDriversPanelBox" style="display:none;"></div>
 </div>
 
-<script id="demov-admin-actions-script">
+<script id="demov-focused-fix-script">
 (function () {
   const WORKER_URL = "https://demovdz.rabahhe337.workers.dev";
   const DB_KEY = "demov_local_db_v2";
-  const PRIVATE_MSGS_KEY = "demov_private_chats_by_person";
-
   const origGet = localStorage.getItem.bind(localStorage);
   const origSet = localStorage.setItem.bind(localStorage);
 
-  let currentChatKey = "";
-  let currentChatLabel = "";
+  let activeTab = "workers";
+  let forceAllAccepted = false;
+  let adminOpen = false;
+  let isPulling = false;
+  let pushTimer = null;
 
-  function parseJson(raw, fallback) {
+  function parseJson(raw) {
     try {
       const v = JSON.parse(raw);
-      return v !== null && v !== undefined ? v : fallback;
+      return v && typeof v === "object" ? v : null;
     } catch (e) {
-      return fallback;
+      return null;
     }
   }
 
@@ -2614,352 +2538,306 @@ ${cleanInfo}
     return t === "INPUT" || t === "TEXTAREA" || t === "SELECT" || el.isContentEditable;
   }
 
-  function getPersonKey(item, idx = 0) {
-    const raw = item?.phone || item?.tel || item?.mobile || item?.id || item?.orderId || item?.name || `item_${idx}`;
-    return String(raw).trim().replace(/\s+/g, "_");
+  function isWorker(person) {
+    const r = String(person.role || person.type || person.job || person.category || "").toLowerCase();
+    return r.includes("worker") || r.includes("عامل");
   }
 
-  async function saveDbAndSync(dbObj) {
-    const payload = JSON.stringify({ ...dbObj, _updatedAt: Date.now() });
-    origSet(DB_KEY, payload);
+  function isAccepted(person, db) {
+    const s = String(person.status || person.state || person.approvalStatus || "").toLowerCase();
+    return (
+      person.approved === true ||
+      person.accepted === true ||
+      s === "approved" ||
+      s === "accepted" ||
+      s.includes("مقبول") ||
+      forceAllAccepted ||
+      Boolean(db && (db.approved === true || db.driverApproved === true))
+    );
+  }
+
+  function collectAcceptedByRole(db) {
+    if (!db || typeof db !== "object") return { workers: [], drivers: [] };
+
+    const keys = [
+      "workers",
+      "drivers",
+      "staff",
+      "applications",
+      "driver_requests",
+      "worker_requests",
+      "demov_staff_records",
+      "demov_approved_list"
+    ];
+
+    const map = new Map();
+    keys.forEach((k) => {
+      if (Array.isArray(db[k])) {
+        db[k].forEach((item, idx) => {
+          if (!item || typeof item !== "object") return;
+          const id = String(item.phone || item.tel || item.id || item.name || `m_${idx}`).trim();
+          const prev = map.get(id) || {};
+          const inferredRole =
+            item.role ||
+            item.type ||
+            (k.includes("worker") ? "worker" : k.includes("driver") ? "driver" : prev.role || "");
+          map.set(id, { ...prev, ...item, role: inferredRole });
+        });
+      }
+    });
+
+    const accepted = Array.from(map.values()).filter((p) => isAccepted(p, db));
+    return {
+      workers: accepted.filter((p) => isWorker(p)),
+      drivers: accepted.filter((p) => !isWorker(p))
+    };
+  }
+
+  function checkAdminVisible() {
+    const passEl = Array.from(document.querySelectorAll("input[type='password']")).find(
+      (inp) => inp.offsetParent !== null
+    );
+    if (passEl) {
+      const ctx = (passEl.closest("div, form, section")?.textContent || "").toLowerCase();
+      if (ctx.includes("إدارة") || ctx.includes("admin") || ctx.includes("رمز") || ctx.includes("دخول")) {
+        adminOpen = false;
+        return false;
+      }
+    }
+
+    const hasAdminSec = Array.from(document.querySelectorAll("div, section")).some((el) => {
+      if (!el.offsetParent || el.id === "dmStaffListsBox") return false;
+      const t = el.textContent || "";
+      return t.includes("أقسام الإدارة المنظمة") || t.includes("طلبات الترحيل الواردة من الزبائن");
+    });
+
+    if (hasAdminSec && !passEl) adminOpen = true;
+    return adminOpen && !passEl;
+  }
+
+  function syncBoxVisibility() {
+    const box = document.getElementById("dmStaffListsBox");
+    if (!box) return;
+    if (checkAdminVisible()) {
+      const anchor = Array.from(document.querySelectorAll("div, section")).find(
+        (el) =>
+          el.id !== "dmStaffListsBox" &&
+          el.offsetParent !== null &&
+          (el.textContent || "").includes("أقسام الإدارة المنظمة") &&
+          el.children.length <= 6
+      );
+      if (anchor && anchor.parentElement && box.previousElementSibling !== anchor) {
+        anchor.insertAdjacentElement("afterend", box);
+      }
+      box.classList.add("dm-visible");
+      box.setAttribute("aria-hidden", "false");
+    } else {
+      box.classList.remove("dm-visible");
+      box.setAttribute("aria-hidden", "true");
+    }
+  }
+
+  function renderCards(targetEl, items, emptyLabel) {
+    if (!targetEl) return;
+    if (!items.length) {
+      targetEl.innerHTML = `<div style="font-size:12px;color:#94a3b8;padding:6px 0;">${emptyLabel}</div>`;
+      return;
+    }
+    targetEl.innerHTML = items
+      .map((p) => {
+        const name = p.name || p.fullName || "بدون اسم";
+        const wilaya = p.wilaya || p.state || "غير محددة";
+        const phone = p.phone || p.tel || "بدون رقم";
+        const info = p.info || p.vehicle || p.notes || "";
+        return `
+          <div class="dm-staff-card">
+            <div>
+              <div style="font-weight:800;font-size:13px;">${name}</div>
+              <div style="font-size:12px;color:#cbd5e1;">الولاية: ${wilaya} • الرقم: ${phone}${
+          info ? " • " + info : ""
+        }</div>
+            </div>
+            <span class="dm-tag-ok">مقبول</span>
+          </div>`;
+      })
+      .join("");
+  }
+
+  function convertPendingLabels() {
+    if (!forceAllAccepted || isTyping()) return;
+    document.querySelectorAll("span, div, p, strong, b, button").forEach((el) => {
+      if (el.children.length > 0) return;
+      const t = (el.textContent || "").trim();
+      if (t === "قيد الدراسة" || t === "قيد المراجعة") {
+        el.textContent = "مقبول";
+        el.classList.add("dm-tag-ok");
+      }
+    });
+  }
+
+  function drawTwoLists() {
+    if (isTyping()) return;
+    const db = parseJson(origGet(DB_KEY)) || {};
+    const { workers, drivers } = collectAcceptedByRole(db);
+
+    const wBtn = document.getElementById("dmBtnShowWorkers");
+    const dBtn = document.getElementById("dmBtnShowDrivers");
+    const wBox = document.getElementById("dmWorkersPanelBox");
+    const dBox = document.getElementById("dmDriversPanelBox");
+
+    if (wBtn) {
+      wBtn.textContent = `قائمة العمال (${workers.length})`;
+      wBtn.className = "dm-tab-choice " + (activeTab === "workers" ? "dm-tab-active" : "dm-tab-idle");
+    }
+    if (dBtn) {
+      dBtn.textContent = `قائمة السائقين (${drivers.length})`;
+      dBtn.className = "dm-tab-choice " + (activeTab === "drivers" ? "dm-tab-active" : "dm-tab-idle");
+    }
+
+    if (wBox) {
+      wBox.style.display = activeTab === "workers" ? "" : "none";
+      renderCards(wBox, workers, "لا يوجد عمال مقبولون حالياً.");
+    }
+    if (dBox) {
+      dBox.style.display = activeTab === "drivers" ? "" : "none";
+      renderCards(dBox, drivers, "لا يوجد سائقون مقبولون حالياً.");
+    }
+
+    syncBoxVisibility();
+    convertPendingLabels();
+  }
+
+  async function pushToCloud(dbObj) {
     try {
+      const payload = JSON.stringify({ ...dbObj, _ts: Date.now() });
+      isPulling = true;
+      origSet(DB_KEY, payload);
+      isPulling = false;
       await fetch(`${WORKER_URL}?key=${encodeURIComponent(DB_KEY)}`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: payload
       });
+    } catch (e) {
+      isPulling = false;
+    }
+  }
+
+  async function pullFromCloud() {
+    if (isTyping()) return;
+    try {
+      const res = await fetch(`${WORKER_URL}?key=${encodeURIComponent(DB_KEY)}`, { method: "GET" });
+      if (!res.ok) return;
+      const remote = parseJson(await res.text());
+      if (!remote || isTyping()) return;
+      const local = parseJson(origGet(DB_KEY)) || {};
+      const merged = { ...remote, ...local };
+
+      Object.keys(remote).forEach((k) => {
+        if (Array.isArray(remote[k])) {
+          const lArr = Array.isArray(local[k]) ? local[k] : [];
+          const map = new Map();
+          remote[k].forEach((x, i) =>
+            map.set(x && (x.id || x.phone) ? String(x.id || x.phone) : `r_${i}`, x)
+          );
+          lArr.forEach((x, i) => {
+            const key = x && (x.id || x.phone) ? String(x.id || x.phone) : `l_${i}`;
+            map.set(key, { ...(map.get(key) || {}), ...x });
+          });
+          merged[k] = Array.from(map.values());
+        }
+      });
+
+      isPulling = true;
+      origSet(DB_KEY, JSON.stringify(merged));
+      isPulling = false;
+      drawTwoLists();
     } catch (e) {}
   }
 
-  function getPrivateChatsMap() {
-    const db = parseJson(origGet(DB_KEY), {});
-    const fromDb = db && typeof db[PRIVATE_MSGS_KEY] === "object" ? db[PRIVATE_MSGS_KEY] : null;
-    const fromLocal = parseJson(origGet(PRIVATE_MSGS_KEY), {});
-    return { ...(fromLocal || {}), ...(fromDb || {}) };
-  }
+  localStorage.setItem = function (key, value) {
+    origSet(key, value);
+    if (key === DB_KEY && !isPulling) {
+      const obj = parseJson(value);
+      if (obj) {
+        clearTimeout(pushTimer);
+        pushTimer = setTimeout(() => {
+          if (!isTyping()) pushToCloud(obj);
+        }, 350);
+      }
+    }
+  };
 
-  async function savePrivateMessageForPerson(personKey, personLabel, text) {
-    if (!personKey || !text) return;
-    const map = getPrivateChatsMap();
-    const list = Array.isArray(map[personKey]) ? map[personKey] : [];
-    list.push({
-      id: "msg_" + Date.now(),
-      toKey: personKey,
-      toLabel: personLabel,
-      sender: "الإدارة",
-      text,
-      time: new Date().toLocaleTimeString("ar-DZ", { hour: "2-digit", minute: "2-digit" })
-    });
-    map[personKey] = list;
-    origSet(PRIVATE_MSGS_KEY, JSON.stringify(map));
-
-    const db = parseJson(origGet(DB_KEY), {});
-    db[PRIVATE_MSGS_KEY] = map;
-    await saveDbAndSync(db);
-    renderPrivateChatModal();
-  }
-
-  function renderPrivateChatModal() {
-    const box = document.getElementById("dmPrivMessages");
-    const title = document.getElementById("dmPrivTitle");
-    const sub = document.getElementById("dmPrivSub");
-    if (!box) return;
-
-    if (title) title.textContent = `رسائل خاصة: ${currentChatLabel || currentChatKey}`;
-    if (sub) sub.textContent = `خاص بهذا الشخص فقط (${currentChatKey}) — غير عام`;
-
-    const map = getPrivateChatsMap();
-    const msgs = Array.isArray(map[currentChatKey]) ? map[currentChatKey] : [];
-
-    if (!msgs.length) {
-      box.innerHTML = `<div style="font-size:12px;color:#94a3b8;">لا توجد رسائل خاصة مع هذا الشخص بعد.</div>`;
+  document.addEventListener("click", (e) => {
+    const btn = e.target.closest("button, [role='button'], a, .tab, .nav-item");
+    if (!btn) {
+      setTimeout(syncBoxVisibility, 120);
       return;
     }
 
-    box.innerHTML = msgs
-      .map(
-        (m) => `
-      <div class="dm-priv-msg">
-        <div style="display:flex;justify-content:space-between;font-size:11px;color:#fbbf24;font-weight:700;">
-          <span>${m.sender || "الإدارة"}</span>
-          <span>${m.time || ""}</span>
-        </div>
-        <div style="margin-top:3px;color:#f8fafc;">${m.text}</div>
-      </div>`
-      )
-      .join("");
-    box.scrollTop = box.scrollHeight;
-  }
+    const txt = (btn.textContent || "").trim();
+    const target = (
+      btn.getAttribute("data-nav-target") ||
+      btn.getAttribute("data-screen") ||
+      btn.getAttribute("data-tab") ||
+      ""
+    ).toLowerCase();
 
-  function openPrivateChat(personKey, personLabel) {
-    currentChatKey = personKey;
-    currentChatLabel = personLabel;
-    const modal = document.getElementById("dmPrivateChatModal");
-    if (modal) {
-      modal.classList.add("open");
-      modal.setAttribute("aria-hidden", "false");
+    if (target.includes("admin") || txt.includes("الإدارة")) {
+      setTimeout(drawTwoLists, 150);
+    } else if (
+      target.includes("client") ||
+      target.includes("driver") ||
+      target.includes("worker") ||
+      target.includes("home") ||
+      txt.includes("الزبون") ||
+      txt.includes("الرئيسية")
+    ) {
+      adminOpen = false;
+      syncBoxVisibility();
     }
-    renderPrivateChatModal();
-  }
 
-  function closePrivateChat() {
-    const modal = document.getElementById("dmPrivateChatModal");
-    if (modal) {
-      modal.classList.remove("open");
-      modal.setAttribute("aria-hidden", "true");
-    }
-  }
-
-  // تطبيق القبول/الرفض/حذف السعر/حذف الشخص على المصفوفات داخل demov_local_db_v2
-  function mutateCollectionItem(db, matcherFn, updaterFn, deleteItem = false) {
-    Object.keys(db).forEach((k) => {
-      if (!Array.isArray(db[k])) return;
-      const nextArr = [];
-      db[k].forEach((item, idx) => {
-        if (item && typeof item === "object" && matcherFn(item, idx, k)) {
-          if (!deleteItem) {
-            nextArr.push(updaterFn(item));
-          }
-        } else {
-          nextArr.push(item);
-        }
-      });
-      db[k] = nextArr;
-    });
-  }
-
-  // تحسين بطاقات الطلبات والمقبولين داخل لوحة الإدارة وإضافة الأزرار المطلوبة لكل شخص
-  function enhanceAdminCards() {
-    if (isTyping()) return;
-    const db = parseJson(origGet(DB_KEY), {});
-    if (!db || typeof db !== "object") return;
-
-    const ordersListEl = document.getElementById("dmOrdersList");
-    const driversListEl = document.getElementById("dmAccDriversList");
-    const workersListEl = document.getElementById("dmAccWorkersList");
-    const ordersHeadEl = document.getElementById("dmOrdersHeader");
-    const driversHeadEl = document.getElementById("dmAccDriversHeader");
-    const workersHeadEl = document.getElementById("dmAccWorkersHeader");
-
-    // جمع الطلبات
-    const orderKeys = ["orders", "requests", "trip_requests", "transport_requests", "client_requests", "service_requests", "bookings", "demov_orders"];
-    const ordersMap = new Map();
-    orderKeys.forEach((k) => {
-      if (Array.isArray(db[k])) {
-        db[k].forEach((item, i) => {
-          if (item && typeof item === "object") {
-            const key = getPersonKey(item, i);
-            ordersMap.set(key, { ...(ordersMap.get(key) || {}), ...item, _key: key });
+    if (txt.includes("قبول") || txt.includes("تفعيل")) {
+      forceAllAccepted = true;
+      setTimeout(() => {
+        const db = parseJson(origGet(DB_KEY)) || {};
+        db.approved = true;
+        db.driverApproved = true;
+        ["workers", "drivers", "staff", "applications", "driver_requests", "worker_requests"].forEach((k) => {
+          if (Array.isArray(db[k])) {
+            db[k] = db[k].map((item) =>
+              item && typeof item === "object"
+                ? { ...item, approved: true, accepted: true, status: "مقبول" }
+                : item
+            );
           }
         });
-      }
-    });
-    const orders = Array.from(ordersMap.values());
-
-    if (ordersHeadEl) ordersHeadEl.textContent = `طلبات الخدمة من الزبائن (${orders.length})`;
-    if (ordersListEl) {
-      if (!orders.length) {
-        ordersListEl.innerHTML = `<div style="font-size:12px;color:#cbd5e1;">لا توجد طلبات خدمة واردة حالياً.</div>`;
-      } else {
-        ordersListEl.innerHTML = orders
-          .slice()
-          .reverse()
-          .map((ord, idx) => {
-            const pKey = ord._key || getPersonKey(ord, idx);
-            const name = ord.name || ord.clientName || ord.customer || "زبون";
-            const phone = ord.phone || ord.tel || "بدون رقم";
-            const wilaya = ord.wilaya || ord.from || ord.state || "غير محددة";
-            const details = ord.details || ord.description || ord.furniture || ord.service || "";
-            const price = ord.price || ord.fare || ord.amount || ord.tariff || "";
-            const stText = String(ord.status || "").toLowerCase();
-            const isRej = stText.includes("رفض") || stText.includes("reject") || ord.rejected === true;
-            const isAcc = stText.includes("مقبول") || stText.includes("accept") || ord.approved === true;
-            const badgeText = isRej ? "مرفوض" : isAcc ? "مقبول" : "طلب جديد";
-            const badgeClass = isRej ? "dm-status-pill-no" : isAcc ? "dm-status-pill-ok" : "dm-status-pill-new";
-
-            return `
-              <div class="dm-card-row" style="flex-direction:column;align-items:stretch;">
-                <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
-                  <div>
-                    <div style="font-weight:800;font-size:13px;">${name} • ${wilaya}</div>
-                    <div style="font-size:12px;color:#cbd5e1;">الهاتف: ${phone}${details ? " • " + details : ""}</div>
-                    ${price ? `<div class="dm-price-line">السعر: ${price}</div>` : ""}
-                  </div>
-                  <span class="${badgeClass}">${badgeText}</span>
-                </div>
-                <div class="dm-row-controls" data-order-key="${pKey}">
-                  <button type="button" class="dm-act-btn dm-btn-accept" data-act="order-accept">قبول</button>
-                  <button type="button" class="dm-act-btn dm-btn-reject" data-act="order-reject">رفض</button>
-                  ${price ? `<button type="button" class="dm-act-btn dm-btn-del-price" data-act="del-price">حذف السعر</button>` : ""}
-                  <button type="button" class="dm-act-btn dm-btn-msg-user" data-act="msg-person" data-person-name="${name.replace(/"/g, "&quot;")}">رسائل</button>
-                </div>
-              </div>`;
-          })
-          .join("");
-      }
-    }
-
-    // جمع السائقين والعمال المقبولين
-    const staffKeys = ["drivers", "workers", "staff", "applications", "driver_requests", "worker_requests", "demov_staff_records", "demov_approved_list"];
-    const staffMap = new Map();
-    staffKeys.forEach((k) => {
-      if (Array.isArray(db[k])) {
-        db[k].forEach((item, i) => {
-          if (item && typeof item === "object") {
-            const key = getPersonKey(item, i);
-            staffMap.set(key, { ...(staffMap.get(key) || {}), ...item, _key: key });
-          }
-        });
-      }
-    });
-
-    const approvedAll = Array.from(staffMap.values()).filter((p) => {
-      const s = String(p.status || p.state || "").toLowerCase();
-      return (
-        p.approved === true ||
-        p.accepted === true ||
-        s === "approved" ||
-        s === "accepted" ||
-        s === "مقبول" ||
-        s.includes("مقبول") ||
-        db.approved === true ||
-        db.driverApproved === true
-      );
-    });
-
-    const drivers = approvedAll.filter((p) => {
-      const r = String(p.role || p.type || p.job || "").toLowerCase();
-      return !r.includes("worker") && !r.includes("عامل");
-    });
-    const workers = approvedAll.filter((p) => {
-      const r = String(p.role || p.type || p.job || "").toLowerCase();
-      return r.includes("worker") || r.includes("عامل");
-    });
-
-    const paintStaffGroup = (headEl, listEl, title, items, emptyMsg) => {
-      if (headEl) headEl.textContent = `${title} (${items.length})`;
-      if (!listEl) return;
-      if (!items.length) {
-        listEl.innerHTML = `<div style="font-size:12px;color:#cbd5e1;">${emptyMsg}</div>`;
-        return;
-      }
-      listEl.innerHTML = items
-        .map((m, idx) => {
-          const pKey = m._key || getPersonKey(m, idx);
-          const name = m.name || m.fullName || "بدون اسم";
-          const wilaya = m.wilaya || m.state || "غير محددة";
-          const phone = m.phone || m.tel || "بدون رقم";
-          const extra = m.vehicle || m.info || m.notes || "";
-          const price = m.price || m.fare || m.amount || m.tariff || "";
-
-          return `
-            <div class="dm-card-row" style="flex-direction:column;align-items:stretch;">
-              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
-                <div>
-                  <div style="font-weight:800;font-size:13px;">${name}</div>
-                  <div style="font-size:12px;color:#cbd5e1;">الولاية: ${wilaya} • الرقم: ${phone}${extra ? " • " + extra : ""}</div>
-                  <div class="dm-price-line">السعر: ${price ? price : "محدد حسب الاتفاق / الإدارة"}</div>
-                </div>
-                <span class="dm-status-pill-ok">مقبول</span>
-              </div>
-              <div class="dm-row-controls" data-person-key="${pKey}">
-                <button type="button" class="dm-act-btn dm-btn-del-price" data-act="del-price">حذف السعر</button>
-                <button type="button" class="dm-act-btn dm-btn-del-person" data-act="del-person">حذف</button>
-                <button type="button" class="dm-act-btn dm-btn-msg-user" data-act="msg-person" data-person-name="${name.replace(/"/g, "&quot;")}">رسائل</button>
-              </div>
-            </div>`;
-        })
-        .join("");
-    };
-
-    paintStaffGroup(driversHeadEl, driversListEl, "السائقون المقبولون", drivers, "لا يوجد سائقون مقبولون حالياً.");
-    paintStaffGroup(workersHeadEl, workersListEl, "العمال المقبولون", workers, "لا يوجد عمال مقبولون حالياً.");
-  }
-
-  document.addEventListener("click", async (e) => {
-    const btn = e.target.closest("button[data-act]");
-    if (!btn) return;
-
-    const act = btn.getAttribute("data-act");
-    const controls = btn.closest(".dm-row-controls");
-    const orderKey = controls?.getAttribute("data-order-key") || "";
-    const personKey = controls?.getAttribute("data-person-key") || "";
-    const targetKey = orderKey || personKey;
-    const personName = btn.getAttribute("data-person-name") || targetKey;
-
-    if (act === "msg-person" && targetKey) {
-      openPrivateChat(targetKey, personName);
-      return;
-    }
-
-    const db = parseJson(origGet(DB_KEY), {});
-    if (!db || typeof db !== "object" || !targetKey) return;
-
-    const matchesKey = (item, idx) => getPersonKey(item, idx) === targetKey;
-
-    if (act === "order-accept") {
-      mutateCollectionItem(db, matchesKey, (item) => ({
-        ...item,
-        approved: true,
-        rejected: false,
-        status: "مقبول"
-      }));
-      await saveDbAndSync(db);
-      enhanceAdminCards();
-    } else if (act === "order-reject") {
-      mutateCollectionItem(db, matchesKey, (item) => ({
-        ...item,
-        approved: false,
-        rejected: true,
-        status: "مرفوض"
-      }));
-      await saveDbAndSync(db);
-      enhanceAdminCards();
-    } else if (act === "del-price") {
-      mutateCollectionItem(db, matchesKey, (item) => {
-        const copy = { ...item };
-        delete copy.price;
-        delete copy.fare;
-        delete copy.amount;
-        delete copy.tariff;
-        delete copy.rate;
-        delete copy.cost;
-        delete copy.fee;
-        return copy;
-      });
-      await saveDbAndSync(db);
-      enhanceAdminCards();
-    } else if (act === "del-person") {
-      mutateCollectionItem(db, matchesKey, null, true);
-      await saveDbAndSync(db);
-      enhanceAdminCards();
+        pushToCloud(db);
+        drawTwoLists();
+      }, 200);
     }
   });
 
   document.addEventListener("DOMContentLoaded", () => {
-    const closeBtn = document.getElementById("dmPrivCloseBtn");
-    const modal = document.getElementById("dmPrivateChatModal");
-    const form = document.getElementById("dmPrivForm");
-    const input = document.getElementById("dmPrivInput");
+    const wBtn = document.getElementById("dmBtnShowWorkers");
+    const dBtn = document.getElementById("dmBtnShowDrivers");
 
-    if (closeBtn) closeBtn.onclick = closePrivateChat;
-    if (modal) {
-      modal.addEventListener("click", (e) => {
-        if (e.target === modal) closePrivateChat();
-      });
+    if (wBtn) {
+      wBtn.onclick = () => {
+        activeTab = "workers";
+        drawTwoLists();
+      };
     }
-    if (form && input) {
-      form.onsubmit = async (e) => {
-        e.preventDefault();
-        const txt = input.value.trim();
-        if (!txt || !currentChatKey) return;
-        input.value = "";
-        await savePrivateMessageForPerson(currentChatKey, currentChatLabel, txt);
+    if (dBtn) {
+      dBtn.onclick = () => {
+        activeTab = "drivers";
+        drawTwoLists();
       };
     }
 
-    setTimeout(enhanceAdminCards, 500);
-    setInterval(enhanceAdminCards, 2500);
+    setTimeout(pullFromCloud, 400);
+    setTimeout(drawTwoLists, 600);
+    setInterval(pullFromCloud, 12000);
   });
 })();
 </script>
