@@ -2439,7 +2439,7 @@ ${cleanInfo}
     });
   </script>
 </body>
-<style id="demov-focused-fix-style">
+<style id="demov-final-msg-del-style">
   #dmStaffListsBox {
     display: none;
     background: #111b30;
@@ -2483,10 +2483,38 @@ ${cleanInfo}
     border-radius: 10px;
     padding: 9px 11px;
     margin-top: 7px;
+  }
+  .dm-staff-top {
     display: flex;
     justify-content: space-between;
     align-items: center;
     gap: 8px;
+  }
+  .dm-staff-actions {
+    display: flex;
+    gap: 6px;
+    margin-top: 8px;
+    justify-content: flex-end;
+  }
+  .dm-btn-msg {
+    background: #2563eb;
+    color: #ffffff;
+    border: none;
+    border-radius: 8px;
+    padding: 5px 10px;
+    font-size: 11px;
+    font-weight: 800;
+    cursor: pointer;
+  }
+  .dm-btn-del {
+    background: #dc2626;
+    color: #ffffff;
+    border: none;
+    border-radius: 8px;
+    padding: 5px 10px;
+    font-size: 11px;
+    font-weight: 800;
+    cursor: pointer;
   }
   .dm-tag-ok {
     background: #16a34a !important;
@@ -2496,6 +2524,70 @@ ${cleanInfo}
     font-size: 11px !important;
     font-weight: 800 !important;
     flex-shrink: 0;
+  }
+
+  /* نافذة رسائل خاصة بكل عامل أو سائق لوحده */
+  #dmIndividualMsgModal {
+    position: fixed;
+    inset: 0;
+    z-index: 999999;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    background: rgba(2, 6, 23, 0.78);
+    padding: 14px;
+  }
+  #dmIndividualMsgModal.open {
+    display: flex;
+  }
+  .dm-ind-box {
+    width: 100%;
+    max-width: 420px;
+    background: #111b30;
+    border: 1.5px solid #f59e0b;
+    border-radius: 14px;
+    padding: 12px;
+    color: #f8fafc;
+    direction: rtl;
+    text-align: right;
+  }
+  .dm-ind-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    padding-bottom: 8px;
+    margin-bottom: 8px;
+  }
+  .dm-ind-log {
+    max-height: 220px;
+    overflow-y: auto;
+    background: #0a101d;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 10px;
+    padding: 8px;
+    margin-bottom: 8px;
+  }
+  .dm-ind-msg {
+    background: #182542;
+    border-radius: 8px;
+    padding: 7px 9px;
+    margin-bottom: 6px;
+    font-size: 12px;
+  }
+  .dm-ind-form {
+    display: flex;
+    gap: 6px;
+  }
+  .dm-ind-input {
+    flex: 1;
+    background: #0a101d;
+    color: #ffffff;
+    border: 1px solid #334155;
+    border-radius: 9px;
+    padding: 8px 10px;
+    font-size: 12px;
   }
 </style>
 
@@ -2509,10 +2601,31 @@ ${cleanInfo}
   <div id="dmDriversPanelBox" style="display:none;"></div>
 </div>
 
-<script id="demov-focused-fix-script">
+<!-- نافذة رسائل فردية خاصة بشخص واحد فقط -->
+<div id="dmIndividualMsgModal" aria-hidden="true">
+  <div class="dm-ind-box">
+    <div class="dm-ind-head">
+      <div>
+        <div id="dmIndTitle" style="font-weight:800;font-size:13px;color:#fbbf24;">رسائل خاصة</div>
+        <div id="dmIndSub" style="font-size:11px;color:#cbd5e1;">تواصل خاص بهذا الشخص فقط</div>
+      </div>
+      <button type="button" id="dmIndCloseBtn" class="dm-btn-del">إغلاق</button>
+    </div>
+    <div id="dmIndLog" class="dm-ind-log"></div>
+    <form id="dmIndForm" class="dm-ind-form">
+      <input type="text" id="dmIndInput" class="dm-ind-input" required placeholder="اكتب رسالتك لهذا الشخص..." />
+      <button type="submit" class="dm-btn-msg">إرسال</button>
+    </form>
+  </div>
+</div>
+
+<script id="demov-final-msg-del-script">
 (function () {
   const WORKER_URL = "https://demovdz.rabahhe337.workers.dev";
   const DB_KEY = "demov_local_db_v2";
+  const PRIVATE_MSGS_KEY = "demov_private_chats_by_person";
+  const DELETED_IDS_KEY = "demov_deleted_member_keys";
+
   const origGet = localStorage.getItem.bind(localStorage);
   const origSet = localStorage.setItem.bind(localStorage);
 
@@ -2521,13 +2634,15 @@ ${cleanInfo}
   let adminOpen = false;
   let isPulling = false;
   let pushTimer = null;
+  let selectedKey = "";
+  let selectedLabel = "";
 
-  function parseJson(raw) {
+  function parseJson(raw, fallback) {
     try {
       const v = JSON.parse(raw);
-      return v && typeof v === "object" ? v : null;
+      return v !== null && v !== undefined ? v : fallback;
     } catch (e) {
-      return null;
+      return fallback;
     }
   }
 
@@ -2536,6 +2651,18 @@ ${cleanInfo}
     if (!el) return false;
     const t = el.tagName;
     return t === "INPUT" || t === "TEXTAREA" || t === "SELECT" || el.isContentEditable;
+  }
+
+  function getMemberKey(person, idx = 0) {
+    const raw = person?.phone || person?.tel || person?.id || person?.name || `m_${idx}`;
+    return String(raw).trim().replace(/\s+/g, "_");
+  }
+
+  function getDeletedKeysSet() {
+    const db = parseJson(origGet(DB_KEY), {});
+    const fromDb = Array.isArray(db?.[DELETED_IDS_KEY]) ? db[DELETED_IDS_KEY] : [];
+    const fromLocal = parseJson(origGet(DELETED_IDS_KEY), []);
+    return new Set([...fromDb, ...(Array.isArray(fromLocal) ? fromLocal : [])].map(String));
   }
 
   function isWorker(person) {
@@ -2559,6 +2686,7 @@ ${cleanInfo}
   function collectAcceptedByRole(db) {
     if (!db || typeof db !== "object") return { workers: [], drivers: [] };
 
+    const deletedSet = getDeletedKeysSet();
     const keys = [
       "workers",
       "drivers",
@@ -2575,13 +2703,14 @@ ${cleanInfo}
       if (Array.isArray(db[k])) {
         db[k].forEach((item, idx) => {
           if (!item || typeof item !== "object") return;
-          const id = String(item.phone || item.tel || item.id || item.name || `m_${idx}`).trim();
+          const id = getMemberKey(item, idx);
+          if (deletedSet.has(id)) return;
           const prev = map.get(id) || {};
           const inferredRole =
             item.role ||
             item.type ||
             (k.includes("worker") ? "worker" : k.includes("driver") ? "driver" : prev.role || "");
-          map.set(id, { ...prev, ...item, role: inferredRole });
+          map.set(id, { ...prev, ...item, role: inferredRole, _key: id });
         });
       }
     });
@@ -2644,20 +2773,32 @@ ${cleanInfo}
       return;
     }
     targetEl.innerHTML = items
-      .map((p) => {
+      .map((p, idx) => {
+        const mKey = p._key || getMemberKey(p, idx);
         const name = p.name || p.fullName || "بدون اسم";
         const wilaya = p.wilaya || p.state || "غير محددة";
         const phone = p.phone || p.tel || "بدون رقم";
         const info = p.info || p.vehicle || p.notes || "";
+        const safeLabel = `${name} (${phone})`;
+
         return `
           <div class="dm-staff-card">
-            <div>
-              <div style="font-weight:800;font-size:13px;">${name}</div>
-              <div style="font-size:12px;color:#cbd5e1;">الولاية: ${wilaya} • الرقم: ${phone}${
+            <div class="dm-staff-top">
+              <div>
+                <div style="font-weight:800;font-size:13px;">${name}</div>
+                <div style="font-size:12px;color:#cbd5e1;">الولاية: ${wilaya} • الرقم: ${phone}${
           info ? " • " + info : ""
         }</div>
+              </div>
+              <span class="dm-tag-ok">مقبول</span>
             </div>
-            <span class="dm-tag-ok">مقبول</span>
+            <div class="dm-staff-actions">
+              <button type="button" class="dm-btn-msg" data-dm-msg-key="${mKey}" data-dm-msg-label="${safeLabel.replace(
+          /"/g,
+          "&quot;"
+        )}">رسائل</button>
+              <button type="button" class="dm-btn-del" data-dm-del-key="${mKey}">حذف</button>
+            </div>
           </div>`;
       })
       .join("");
@@ -2677,7 +2818,7 @@ ${cleanInfo}
 
   function drawTwoLists() {
     if (isTyping()) return;
-    const db = parseJson(origGet(DB_KEY)) || {};
+    const db = parseJson(origGet(DB_KEY), {}) || {};
     const { workers, drivers } = collectAcceptedByRole(db);
 
     const wBtn = document.getElementById("dmBtnShowWorkers");
@@ -2707,6 +2848,64 @@ ${cleanInfo}
     convertPendingLabels();
   }
 
+  function getChatsByPerson() {
+    const db = parseJson(origGet(DB_KEY), {});
+    const fromDb = db && typeof db[PRIVATE_MSGS_KEY] === "object" ? db[PRIVATE_MSGS_KEY] : null;
+    const fromLocal = parseJson(origGet(PRIVATE_MSGS_KEY), {});
+    return { ...(fromLocal || {}), ...(fromDb || {}) };
+  }
+
+  function renderIndividualChat() {
+    const logEl = document.getElementById("dmIndLog");
+    const titleEl = document.getElementById("dmIndTitle");
+    const subEl = document.getElementById("dmIndSub");
+    if (!logEl) return;
+
+    if (titleEl) titleEl.textContent = `رسائل خاصة: ${selectedLabel || selectedKey}`;
+    if (subEl) subEl.textContent = `خاصة بهذا الشخص فقط (${selectedKey})`;
+
+    const chats = getChatsByPerson();
+    const list = Array.isArray(chats[selectedKey]) ? chats[selectedKey] : [];
+
+    if (!list.length) {
+      logEl.innerHTML = `<div style="font-size:12px;color:#94a3b8;">لا توجد رسائل مع هذا الشخص بعد.</div>`;
+      return;
+    }
+
+    logEl.innerHTML = list
+      .map(
+        (m) => `
+      <div class="dm-ind-msg">
+        <div style="display:flex;justify-content:space-between;font-size:11px;color:#fbbf24;font-weight:700;">
+          <span>${m.sender || "الإدارة"}</span>
+          <span>${m.time || ""}</span>
+        </div>
+        <div style="margin-top:3px;color:#f8fafc;">${m.text}</div>
+      </div>`
+      )
+      .join("");
+    logEl.scrollTop = logEl.scrollHeight;
+  }
+
+  function openIndividualModal(key, label) {
+    selectedKey = key;
+    selectedLabel = label;
+    const modal = document.getElementById("dmIndividualMsgModal");
+    if (modal) {
+      modal.classList.add("open");
+      modal.setAttribute("aria-hidden", "false");
+    }
+    renderIndividualChat();
+  }
+
+  function closeIndividualModal() {
+    const modal = document.getElementById("dmIndividualMsgModal");
+    if (modal) {
+      modal.classList.remove("open");
+      modal.setAttribute("aria-hidden", "true");
+    }
+  }
+
   async function pushToCloud(dbObj) {
     try {
       const payload = JSON.stringify({ ...dbObj, _ts: Date.now() });
@@ -2723,14 +2922,37 @@ ${cleanInfo}
     }
   }
 
+  async function deleteMemberByKey(targetKey) {
+    if (!targetKey) return;
+    const db = parseJson(origGet(DB_KEY), {}) || {};
+    const deletedSet = getDeletedKeysSet();
+    deletedSet.add(String(targetKey));
+    const deletedArr = Array.from(deletedSet);
+
+    origSet(DELETED_IDS_KEY, JSON.stringify(deletedArr));
+    db[DELETED_IDS_KEY] = deletedArr;
+
+    Object.keys(db).forEach((k) => {
+      if (Array.isArray(db[k])) {
+        db[k] = db[k].filter((item, idx) => {
+          if (!item || typeof item !== "object") return true;
+          return getMemberKey(item, idx) !== String(targetKey);
+        });
+      }
+    });
+
+    await pushToCloud(db);
+    drawTwoLists();
+  }
+
   async function pullFromCloud() {
     if (isTyping()) return;
     try {
       const res = await fetch(`${WORKER_URL}?key=${encodeURIComponent(DB_KEY)}`, { method: "GET" });
       if (!res.ok) return;
-      const remote = parseJson(await res.text());
+      const remote = parseJson(await res.text(), null);
       if (!remote || isTyping()) return;
-      const local = parseJson(origGet(DB_KEY)) || {};
+      const local = parseJson(origGet(DB_KEY), {}) || {};
       const merged = { ...remote, ...local };
 
       Object.keys(remote).forEach((k) => {
@@ -2758,7 +2980,7 @@ ${cleanInfo}
   localStorage.setItem = function (key, value) {
     origSet(key, value);
     if (key === DB_KEY && !isPulling) {
-      const obj = parseJson(value);
+      const obj = parseJson(value, null);
       if (obj) {
         clearTimeout(pushTimer);
         pushTimer = setTimeout(() => {
@@ -2768,7 +2990,22 @@ ${cleanInfo}
     }
   };
 
-  document.addEventListener("click", (e) => {
+  document.addEventListener("click", async (e) => {
+    const msgBtn = e.target.closest("button[data-dm-msg-key]");
+    if (msgBtn) {
+      openIndividualModal(
+        msgBtn.getAttribute("data-dm-msg-key") || "",
+        msgBtn.getAttribute("data-dm-msg-label") || ""
+      );
+      return;
+    }
+
+    const delBtn = e.target.closest("button[data-dm-del-key]");
+    if (delBtn) {
+      await deleteMemberByKey(delBtn.getAttribute("data-dm-del-key") || "");
+      return;
+    }
+
     const btn = e.target.closest("button, [role='button'], a, .tab, .nav-item");
     if (!btn) {
       setTimeout(syncBoxVisibility, 120);
@@ -2800,7 +3037,7 @@ ${cleanInfo}
     if (txt.includes("قبول") || txt.includes("تفعيل")) {
       forceAllAccepted = true;
       setTimeout(() => {
-        const db = parseJson(origGet(DB_KEY)) || {};
+        const db = parseJson(origGet(DB_KEY), {}) || {};
         db.approved = true;
         db.driverApproved = true;
         ["workers", "drivers", "staff", "applications", "driver_requests", "worker_requests"].forEach((k) => {
@@ -2821,6 +3058,10 @@ ${cleanInfo}
   document.addEventListener("DOMContentLoaded", () => {
     const wBtn = document.getElementById("dmBtnShowWorkers");
     const dBtn = document.getElementById("dmBtnShowDrivers");
+    const closeBtn = document.getElementById("dmIndCloseBtn");
+    const modal = document.getElementById("dmIndividualMsgModal");
+    const form = document.getElementById("dmIndForm");
+    const input = document.getElementById("dmIndInput");
 
     if (wBtn) {
       wBtn.onclick = () => {
@@ -2834,6 +3075,36 @@ ${cleanInfo}
         drawTwoLists();
       };
     }
+    if (closeBtn) closeBtn.onclick = closeIndividualModal;
+    if (modal) {
+      modal.addEventListener("click", (e) => {
+        if (e.target === modal) closeIndividualModal();
+      });
+    }
+    if (form && input) {
+      form.onsubmit = async (e) => {
+        e.preventDefault();
+        const text = input.value.trim();
+        if (!text || !selectedKey) return;
+        input.value = "";
+
+        const chats = getChatsByPerson();
+        const list = Array.isArray(chats[selectedKey]) ? chats[selectedKey] : [];
+        list.push({
+          id: "m_" + Date.now(),
+          sender: "الإدارة",
+          text,
+          time: new Date().toLocaleTimeString("ar-DZ", { hour: "2-digit", minute: "2-digit" })
+        });
+        chats[selectedKey] = list;
+        origSet(PRIVATE_MSGS_KEY, JSON.stringify(chats));
+
+        const db = parseJson(origGet(DB_KEY), {}) || {};
+        db[PRIVATE_MSGS_KEY] = chats;
+        await pushToCloud(db);
+        renderIndividualChat();
+      };
+    }
 
     setTimeout(pullFromCloud, 400);
     setTimeout(drawTwoLists, 600);
@@ -2841,3 +3112,4 @@ ${cleanInfo}
   });
 })();
 </script>
+</body>
