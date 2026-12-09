@@ -39,7 +39,6 @@
       overflow-x: hidden;
     }
 
-    /* رسالة الترحيب */
     #welcomeScreen {
       position: fixed;
       inset: 0;
@@ -48,18 +47,18 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      padding: 18px;
+      padding: 16px;
       overflow-y: auto;
     }
 
     .welcome-box {
-      max-width: 520px;
+      max-width: 540px;
       width: 100%;
       background: var(--card);
       border: 1px solid #fed7aa;
-      border-radius: 20px;
-      padding: 20px;
-      box-shadow: 0 14px 32px rgba(15, 23, 42, 0.07);
+      border-radius: 22px;
+      padding: 18px;
+      box-shadow: 0 16px 36px rgba(15, 23, 42, 0.08);
       text-align: center;
     }
 
@@ -72,14 +71,42 @@
       padding: 4px 12px;
       font-size: 12px;
       font-weight: 800;
-      margin-bottom: 8px;
+      margin-bottom: 6px;
     }
+
+    .scene-stage {
+      background: linear-gradient(180deg, #fff7ed 0%, #f8fafc 75%, #e2e8f0 100%);
+      border: 1px solid #fed7aa;
+      border-radius: 16px;
+      padding: 8px;
+      margin: 12px 0;
+      overflow: hidden;
+    }
+
+    @keyframes truckDrive {
+      0%, 100% { transform: translateX(0px) translateY(0px); }
+      50% { transform: translateX(-8px) translateY(-1.5px); }
+    }
+
+    @keyframes liftBox {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-4px); }
+    }
+
+    @keyframes roadMove {
+      0% { stroke-dashoffset: 0; }
+      100% { stroke-dashoffset: -36; }
+    }
+
+    .anim-truck { animation: truckDrive 2.4s ease-in-out infinite; }
+    .anim-box { animation: liftBox 1.8s ease-in-out infinite; }
+    .anim-road { animation: roadMove 1.1s linear infinite; }
 
     .welcome-features {
       display: grid;
       grid-template-columns: repeat(3, minmax(0, 1fr));
       gap: 8px;
-      margin: 14px 0;
+      margin: 12px 0 14px;
       font-size: 12px;
     }
 
@@ -91,10 +118,9 @@
       background: var(--soft);
       border: 1px solid var(--border);
       border-radius: 12px;
-      padding: 10px;
+      padding: 9px;
     }
 
-    /* الشريط العلوي والتنقل */
     .topbar {
       position: sticky;
       top: 0;
@@ -148,14 +174,26 @@
       font-family: inherit;
       font-size: 11px;
       font-weight: 800;
-      padding: 6px 10px;
+      padding: 6px 11px;
       border-radius: 9px;
       cursor: pointer;
+      position: relative;
     }
 
     .nav-btn.active {
       background: var(--primary);
       color: #ffffff;
+    }
+
+    .notif-pill {
+      display: inline-block;
+      background: var(--red);
+      color: #ffffff;
+      border-radius: 999px;
+      padding: 0 6px;
+      font-size: 10px;
+      font-weight: 900;
+      margin-right: 4px;
     }
 
     .container {
@@ -301,11 +339,32 @@
       font-size: 12px;
     }
 
+    .driver-gps-card {
+      background: #ffffff;
+      border: 1.5px solid #fed7aa;
+      border-radius: 14px;
+      padding: 11px 12px;
+      margin-top: 8px;
+      font-size: 12px;
+    }
+
+    .driver-tag {
+      display: inline-block;
+      background: #ffedd5;
+      color: #c2410c;
+      border: 1px solid #fdba74;
+      border-radius: 999px;
+      padding: 2px 9px;
+      font-size: 11px;
+      font-weight: 900;
+    }
+
     .item-head {
       display: flex;
       justify-content: space-between;
       align-items: center;
       gap: 8px;
+      flex-wrap: wrap;
     }
 
     .badge {
@@ -331,7 +390,7 @@
       border: 1px solid var(--border);
       border-radius: 12px;
       padding: 10px;
-      max-height: 210px;
+      max-height: 200px;
       overflow-y: auto;
       margin-bottom: 10px;
     }
@@ -381,9 +440,10 @@
       font-weight: 700;
       display: none;
       box-shadow: 0 10px 25px rgba(15, 23, 42, 0.25);
+      max-width: 92vw;
+      text-align: center;
     }
 
-    /* نافذة رسائل فردية خاصة بشخص واحد */
     #dmPersonModal {
       position: fixed;
       inset: 0;
@@ -411,27 +471,68 @@
 <body>
   <div id="dmToast" class="toast"></div>
 
-  <!-- رسالة الترحيب والدخول إلى المعلومات -->
   <div id="welcomeScreen">
     <div class="welcome-box">
       <span class="welcome-badge">Demov • 58 ولاية 🇩🇿</span>
-      <h1 style="margin:0 0 6px;font-size:21px;font-weight:900;">مرحباً بك في منصة Demov للترحيل ونقل الأثاث</h1>
-      <p style="margin:0;font-size:13px;color:#64748b;">
-        منصة منظمة بإشراف إداري مباشر لتنسيق طلبات الترحيل، السائقين، وعمال الرفع والتنزيل، مع رسائل خاصة سريعة وتحديث فوري للموقع الجغرافي.
+      <h1 style="margin:0 0 4px;font-size:20px;font-weight:900;">مرحباً بك في منصة Demov للترحيل ونقل الأثاث</h1>
+      <p style="margin:0;font-size:12px;color:#64748b;">
+        تنسيق مباشر للرحلات، السائقين، وعمال الرفع والتنزيل، مع تواصل خاص مع الإدارة وتتبع GPS للسائقين.
       </p>
+
+      <div class="scene-stage">
+        <svg viewBox="0 0 600 165" width="100%" height="auto" role="img" aria-label="شاحنة نقل الأثاث وعمال يرفعون الأثاث">
+          <rect x="0" y="132" width="600" height="33" fill="#e2e8f0" />
+          <line x1="0" y1="132" x2="600" y2="132" stroke="#94a3b8" stroke-width="2" />
+          <line x1="20" y1="148" x2="580" y2="148" stroke="#ea580c" stroke-width="2.5" stroke-dasharray="14 12" class="anim-road" />
+
+          <g class="anim-box">
+            <rect x="92" y="54" width="42" height="28" rx="4" fill="#fbbf24" stroke="#b45309" stroke-width="2" />
+            <line x1="99" y1="65" x2="127" y2="65" stroke="#92400e" stroke-width="2" />
+            <circle cx="113" cy="92" r="8" fill="#fdba74" />
+            <path d="M104 89 Q113 80 122 89 Z" fill="#ea580c" />
+            <rect x="105" y="100" width="16" height="20" rx="5" fill="#ea580c" />
+            <line x1="108" y1="84" x2="100" y2="78" stroke="#fdba74" stroke-width="4" stroke-linecap="round" />
+            <line x1="118" y1="84" x2="126" y2="78" stroke="#fdba74" stroke-width="4" stroke-linecap="round" />
+            <line x1="109" y1="120" x2="105" y2="132" stroke="#0f172a" stroke-width="4" stroke-linecap="round" />
+            <line x1="117" y1="120" x2="122" y2="132" stroke="#0f172a" stroke-width="4" stroke-linecap="round" />
+          </g>
+
+          <g class="anim-box">
+            <rect x="158" y="62" width="38" height="22" rx="4" fill="#38bdf8" stroke="#0284c7" stroke-width="2" />
+            <circle cx="177" cy="94" r="8" fill="#fdba74" />
+            <path d="M168 91 Q177 82 186 91 Z" fill="#16a34a" />
+            <rect x="169" y="102" width="16" height="18" rx="5" fill="#16a34a" />
+            <line x1="173" y1="120" x2="169" y2="132" stroke="#0f172a" stroke-width="4" stroke-linecap="round" />
+            <line x1="181" y1="120" x2="186" y2="132" stroke="#0f172a" stroke-width="4" stroke-linecap="round" />
+          </g>
+
+          <g class="anim-truck">
+            <rect x="240" y="56" width="175" height="62" rx="7" fill="#1e293b" stroke="#0f172a" stroke-width="2" />
+            <rect x="252" y="34" width="48" height="22" rx="4" fill="#fbbf24" stroke="#b45309" stroke-width="1.5" />
+            <rect x="308" y="28" width="54" height="28" rx="4" fill="#f59e0b" stroke="#b45309" stroke-width="1.5" />
+            <text x="327" y="89" text-anchor="middle" fill="#fb923c" font-size="12" font-weight="900">DEMOV • نقل الأثاث</text>
+            <path d="M415 64 L462 64 Q471 64 475 74 L488 98 Q492 104 492 112 L492 118 L415 118 Z" fill="#ea580c" />
+            <path d="M423 72 L456 72 Q462 72 465 79 L472 93 L423 93 Z" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5" />
+            <circle cx="280" cy="120" r="14" fill="#0f172a" stroke="#64748b" stroke-width="3" />
+            <circle cx="280" cy="120" r="6" fill="#cbd5e1" />
+            <circle cx="456" cy="120" r="14" fill="#0f172a" stroke="#64748b" stroke-width="3" />
+            <circle cx="456" cy="120" r="6" fill="#cbd5e1" />
+          </g>
+        </svg>
+      </div>
 
       <div class="welcome-features">
         <div class="wf-item">
           <div style="font-weight:800;">🚚 طلب ترحيل فوري</div>
-          <div style="font-size:11px;color:#64748b;">متابعة خاصة مع الإدارة</div>
+          <div style="font-size:11px;color:#64748b;">تواصل خاص مع الإدارة</div>
         </div>
         <div class="wf-item">
           <div style="font-weight:800;">🔐 حسابات بكلمة سر</div>
           <div style="font-size:11px;color:#64748b;">تسجيل واسترجاع عبر الإدارة</div>
         </div>
         <div class="wf-item">
-          <div style="font-weight:800;">📍 تتبع GPS مباشر</div>
-          <div style="font-size:11px;color:#64748b;">للسواق وللإدارة لحظة بلحظة</div>
+          <div style="font-weight:800;">📍 تتبع GPS للسواق</div>
+          <div style="font-size:11px;color:#64748b;">لكل سائق بعلامة واضحة</div>
         </div>
       </div>
 
@@ -439,26 +540,25 @@
     </div>
   </div>
 
-  <!-- الشريط العلوي -->
   <header class="topbar">
     <div class="brand" onclick="openWelcome()">
       <div class="brand-logo">D</div>
       <div>
-        <div class="brand-title">Demov</div>
-        <div class="brand-sub">إشراف إداري مباشر • اسحب يميناً أو يساراً للتنقل</div>
+        <div style="font-size:16px;font-weight:900;line-height:1.15;">Demov</div>
+        <div style="font-size:11px;font-weight:700;color:#16a34a;">اسحب يميناً أو يساراً للتنقل</div>
       </div>
     </div>
 
     <nav class="nav-pills" aria-label="أقسام التطبيق">
       <button type="button" class="nav-btn active" id="navClient" onclick="setSection('client')">الزبون</button>
       <button type="button" class="nav-btn" id="navStaff" onclick="setSection('staff')">العمال والسواق</button>
-      <button type="button" class="nav-btn" id="navMessages" onclick="setSection('messages')">الرسائل</button>
-      <button type="button" class="nav-btn" id="navAdmin" onclick="setSection('admin')">الإدارة</button>
+      <button type="button" class="nav-btn" id="navAdmin" onclick="setSection('admin')">
+        الإدارة <span id="adminNotifBadge" class="notif-pill" style="display:none;">0</span>
+      </button>
     </nav>
   </header>
 
   <main class="container" id="swipeContainer">
-    <!-- 1. قسم الزبون وطلب الترحيل -->
     <section class="card" id="secClient">
       <h2 class="sec-title"><span class="sec-dot"></span><span>إرسال طلب ترحيل أو نقل أثاث</span></h2>
 
@@ -527,9 +627,31 @@
       <textarea id="cNotes" rows="2" placeholder="مثال: غرفة نوم + ثلاجة + فك وتركيب"></textarea>
 
       <button type="button" class="btn btn-primary" onclick="submitOrder()">إرسال الطلب وحفظه</button>
+
+      <div style="margin-top:16px;border-top:1px solid var(--border);padding-top:12px;">
+        <div class="item-head" style="margin-bottom:8px;">
+          <div style="font-weight:800;font-size:13px;">مراسلة الإدارة بخصوص طلبي</div>
+          <button type="button" class="btn btn-soft" onclick="pullFromCloud()">تحديث فوري</button>
+        </div>
+
+        <div style="display:flex;gap:8px;align-items:center;">
+          <input id="clientChatPhone" type="tel" placeholder="رقم هاتف الزبون..." dir="ltr" style="margin:0;flex:1;" />
+          <button type="button" class="btn btn-blue" onclick="openClientChatByPhone()">عرض</button>
+        </div>
+
+        <div id="clientOrderSummary" style="margin-top:8px;font-size:12px;color:#64748b;"></div>
+
+        <div class="chat-box" id="clientAdminChatBox" style="margin-top:8px;">
+          <div style="font-size:12px;color:#64748b;">أدخل رقم هاتفك للتواصل الخاص مع الإدارة.</div>
+        </div>
+
+        <form id="clientAdminChatForm" style="display:flex;gap:8px;">
+          <input id="clientAdminChatInput" type="text" placeholder="اكتب رسالتك للإدارة..." style="margin:0;flex:1;" required />
+          <button type="submit" class="btn btn-blue">إرسال للإدارة</button>
+        </form>
+      </div>
     </section>
 
-    <!-- 2. قسم العمال والسواق: تسجيل جديد + دخول بكلمة سر + استرجاع كلمة السر -->
     <section class="card" id="secStaff" style="display:none;">
       <div class="sub-tabs">
         <button type="button" class="sub-tab active" id="subTabLogin" onclick="setStaffSubTab('login')">تسجيل الدخول</button>
@@ -537,17 +659,15 @@
         <button type="button" class="sub-tab" id="subTabRecover" onclick="setStaffSubTab('recover')">استرجاع كلمة السر</button>
       </div>
 
-      <!-- تسجيل الدخول بكلمة سر -->
       <div id="staffLoginPanel">
         <h2 class="sec-title"><span class="sec-dot"></span><span>دخول السائقين والعمال</span></h2>
         <label for="loginPhone">رقم الهاتف</label>
         <input id="loginPhone" type="tel" placeholder="06XXXXXXXX" dir="ltr" />
         <label for="loginPass">كلمة السر</label>
-        <input id="loginPass" type="password" placeholder="أدخل كلمة السر" />
+        <input id="loginPass" type="password" placeholder="أدخل كلمة السر" autocomplete="off" />
         <button type="button" class="btn btn-primary" onclick="staffLoginAction()">دخول إلى حسابي</button>
       </div>
 
-      <!-- تسجيل حساب جديد وحفظ المعلومات وكلمة السر -->
       <div id="staffRegisterPanel" style="display:none;">
         <h2 class="sec-title"><span class="sec-dot"></span><span>تسجيل عامل أو سائق جديد</span></h2>
         <div class="grid-2">
@@ -580,13 +700,12 @@
           </div>
           <div>
             <label for="regPass">إنشاء كلمة سر *</label>
-            <input id="regPass" type="password" placeholder="كلمة سر خاصة بك" />
+            <input id="regPass" type="password" placeholder="كلمة سر خاصة بك" autocomplete="new-password" />
           </div>
         </div>
-        <button type="button" class="btn btn-green" style="width:100%;padding:11px;" onclick="staffRegisterAction()">حفظ المعلومات وإنشاء الحساب</button>
+        <button type="button" id="btnSaveAndRegister" class="btn btn-green" style="width:100%;padding:11px;" onclick="staffRegisterAction()">حفظ المعلومات وإنشاء الحساب</button>
       </div>
 
-      <!-- طلب استرجاع كلمة السر للإدارة -->
       <div id="staffRecoverPanel" style="display:none;">
         <h2 class="sec-title"><span class="sec-dot"></span><span>طلب استرجاع كلمة السر من الإدارة</span></h2>
         <label for="recPhone">رقم الهاتف المسجل *</label>
@@ -597,86 +716,74 @@
         <div id="recStatusBox" style="margin-top:8px;font-size:12px;"></div>
       </div>
 
-      <!-- بطاقة معلومات الحساب بعد الدخول -->
       <div id="staffProfileCard" class="list-item" style="display:none;margin-top:12px;"></div>
-    </section>
-
-    <!-- 3. خانة الرسائل السريعة (الخاصة والرسائل العامة) -->
-    <section class="card" id="secMessages" style="display:none;">
-      <div class="item-head" style="margin-bottom:8px;">
-        <h2 class="sec-title" style="margin:0;"><span class="sec-dot"></span><span>الرسائل الخاصة والعامة</span></h2>
-        <button type="button" class="btn btn-soft" onclick="pullFromCloud()">تحديث سريع</button>
-      </div>
-
-      <div style="display:flex;gap:8px;align-items:center;">
-        <input id="msgPhoneInput" type="tel" placeholder="رقم الهاتف لعرض رسائلك الخاصة..." dir="ltr" style="margin:0;flex:1;" />
-        <button type="button" class="btn btn-blue" onclick="openPrivateByPhone()">فتح الخاص</button>
-      </div>
-
-      <div id="msgOrderInfo" style="margin-top:8px;font-size:12px;color:#64748b;"></div>
-
-      <div class="chat-box" id="privateChatBox" style="margin-top:8px;">
-        <div style="font-size:12px;color:#64748b;">أدخل رقم الهاتف لعرض الرسائل الخاصة.</div>
-      </div>
-
-      <form id="privateChatForm" style="display:flex;gap:8px;">
-        <input id="privateChatInput" type="text" placeholder="اكتب رسالة خاصة..." style="margin:0;flex:1;" required />
-        <button type="submit" class="btn btn-primary" style="width:auto;padding:9px 16px;">إرسال خاص</button>
-      </form>
-
-      <div style="margin-top:14px;border-top:1px solid var(--border);padding-top:10px;">
-        <div style="font-weight:800;font-size:13px;margin-bottom:6px;">الرسائل العامة</div>
-        <div class="chat-box" id="generalChatBox" style="max-height:150px;"></div>
-        <form id="generalChatForm" style="display:flex;gap:8px;">
-          <input id="generalChatInput" type="text" placeholder="اكتب رسالة عامة..." style="margin:0;flex:1;" required />
-          <button type="submit" class="btn btn-blue">نشر عام</button>
+      <div id="staffAdminChatWrap" style="display:none;margin-top:12px;border-top:1px solid var(--border);padding-top:10px;">
+        <div class="item-head" style="margin-bottom:6px;">
+          <strong style="font-size:13px;">مراسلة الإدارة الخاصة</strong>
+          <button type="button" class="btn btn-soft" onclick="pullFromCloud()">تحديث فوري</button>
+        </div>
+        <div class="chat-box" id="staffAdminChatBox"></div>
+        <form id="staffAdminChatForm" style="display:flex;gap:8px;">
+          <input id="staffAdminChatInput" type="text" placeholder="اكتب رسالتك للإدارة..." style="margin:0;flex:1;" required />
+          <button type="submit" class="btn btn-blue">إرسال للإدارة</button>
         </form>
       </div>
     </section>
 
-    <!-- 4. خانة الإدارة (الطلبات + العمال والسواق + استرجاع كلمات السر + تتبع السواق عبر GPS مباشر) -->
     <section class="card" id="secAdmin" style="display:none;">
-      <div class="item-head" style="margin-bottom:10px;">
-        <h2 class="sec-title" style="margin:0;"><span class="sec-dot"></span><span>لوحة الإدارة</span></h2>
-        <button type="button" class="btn btn-soft" onclick="pullFromCloud()">مزامنة</button>
+      <div id="adminLockBox">
+        <h2 class="sec-title"><span class="sec-dot"></span><span>دخول لوحة الإدارة</span></h2>
+        <p style="margin:0 0 10px;font-size:12px;color:#64748b;">أدخل كلمة سر الإدارة لفتح لوحة التحكم والعمليات.</p>
+        <form id="adminAuthForm">
+          <label for="adminPassInput">كلمة سر الإدارة</label>
+          <input id="adminPassInput" type="password" placeholder="••••••••••••" autocomplete="off" required />
+          <button type="submit" class="btn btn-primary">فتح لوحة الإدارة</button>
+        </form>
       </div>
 
-      <div class="sub-tabs">
-        <button type="button" class="sub-tab active" id="admTabGps" onclick="setAdminTab('gps')">تتبع السواق GPS</button>
-        <button type="button" class="sub-tab" id="admTabStaff" onclick="setAdminTab('staff')">العمال والسواق</button>
-        <button type="button" class="sub-tab" id="admTabOrders" onclick="setAdminTab('orders')">طلبات الترحيل</button>
-        <button type="button" class="sub-tab" id="admTabRecovery" onclick="setAdminTab('recovery')">كلمات السر</button>
-      </div>
-
-      <!-- تتبع السواق عبر GPS مباشر داخل الإدارة -->
-      <div id="admPanelGps">
-        <div class="item-head">
-          <div>
-            <div style="font-weight:800;font-size:13px;">تتبع السواق عبر GPS مباشر</div>
-            <div id="adminGpsSummary" style="font-size:12px;color:#64748b;">مراقبة مواقع السائقين وتحديث موقعك الحالي</div>
+      <div id="adminDashboardContent" style="display:none;">
+        <div class="item-head" style="margin-bottom:8px;">
+          <h2 class="sec-title" style="margin:0;"><span class="sec-dot"></span><span>لوحة الإدارة</span></h2>
+          <div style="display:flex;gap:6px;">
+            <button type="button" class="btn btn-soft" onclick="clearAdminNotifs()">تصفير الإشعارات</button>
+            <button type="button" class="btn btn-red" onclick="lockAdminPanel()">قفل اللوحة</button>
           </div>
-          <button type="button" class="btn btn-green" onclick="refreshGps(true)">تحديث المواقع</button>
         </div>
-        <div id="adminDriversGpsList"></div>
-      </div>
 
-      <!-- إدارة العمال والسواق -->
-      <div id="admPanelStaff" style="display:none;">
-        <div id="adminStaffList"></div>
-      </div>
+        <div id="adminAlertsBox" style="margin-bottom:10px;"></div>
 
-      <!-- طلبات الترحيل -->
-      <div id="admPanelOrders" style="display:none;">
-        <div id="adminOrdersList"></div>
-      </div>
+        <div class="sub-tabs">
+          <button type="button" class="sub-tab active" id="admTabGps" onclick="setAdminTab('gps')">تتبع السواق GPS</button>
+          <button type="button" class="sub-tab" id="admTabStaff" onclick="setAdminTab('staff')">العمال والسواق</button>
+          <button type="button" class="sub-tab" id="admTabOrders" onclick="setAdminTab('orders')">طلبات الترحيل</button>
+          <button type="button" class="sub-tab" id="admTabRecovery" onclick="setAdminTab('recovery')">كلمات السر</button>
+        </div>
 
-      <!-- طلبات استرجاع كلمات السر والرد عليها -->
-      <div id="admPanelRecovery" style="display:none;">
-        <div id="adminRecoveryList"></div>
+        <div id="admPanelGps">
+          <div class="item-head">
+            <div>
+              <div style="font-weight:800;font-size:13px;">تتبع كل سائق لوحده عبر GPS</div>
+              <div style="font-size:12px;color:#64748b;">بطاقة مستقلة وعلامة خاصة لكل سائق</div>
+            </div>
+            <button type="button" class="btn btn-green" onclick="refreshGps(true)">تحديث المواقع</button>
+          </div>
+          <div id="adminDriversGpsList"></div>
+        </div>
+
+        <div id="admPanelStaff" style="display:none;">
+          <div id="adminStaffList"></div>
+        </div>
+
+        <div id="admPanelOrders" style="display:none;">
+          <div id="adminOrdersList"></div>
+        </div>
+
+        <div id="admPanelRecovery" style="display:none;">
+          <div id="adminRecoveryList"></div>
+        </div>
       </div>
     </section>
 
-    <!-- بطاقة GPS المباشرة للمستخدم الحالي -->
     <section class="card" id="gpsCard">
       <div class="item-head">
         <div>
@@ -699,7 +806,6 @@
     </section>
   </main>
 
-  <!-- نافذة رسائل فردية خاصة بشخص واحد -->
   <div id="dmPersonModal">
     <div class="dm-modal-box">
       <div class="item-head" style="border-bottom:1px solid var(--border);padding-bottom:8px;">
@@ -719,13 +825,14 @@
       const WORKER_URL = "https://demovdz.rabahhe337.workers.dev";
       const DB_KEY = "demov_local_db_v2";
       const CHATS_KEY = "demov_private_chats_by_person";
-      const GEN_KEY = "demov_general_messages_list";
       const ORDERS_KEY = "demov_move_orders";
       const STAFF_KEY = "demov_staff_accounts";
       const REC_KEY = "demov_password_recovery_requests";
+      const NOTIFS_KEY = "demov_admin_notifications";
       const GPS_KEY = "demov_live_gps_coords";
       const DRIVERS_GPS_KEY = "demov_drivers_live_gps";
       const PHONE_KEY = "demov_active_user_phone";
+      const ADMIN_PASS_CODE = "rabah04191996";
 
       const WILAYAS = [
         "01 - أدرار", "02 - الشلف", "03 - الأغواط", "04 - أم البواقي", "05 - باتنة",
@@ -742,12 +849,14 @@
         "56 - جانت", "57 - المغير", "58 - المنيعة"
       ];
 
-      const SECTIONS = ["client", "staff", "messages", "admin"];
+      const SECTIONS = ["client", "staff", "admin"];
       let currentSection = "client";
+      let adminUnlocked = false;
       let loggedStaffPhone = "";
       let modalTargetPhone = "";
       let isPulling = false;
       let watchId = null;
+      let lastNotifCount = 0;
 
       function parseJson(raw, fb) {
         try {
@@ -768,13 +877,35 @@
         return String(v || "").replace(/\D+/g, "");
       }
 
+      function nowTime() {
+        return new Date().toLocaleTimeString("ar-DZ", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+      }
+
       function toast(msg) {
         const el = document.getElementById("dmToast");
         if (!el) return;
         el.textContent = msg;
         el.style.display = "block";
         clearTimeout(window._dmToastT);
-        window._dmToastT = setTimeout(() => { el.style.display = "none"; }, 2500);
+        window._dmToastT = setTimeout(() => { el.style.display = "none"; }, 2200);
+      }
+
+      function playAlertTone() {
+        try {
+          const Ctx = window.AudioContext || window.webkitAudioContext;
+          if (!Ctx) return;
+          const ctx = new Ctx();
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(880, ctx.currentTime);
+          gain.gain.setValueAtTime(0.08, ctx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.18);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start();
+          osc.stop(ctx.currentTime + 0.19);
+        } catch (e) {}
       }
 
       function getDb() {
@@ -787,17 +918,52 @@
         isPulling = false;
       }
 
-      async function saveDb(obj) {
+      function pushCloudBackground(payload) {
+        fetch(`${WORKER_URL}?key=${encodeURIComponent(DB_KEY)}`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        }).catch(() => {});
+      }
+
+      function saveDbFast(obj) {
         const payload = { ...obj, _ts: Date.now() };
         setDbLocal(payload);
-        try {
-          await fetch(`${WORKER_URL}?key=${encodeURIComponent(DB_KEY)}`, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(payload)
-          });
-        } catch (e) {}
+        pushCloudBackground(payload);
       }
+
+      function addAdminNotification(db, text) {
+        const list = Array.isArray(db[NOTIFS_KEY]) ? db[NOTIFS_KEY] : [];
+        list.unshift({
+          id: "ntf_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+          text,
+          time: nowTime()
+        });
+        db[NOTIFS_KEY] = list.slice(0, 40);
+      }
+
+      window.clearAdminNotifs = function () {
+        if (!adminUnlocked) return;
+        const db = getDb();
+        db[NOTIFS_KEY] = [];
+        lastNotifCount = 0;
+        saveDbFast(db);
+        renderAll();
+        toast("تم تصفير إشعارات الإدارة.");
+      };
+
+      function syncAdminGate() {
+        document.getElementById("adminLockBox").style.display = adminUnlocked ? "none" : "block";
+        document.getElementById("adminDashboardContent").style.display = adminUnlocked ? "block" : "none";
+      }
+
+      window.lockAdminPanel = function () {
+        adminUnlocked = false;
+        const inp = document.getElementById("adminPassInput");
+        if (inp) inp.value = "";
+        syncAdminGate();
+        toast("تم قفل لوحة الإدارة.");
+      };
 
       window.enterFromWelcome = function () {
         document.getElementById("welcomeScreen").style.display = "none";
@@ -812,14 +978,13 @@
         currentSection = sec;
         document.getElementById("secClient").style.display = sec === "client" ? "block" : "none";
         document.getElementById("secStaff").style.display = sec === "staff" ? "block" : "none";
-        document.getElementById("secMessages").style.display = sec === "messages" ? "block" : "none";
         document.getElementById("secAdmin").style.display = sec === "admin" ? "block" : "none";
 
         document.getElementById("navClient").classList.toggle("active", sec === "client");
         document.getElementById("navStaff").classList.toggle("active", sec === "staff");
-        document.getElementById("navMessages").classList.toggle("active", sec === "messages");
         document.getElementById("navAdmin").classList.toggle("active", sec === "admin");
 
+        if (sec === "admin") syncAdminGate();
         renderAll();
       };
 
@@ -833,6 +998,7 @@
       };
 
       window.setAdminTab = function (tab) {
+        if (!adminUnlocked) return;
         document.getElementById("admPanelGps").style.display = tab === "gps" ? "block" : "none";
         document.getElementById("admPanelStaff").style.display = tab === "staff" ? "block" : "none";
         document.getElementById("admPanelOrders").style.display = tab === "orders" ? "block" : "none";
@@ -845,7 +1011,7 @@
         renderAll();
       };
 
-      window.submitOrder = async function () {
+      window.submitOrder = function () {
         const name = document.getElementById("cName").value.trim();
         const phone = cleanPhone(document.getElementById("cPhone").value);
         const wilaya = document.getElementById("cWilaya").value;
@@ -878,19 +1044,31 @@
           id: "m_" + Date.now(),
           sender: name,
           text: `طلب ترحيل (${vehicle}) من ${pickup} إلى ${dropoff}`,
-          time: new Date().toLocaleTimeString("ar-DZ", { hour: "2-digit", minute: "2-digit" })
+          time: nowTime()
         });
         db[CHATS_KEY] = chats;
 
+        addAdminNotification(db, `طلب ترحيل جديد من ${name} (${phone}) - ${wilaya}`);
         localStorage.setItem(PHONE_KEY, phone);
-        document.getElementById("msgPhoneInput").value = phone;
+        document.getElementById("clientChatPhone").value = phone;
 
-        await saveDb(db);
+        saveDbFast(db);
         renderAll();
-        toast("تم إرسال الطلب وحفظه.");
+        toast("تم إرسال الطلب وحفظه فوراً.");
       };
 
-      window.staffRegisterAction = async function () {
+      window.openClientChatByPhone = function () {
+        const p = cleanPhone(document.getElementById("clientChatPhone").value);
+        if (!p) {
+          toast("أدخل رقم الهاتف أولاً.");
+          return;
+        }
+        localStorage.setItem(PHONE_KEY, p);
+        renderAll();
+        pullFromCloud();
+      };
+
+      window.staffRegisterAction = function () {
         const name = document.getElementById("regName").value.trim();
         const phone = cleanPhone(document.getElementById("regPhone").value);
         const role = document.getElementById("regRole").value;
@@ -917,13 +1095,14 @@
         else staff.unshift(account);
         db[STAFF_KEY] = staff;
 
+        addAdminNotification(db, `تسجيل ${role === "driver" ? "سائق" : "عامل"} جديد: ${name} (${phone})`);
         loggedStaffPhone = phone;
+        document.getElementById("regPass").value = "";
         localStorage.setItem(PHONE_KEY, phone);
-        document.getElementById("msgPhoneInput").value = phone;
 
-        await saveDb(db);
+        saveDbFast(db);
         renderAll();
-        toast("تم إنشاء الحساب وحفظ المعلومات وكلمة السر.");
+        toast("تم حفظ المعلومات وإنشاء الحساب بنجاح.");
       };
 
       window.staffLoginAction = function () {
@@ -948,13 +1127,13 @@
         }
 
         loggedStaffPhone = phone;
+        document.getElementById("loginPass").value = "";
         localStorage.setItem(PHONE_KEY, phone);
-        document.getElementById("msgPhoneInput").value = phone;
         renderAll();
         toast("تم تسجيل الدخول بنجاح.");
       };
 
-      window.sendPasswordRecoveryRequest = async function () {
+      window.sendPasswordRecoveryRequest = function () {
         const phone = cleanPhone(document.getElementById("recPhone").value);
         const note = document.getElementById("recNote").value.trim();
         if (!phone) {
@@ -970,24 +1149,14 @@
           note: note || "طلب استرجاع كلمة السر",
           status: "بانتظار رد الإدارة",
           adminReply: "",
-          time: new Date().toLocaleTimeString("ar-DZ", { hour: "2-digit", minute: "2-digit" })
+          time: nowTime()
         });
         db[REC_KEY] = reqs;
+        addAdminNotification(db, `طلب استرجاع كلمة سر للرقم ${phone}`);
 
-        await saveDb(db);
+        saveDbFast(db);
         renderAll();
-        toast("تم إرسال طلب استرجاع كلمة السر للإدارة.");
-      };
-
-      window.openPrivateByPhone = function () {
-        const p = cleanPhone(document.getElementById("msgPhoneInput").value);
-        if (!p) {
-          toast("أدخل رقم الهاتف أولاً.");
-          return;
-        }
-        localStorage.setItem(PHONE_KEY, p);
-        renderAll();
-        pullFromCloud();
+        toast("تم إرسال طلب الاسترجاع للإدارة.");
       };
 
       window.openPersonModal = function (phone, label) {
@@ -1013,7 +1182,8 @@
         log.scrollTop = log.scrollHeight;
       }
 
-      window.replyRecoveryByAdmin = async function (recId) {
+      window.replyRecoveryByAdmin = function (recId) {
+        if (!adminUnlocked) return;
         const reply = prompt("اكتب رد الإدارة أو كلمة السر المسترجعة لهذا الرقم:");
         if (!reply || !reply.trim()) return;
         const db = getDb();
@@ -1029,71 +1199,79 @@
             id: "m_" + Date.now(),
             sender: "الإدارة",
             text: `رد استرجاع كلمة السر: ${reply.trim()}`,
-            time: new Date().toLocaleTimeString("ar-DZ", { hour: "2-digit", minute: "2-digit" })
+            time: nowTime()
           });
           db[CHATS_KEY] = chats;
         }
         db[REC_KEY] = reqs;
-        await saveDb(db);
+        saveDbFast(db);
         renderAll();
       };
 
-      window.deleteStaffAccount = async function (phone) {
+      window.deleteStaffAccount = function (phone) {
+        if (!adminUnlocked) return;
         const p = cleanPhone(phone);
         const db = getDb();
         db[STAFF_KEY] = (Array.isArray(db[STAFF_KEY]) ? db[STAFF_KEY] : []).filter((x) => cleanPhone(x.phone) !== p);
-        await saveDb(db);
+        saveDbFast(db);
         renderAll();
       };
 
       function renderAll() {
         if (isTyping()) return;
         const db = getDb();
-        const pInp = document.getElementById("msgPhoneInput");
-        const activePhone = cleanPhone(pInp?.value || localStorage.getItem(PHONE_KEY));
-        if (pInp && !pInp.value && activePhone) pInp.value = activePhone;
+        const cInp = document.getElementById("clientChatPhone");
+        const activeClientPhone = cleanPhone(cInp?.value || localStorage.getItem(PHONE_KEY));
+        if (cInp && !cInp.value && activeClientPhone) cInp.value = activeClientPhone;
 
-        // الرسائل الخاصة
-        const privBox = document.getElementById("privateChatBox");
-        const orderInfo = document.getElementById("msgOrderInfo");
         const orders = Array.isArray(db[ORDERS_KEY]) ? db[ORDERS_KEY] : [];
         const chats = db[CHATS_KEY] && typeof db[CHATS_KEY] === "object" ? db[CHATS_KEY] : {};
+        const notifs = Array.isArray(db[NOTIFS_KEY]) ? db[NOTIFS_KEY] : [];
 
-        if (!activePhone) {
-          if (orderInfo) orderInfo.textContent = "";
-          if (privBox) privBox.innerHTML = `<div style="font-size:12px;color:#64748b;">أدخل رقم الهاتف لعرض الرسائل الخاصة.</div>`;
+        const badgeEl = document.getElementById("adminNotifBadge");
+        if (badgeEl) {
+          if (notifs.length > 0) {
+            badgeEl.style.display = "inline-block";
+            badgeEl.textContent = String(notifs.length);
+          } else {
+            badgeEl.style.display = "none";
+          }
+        }
+        if (notifs.length > lastNotifCount) {
+          lastNotifCount = notifs.length;
+          playAlertTone();
+          if (adminUnlocked) toast(notifs[0].text);
+        }
+
+        const cSum = document.getElementById("clientOrderSummary");
+        const cBox = document.getElementById("clientAdminChatBox");
+        if (!activeClientPhone) {
+          if (cSum) cSum.textContent = "";
+          if (cBox) cBox.innerHTML = `<div style="font-size:12px;color:#64748b;">أدخل رقم هاتفك للتواصل الخاص مع الإدارة.</div>`;
         } else {
-          const ord = orders.find((o) => cleanPhone(o.phone) === activePhone);
-          if (orderInfo) {
-            orderInfo.innerHTML = ord
+          const ord = orders.find((o) => cleanPhone(o.phone) === activeClientPhone);
+          if (cSum) {
+            cSum.innerHTML = ord
               ? `الطلب: <strong>${ord.name}</strong> • الولاية: <strong>${ord.wilaya}</strong> • الحالة: <strong>${ord.status}</strong>`
-              : `الرقم النشط: <strong>${activePhone}</strong>`;
+              : `الرقم: <strong>${activeClientPhone}</strong>`;
           }
-          const list = Array.isArray(chats[activePhone]) ? chats[activePhone] : [];
-          if (privBox) {
-            privBox.innerHTML = list.length
+          const list = Array.isArray(chats[activeClientPhone]) ? chats[activeClientPhone] : [];
+          if (cBox) {
+            cBox.innerHTML = list.length
               ? list.map((m) => `<div class="msg-bubble"><div class="msg-meta">${m.sender || "الرسائل"} • ${m.time || ""}</div><div>${m.text}</div></div>`).join("")
-              : `<div style="font-size:12px;color:#64748b;">لا توجد رسائل خاصة للرقم ${activePhone}.</div>`;
-            privBox.scrollTop = privBox.scrollHeight;
+              : `<div style="font-size:12px;color:#64748b;">لا توجد رسائل خاصة مع الإدارة لهذا الرقم بعد.</div>`;
+            cBox.scrollTop = cBox.scrollHeight;
           }
         }
 
-        // الرسائل العامة
-        const genBox = document.getElementById("generalChatBox");
-        const gens = Array.isArray(db[GEN_KEY]) ? db[GEN_KEY] : [];
-        if (genBox) {
-          genBox.innerHTML = gens.length
-            ? gens.map((m) => `<div class="msg-bubble"><div class="msg-meta">${m.sender || "عام"} • ${m.time || ""}</div><div>${m.text}</div></div>`).join("")
-            : `<div style="font-size:12px;color:#64748b;">لا توجد رسائل عامة حالياً.</div>`;
-          genBox.scrollTop = genBox.scrollHeight;
-        }
-
-        // بطاقة حساب العامل/السائق
         const staff = Array.isArray(db[STAFF_KEY]) ? db[STAFF_KEY] : [];
         const profCard = document.getElementById("staffProfileCard");
-        if (profCard && loggedStaffPhone) {
+        const stChatWrap = document.getElementById("staffAdminChatWrap");
+        const stChatBox = document.getElementById("staffAdminChatBox");
+
+        if (loggedStaffPhone) {
           const me = staff.find((x) => cleanPhone(x.phone) === loggedStaffPhone);
-          if (me) {
+          if (me && profCard) {
             profCard.style.display = "block";
             profCard.innerHTML = `
               <div class="item-head">
@@ -1104,76 +1282,89 @@
                 <span class="badge badge-ok">${me.status || "مقبول"}</span>
               </div>`;
           }
+          if (stChatWrap) stChatWrap.style.display = "block";
+          if (stChatBox) {
+            const sList = Array.isArray(chats[loggedStaffPhone]) ? chats[loggedStaffPhone] : [];
+            stChatBox.innerHTML = sList.length
+              ? sList.map((m) => `<div class="msg-bubble"><div class="msg-meta">${m.sender || "الرسائل"} • ${m.time || ""}</div><div>${m.text}</div></div>`).join("")
+              : `<div style="font-size:12px;color:#64748b;">لا توجد رسائل خاصة مع الإدارة بعد.</div>`;
+            stChatBox.scrollTop = stChatBox.scrollHeight;
+          }
         }
 
-        // طلبات استرجاع كلمة السر للمستخدم
         const recBox = document.getElementById("recStatusBox");
         const reqs = Array.isArray(db[REC_KEY]) ? db[REC_KEY] : [];
-        const recPhone = cleanPhone(document.getElementById("recPhone")?.value || activePhone);
+        const recPhone = cleanPhone(document.getElementById("recPhone")?.value || activeClientPhone);
         const myReqs = reqs.filter((r) => cleanPhone(r.phone) === recPhone);
         if (recBox && recPhone && myReqs.length) {
           recBox.innerHTML = myReqs.map((r) => `<div class="msg-bubble"><div class="msg-meta">${r.status} • ${r.time || ""}</div><div>${r.note}${r.adminReply ? " — رد الإدارة: " + r.adminReply : ""}</div></div>`).join("");
         }
 
-        // الإدارة: العمال والسواق
-        const admStaffEl = document.getElementById("adminStaffList");
-        if (admStaffEl) {
-          admStaffEl.innerHTML = staff.length
-            ? staff.map((s) => `
-                <div class="list-item">
-                  <div class="item-head">
-                    <div>
-                      <strong>${s.name}</strong> (${s.role === "driver" ? "سائق" : "عامل"}) • ${s.phone}
-                      <div style="color:#64748b;">الولاية: ${s.wilaya || "-"} • كلمة السر: <strong>${s.password || "-"}</strong></div>
+        if (adminUnlocked) {
+          const alertsEl = document.getElementById("adminAlertsBox");
+          if (alertsEl) {
+            alertsEl.innerHTML = notifs.length
+              ? notifs.slice(0, 3).map((n) => `<div class="msg-bubble"><div class="msg-meta">🔔 إشعار إداري • ${n.time}</div><div>${n.text}</div></div>`).join("")
+              : "";
+          }
+
+          const admStaffEl = document.getElementById("adminStaffList");
+          if (admStaffEl) {
+            admStaffEl.innerHTML = staff.length
+              ? staff.map((s) => `
+                  <div class="list-item">
+                    <div class="item-head">
+                      <div>
+                        <strong>${s.name}</strong> (${s.role === "driver" ? "سائق" : "عامل"}) • ${s.phone}
+                        <div style="color:#64748b;">الولاية: ${s.wilaya || "-"} • ${s.vehicle || ""}</div>
+                      </div>
+                      <span class="badge badge-ok">${s.status || "مقبول"}</span>
                     </div>
-                    <span class="badge badge-ok">${s.status || "مقبول"}</span>
-                  </div>
-                  <div class="item-actions">
-                    <button type="button" class="btn btn-blue" onclick="openPersonModal('${cleanPhone(s.phone)}', '${s.name.replace(/'/g, "")}')">رسائل خاصة</button>
-                    <button type="button" class="btn btn-red" onclick="deleteStaffAccount('${cleanPhone(s.phone)}')">حذف</button>
-                  </div>
-                </div>`).join("")
-            : `<div style="font-size:12px;color:#64748b;">لا يوجد عمال أو سائقون مسجلون حالياً.</div>`;
+                    <div class="item-actions">
+                      <button type="button" class="btn btn-blue" onclick="openPersonModal('${cleanPhone(s.phone)}', '${s.name.replace(/'/g, "")}')">مراسلة خاصة</button>
+                      <button type="button" class="btn btn-red" onclick="deleteStaffAccount('${cleanPhone(s.phone)}')">حذف</button>
+                    </div>
+                  </div>`).join("")
+              : `<div style="font-size:12px;color:#64748b;">لا يوجد عمال أو سائقون مسجلون حالياً.</div>`;
+          }
+
+          const admOrdersEl = document.getElementById("adminOrdersList");
+          if (admOrdersEl) {
+            admOrdersEl.innerHTML = orders.length
+              ? orders.map((o) => `
+                  <div class="list-item">
+                    <div class="item-head">
+                      <strong>${o.name}</strong> • ${o.phone}
+                      <span class="badge badge-wait">${o.status || "قيد المراجعة"}</span>
+                    </div>
+                    <div style="color:#64748b;margin-top:3px;">${o.wilaya || ""} • ${o.vehicle || ""} • من: ${o.pickup} إلى: ${o.dropoff}</div>
+                    <div class="item-actions">
+                      <button type="button" class="btn btn-blue" onclick="openPersonModal('${cleanPhone(o.phone)}', '${o.name.replace(/'/g, "")}')">مراسلة الزبون</button>
+                    </div>
+                  </div>`).join("")
+              : `<div style="font-size:12px;color:#64748b;">لا توجد طلبات ترحيل حالياً.</div>`;
+          }
+
+          const admRecEl = document.getElementById("adminRecoveryList");
+          if (admRecEl) {
+            admRecEl.innerHTML = reqs.length
+              ? reqs.map((r) => `
+                  <div class="list-item">
+                    <div class="item-head">
+                      <strong>الرقم: ${r.phone}</strong>
+                      <span class="badge badge-wait">${r.status}</span>
+                    </div>
+                    <div style="color:#64748b;margin-top:3px;">${r.note || ""}${r.adminReply ? " • الرد: " + r.adminReply : ""}</div>
+                    <div class="item-actions">
+                      <button type="button" class="btn btn-green" onclick="replyRecoveryByAdmin('${r.id}')">رد الإدارة</button>
+                    </div>
+                  </div>`).join("")
+              : `<div style="font-size:12px;color:#64748b;">لا توجد طلبات استرجاع كلمة سر حالياً.</div>`;
+          }
+
+          renderAdminDriversGps(db);
         }
 
-        // الإدارة: طلبات الترحيل
-        const admOrdersEl = document.getElementById("adminOrdersList");
-        if (admOrdersEl) {
-          admOrdersEl.innerHTML = orders.length
-            ? orders.map((o) => `
-                <div class="list-item">
-                  <div class="item-head">
-                    <strong>${o.name}</strong> • ${o.phone}
-                    <span class="badge badge-wait">${o.status || "قيد المراجعة"}</span>
-                  </div>
-                  <div style="color:#64748b;margin-top:3px;">${o.wilaya || ""} • ${o.vehicle || ""} • من: ${o.pickup} إلى: ${o.dropoff}</div>
-                  <div class="item-actions">
-                    <button type="button" class="btn btn-blue" onclick="openPersonModal('${cleanPhone(o.phone)}', '${o.name.replace(/'/g, "")}')">مراسلة الزبون</button>
-                  </div>
-                </div>`).join("")
-            : `<div style="font-size:12px;color:#64748b;">لا توجد طلبات ترحيل حالياً.</div>`;
-        }
-
-        // الإدارة: طلبات استرجاع كلمة السر
-        const admRecEl = document.getElementById("adminRecoveryList");
-        if (admRecEl) {
-          admRecEl.innerHTML = reqs.length
-            ? reqs.map((r) => `
-                <div class="list-item">
-                  <div class="item-head">
-                    <strong>الرقم: ${r.phone}</strong>
-                    <span class="badge badge-wait">${r.status}</span>
-                  </div>
-                  <div style="color:#64748b;margin-top:3px;">${r.note || ""}${r.adminReply ? " • الرد: " + r.adminReply : ""}</div>
-                  <div class="item-actions">
-                    <button type="button" class="btn btn-green" onclick="replyRecoveryByAdmin('${r.id}')">رد الإدارة</button>
-                  </div>
-                </div>`).join("")
-            : `<div style="font-size:12px;color:#64748b;">لا توجد طلبات استرجاع كلمة سر حالياً.</div>`;
-        }
-
-        // الإدارة: تتبع السواق عبر GPS مباشر
-        renderAdminDriversGps(db);
         renderPersonModalLog();
       }
 
@@ -1196,28 +1387,30 @@
             const loc = gpsMap[p] || null;
             const hasCoords = loc && typeof loc.lat === "number" && typeof loc.lng === "number";
             return `
-              <div class="list-item">
+              <div class="driver-gps-card">
                 <div class="item-head">
                   <div>
-                    <strong>${d.name}</strong> • <span style="color:#64748b;">${d.phone}</span>
-                    <div style="color:#64748b;margin-top:2px;">الولاية: ${d.wilaya || "-"} • المركبة: ${d.vehicle || "-"}</div>
+                    <span class="driver-tag">🚚 علامة السائق • ${d.name}</span>
+                    <div style="font-weight:800;margin-top:4px;">الهاتف: ${d.phone} • الولاية: ${d.wilaya || "-"}</div>
+                    <div style="color:#64748b;">المركبة: ${d.vehicle || "غير محددة"}</div>
                   </div>
-                  <span class="badge ${hasCoords ? "badge-ok" : "badge-wait"}">${hasCoords ? "GPS متصل" : "بانتظار الموقع"}</span>
+                  <span class="badge ${hasCoords ? "badge-ok" : "badge-wait"}">${hasCoords ? "GPS نشط" : "بانتظار GPS"}</span>
                 </div>
                 <div style="margin-top:6px;font-size:12px;">
                   ${
                     hasCoords
-                      ? `الإحداثيات: <strong>${loc.lat.toFixed(6)}, ${loc.lng.toFixed(6)}</strong> • آخر تحديث: <strong>${loc.time || "--"}</strong>`
-                      : `لم يتم استلام إحداثيات GPS لهذا السائق بعد.`
+                      ? `الموقع: <strong>${loc.lat.toFixed(6)}, ${loc.lng.toFixed(6)}</strong> • آخر تحديث: <strong>${loc.time || "--"}</strong>`
+                      : `لم يرسل هذا السائق إحداثيات GPS بعد.`
                   }
                 </div>
                 <div class="item-actions">
+                  <button type="button" class="btn btn-green" onclick="refreshGps(true)">تحديث موقع السائق</button>
                   ${
                     hasCoords
-                      ? `<a class="btn btn-blue" style="text-decoration:none;" href="https://maps.google.com/?q=${loc.lat},${loc.lng}" target="_blank" rel="noopener noreferrer">فتح على الخريطة</a>`
+                      ? `<a class="btn btn-blue" style="text-decoration:none;" href="https://maps.google.com/?q=${loc.lat},${loc.lng}" target="_blank" rel="noopener noreferrer">فتح الخريطة</a>`
                       : ""
                   }
-                  <button type="button" class="btn btn-soft" onclick="openPersonModal('${p}', '${d.name.replace(/'/g, "")}')">مراسلة</button>
+                  <button type="button" class="btn btn-soft" onclick="openPersonModal('${p}', '${d.name.replace(/'/g, "")}')">مراسلة السائق</button>
                 </div>
               </div>`;
           })
@@ -1239,7 +1432,15 @@
             merged[CHATS_KEY] = { ...(local[CHATS_KEY] || {}), ...(remote[CHATS_KEY] || {}) };
           }
           if (remote[DRIVERS_GPS_KEY] || local[DRIVERS_GPS_KEY]) {
-            merged[DRIVERS_GPS_KEY] = { ...(remote[DRIVERS_GPS_KEY] || {}), ...(local[DRIVERS_GPS_KEY] || {}) };
+            merged[DRIVERS_GPS_KEY] = { ...(local[DRIVERS_GPS_KEY] || {}), ...(remote[DRIVERS_GPS_KEY] || {}) };
+          }
+          if (Array.isArray(remote[NOTIFS_KEY]) || Array.isArray(local[NOTIFS_KEY])) {
+            const seen = new Set();
+            merged[NOTIFS_KEY] = [...(local[NOTIFS_KEY] || []), ...(remote[NOTIFS_KEY] || [])].filter((n) => {
+              if (!n || !n.id || seen.has(n.id)) return false;
+              seen.add(n.id);
+              return true;
+            });
           }
 
           setDbLocal(merged);
@@ -1269,12 +1470,12 @@
           return;
         }
 
-        const onOk = async (pos) => {
+        const onOk = (pos) => {
           const info = {
             lat: pos.coords.latitude,
             lng: pos.coords.longitude,
             accuracy: pos.coords.accuracy,
-            time: new Date().toLocaleTimeString("ar-DZ", { hour: "2-digit", minute: "2-digit", second: "2-digit" })
+            time: nowTime()
           };
           localStorage.setItem(GPS_KEY, JSON.stringify(info));
           paintCurrentGps(info);
@@ -1283,9 +1484,12 @@
           if (p || pushDriverCoords) {
             const db = getDb();
             db[DRIVERS_GPS_KEY] = db[DRIVERS_GPS_KEY] && typeof db[DRIVERS_GPS_KEY] === "object" ? db[DRIVERS_GPS_KEY] : {};
-            if (p) db[DRIVERS_GPS_KEY][p] = info;
-            setDbLocal(db);
-            renderAdminDriversGps(db);
+            if (p) {
+              db[DRIVERS_GPS_KEY][p] = info;
+              addAdminNotification(db, `تحديث موقع GPS للرقم ${p}`);
+            }
+            saveDbFast(db);
+            if (adminUnlocked) renderAdminDriversGps(db);
           }
         };
 
@@ -1298,12 +1502,11 @@
           }
         };
 
-        navigator.geolocation.getCurrentPosition(onOk, onErr, { enableHighAccuracy: true, timeout: 12000, maximumAge: 3000 });
+        navigator.geolocation.getCurrentPosition(onOk, onErr, { enableHighAccuracy: true, timeout: 10000, maximumAge: 2000 });
         if (watchId !== null) navigator.geolocation.clearWatch(watchId);
-        watchId = navigator.geolocation.watchPosition(onOk, onErr, { enableHighAccuracy: true, timeout: 15000, maximumAge: 4000 });
+        watchId = navigator.geolocation.watchPosition(onOk, onErr, { enableHighAccuracy: true, timeout: 12000, maximumAge: 3000 });
       };
 
-      // التنقل عبر سحب الصفحة يميناً أو يساراً
       function setupSwipeNavigation() {
         const box = document.getElementById("swipeContainer");
         if (!box) return;
@@ -1331,6 +1534,25 @@
         }, { passive: true });
       }
 
+      function sendPrivateMsg(targetPhone, senderLabel, text) {
+        const p = cleanPhone(targetPhone);
+        if (!p || !text) return;
+        const db = getDb();
+        db[CHATS_KEY] = db[CHATS_KEY] && typeof db[CHATS_KEY] === "object" ? db[CHATS_KEY] : {};
+        db[CHATS_KEY][p] = Array.isArray(db[CHATS_KEY][p]) ? db[CHATS_KEY][p] : [];
+        db[CHATS_KEY][p].push({
+          id: "m_" + Date.now() + "_" + Math.random().toString(36).slice(2, 5),
+          sender: senderLabel,
+          text,
+          time: nowTime()
+        });
+        if (senderLabel !== "الإدارة") {
+          addAdminNotification(db, `رسالة جديدة من ${senderLabel}: ${text}`);
+        }
+        saveDbFast(db);
+        renderAll();
+      }
+
       document.addEventListener("DOMContentLoaded", () => {
         const wOpts = WILAYAS.map((w) => `<option value="${w}">${w}</option>`).join("");
         document.getElementById("cWilaya").innerHTML = wOpts;
@@ -1338,15 +1560,31 @@
 
         const savedPhone = cleanPhone(localStorage.getItem(PHONE_KEY));
         if (savedPhone) {
-          document.getElementById("msgPhoneInput").value = savedPhone;
+          document.getElementById("clientChatPhone").value = savedPhone;
           document.getElementById("recPhone").value = savedPhone;
         }
 
-        document.getElementById("privateChatForm").addEventListener("submit", async (e) => {
+        document.getElementById("adminAuthForm").addEventListener("submit", (e) => {
           e.preventDefault();
-          const inp = document.getElementById("privateChatInput");
+          const inp = document.getElementById("adminPassInput");
+          if (inp.value === ADMIN_PASS_CODE) {
+            adminUnlocked = true;
+            inp.value = "";
+            syncAdminGate();
+            renderAll();
+            pullFromCloud();
+            toast("تم فتح لوحة الإدارة.");
+          } else {
+            inp.value = "";
+            toast("كلمة سر الإدارة غير صحيحة.");
+          }
+        });
+
+        document.getElementById("clientAdminChatForm").addEventListener("submit", (e) => {
+          e.preventDefault();
+          const inp = document.getElementById("clientAdminChatInput");
           const txt = inp.value.trim();
-          const p = cleanPhone(document.getElementById("msgPhoneInput").value || localStorage.getItem(PHONE_KEY));
+          const p = cleanPhone(document.getElementById("clientChatPhone").value || localStorage.getItem(PHONE_KEY));
           if (!txt) return;
           if (!p) {
             toast("أدخل رقم الهاتف أولاً.");
@@ -1354,73 +1592,40 @@
           }
           localStorage.setItem(PHONE_KEY, p);
           inp.value = "";
-
-          const db = getDb();
-          db[CHATS_KEY] = db[CHATS_KEY] && typeof db[CHATS_KEY] === "object" ? db[CHATS_KEY] : {};
-          db[CHATS_KEY][p] = Array.isArray(db[CHATS_KEY][p]) ? db[CHATS_KEY][p] : [];
-          db[CHATS_KEY][p].push({
-            id: "m_" + Date.now(),
-            sender: `الرقم ${p}`,
-            text: txt,
-            time: new Date().toLocaleTimeString("ar-DZ", { hour: "2-digit", minute: "2-digit" })
-          });
-
-          await saveDb(db);
-          renderAll();
-          await pullFromCloud();
+          sendPrivateMsg(p, `زبون ${p}`, txt);
         });
 
-        document.getElementById("generalChatForm").addEventListener("submit", async (e) => {
+        document.getElementById("staffAdminChatForm").addEventListener("submit", (e) => {
           e.preventDefault();
-          const inp = document.getElementById("generalChatInput");
+          const inp = document.getElementById("staffAdminChatInput");
           const txt = inp.value.trim();
-          const p = cleanPhone(document.getElementById("msgPhoneInput").value || localStorage.getItem(PHONE_KEY));
+          const p = cleanPhone(loggedStaffPhone || localStorage.getItem(PHONE_KEY));
           if (!txt) return;
+          if (!p) {
+            toast("سجل الدخول أولاً.");
+            return;
+          }
           inp.value = "";
-
-          const db = getDb();
-          db[GEN_KEY] = Array.isArray(db[GEN_KEY]) ? db[GEN_KEY] : [];
-          db[GEN_KEY].push({
-            id: "g_" + Date.now(),
-            sender: p ? `الرقم ${p}` : "مستخدم",
-            text: txt,
-            time: new Date().toLocaleTimeString("ar-DZ", { hour: "2-digit", minute: "2-digit" })
-          });
-
-          await saveDb(db);
-          renderAll();
-          await pullFromCloud();
+          sendPrivateMsg(p, `طاقم ${p}`, txt);
         });
 
-        document.getElementById("dmModalForm").addEventListener("submit", async (e) => {
+        document.getElementById("dmModalForm").addEventListener("submit", (e) => {
           e.preventDefault();
           const inp = document.getElementById("dmModalInput");
           const txt = inp.value.trim();
           if (!txt || !modalTargetPhone) return;
           inp.value = "";
-
-          const db = getDb();
-          db[CHATS_KEY] = db[CHATS_KEY] && typeof db[CHATS_KEY] === "object" ? db[CHATS_KEY] : {};
-          db[CHATS_KEY][modalTargetPhone] = Array.isArray(db[CHATS_KEY][modalTargetPhone]) ? db[CHATS_KEY][modalTargetPhone] : [];
-          db[CHATS_KEY][modalTargetPhone].push({
-            id: "m_" + Date.now(),
-            sender: "الإدارة",
-            text: txt,
-            time: new Date().toLocaleTimeString("ar-DZ", { hour: "2-digit", minute: "2-digit" })
-          });
-
-          await saveDb(db);
-          renderAll();
-          await pullFromCloud();
+          sendPrivateMsg(modalTargetPhone, "الإدارة", txt);
         });
 
         setupSwipeNavigation();
+        syncAdminGate();
         renderAll();
         refreshGps(false);
         pullFromCloud();
         setInterval(() => {
           if (!isPulling) pullFromCloud();
-        }, 2500);
+        }, 1200);
       });
     })();
   </script>
