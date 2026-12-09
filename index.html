@@ -39,6 +39,7 @@
       overflow-x: hidden;
     }
 
+    /* شاشة الترحيب المتحركة */
     #welcomeScreen {
       position: fixed;
       inset: 0;
@@ -121,6 +122,7 @@
       padding: 9px;
     }
 
+    /* الشريط العلوي */
     .topbar {
       position: sticky;
       top: 0;
@@ -471,6 +473,7 @@
 <body>
   <div id="dmToast" class="toast"></div>
 
+  <!-- شاشة الترحيب المتحركة مع شاحنة نقل الأثاث والعمال -->
   <div id="welcomeScreen">
     <div class="welcome-box">
       <span class="welcome-badge">Demov • 58 ولاية 🇩🇿</span>
@@ -540,6 +543,7 @@
     </div>
   </div>
 
+  <!-- الشريط العلوي -->
   <header class="topbar">
     <div class="brand" onclick="openWelcome()">
       <div class="brand-logo">D</div>
@@ -559,6 +563,7 @@
   </header>
 
   <main class="container" id="swipeContainer">
+    <!-- 1. واجهة الزبون المستقلة -->
     <section class="card" id="secClient">
       <h2 class="sec-title"><span class="sec-dot"></span><span>إرسال طلب ترحيل أو نقل أثاث</span></h2>
 
@@ -630,8 +635,8 @@
 
       <div style="margin-top:16px;border-top:1px solid var(--border);padding-top:12px;">
         <div class="item-head" style="margin-bottom:8px;">
-          <div style="font-weight:800;font-size:13px;">مراسلة الإدارة بخصوص طلبي</div>
-          <button type="button" class="btn btn-soft" onclick="pullFromCloud()">تحديث فوري</button>
+          <div style="font-weight:800;font-size:13px;">مراسلة الإدارة الخاصة بالزبون</div>
+          <button type="button" class="btn btn-soft" onclick="pullChatsOnly()">تحديث فوري</button>
         </div>
 
         <div style="display:flex;gap:8px;align-items:center;">
@@ -652,6 +657,7 @@
       </div>
     </section>
 
+    <!-- 2. واجهة العمال والسواق المستقلة -->
     <section class="card" id="secStaff" style="display:none;">
       <div class="sub-tabs">
         <button type="button" class="sub-tab active" id="subTabLogin" onclick="setStaffSubTab('login')">تسجيل الدخول</button>
@@ -719,8 +725,8 @@
       <div id="staffProfileCard" class="list-item" style="display:none;margin-top:12px;"></div>
       <div id="staffAdminChatWrap" style="display:none;margin-top:12px;border-top:1px solid var(--border);padding-top:10px;">
         <div class="item-head" style="margin-bottom:6px;">
-          <strong style="font-size:13px;">مراسلة الإدارة الخاصة</strong>
-          <button type="button" class="btn btn-soft" onclick="pullFromCloud()">تحديث فوري</button>
+          <strong style="font-size:13px;">مراسلة الإدارة الخاصة بالعضو</strong>
+          <button type="button" class="btn btn-soft" onclick="pullChatsOnly()">تحديث فوري</button>
         </div>
         <div class="chat-box" id="staffAdminChatBox"></div>
         <form id="staffAdminChatForm" style="display:flex;gap:8px;">
@@ -730,6 +736,7 @@
       </div>
     </section>
 
+    <!-- 3. واجهة الإدارة المستقلة (مقفلة بكلمة سر rabah04191996) -->
     <section class="card" id="secAdmin" style="display:none;">
       <div id="adminLockBox">
         <h2 class="sec-title"><span class="sec-dot"></span><span>دخول لوحة الإدارة</span></h2>
@@ -784,6 +791,7 @@
       </div>
     </section>
 
+    <!-- بطاقة GPS للمستخدم الحالي -->
     <section class="card" id="gpsCard">
       <div class="item-head">
         <div>
@@ -806,6 +814,7 @@
     </section>
   </main>
 
+  <!-- نافذة مراسلة فردية للإدارة مع شخص محدد -->
   <div id="dmPersonModal">
     <div class="dm-modal-box">
       <div class="item-head" style="border-bottom:1px solid var(--border);padding-bottom:8px;">
@@ -939,7 +948,7 @@
           text,
           time: nowTime()
         });
-        db[NOTIFS_KEY] = list.slice(0, 40);
+        db[NOTIFS_KEY] = list.slice(0, 30);
       }
 
       window.clearAdminNotifs = function () {
@@ -1065,7 +1074,7 @@
         }
         localStorage.setItem(PHONE_KEY, p);
         renderAll();
-        pullFromCloud();
+        pullChatsOnly();
       };
 
       window.staffRegisterAction = function () {
@@ -1417,23 +1426,23 @@
           .join("");
       }
 
-      window.pullFromCloud = async function () {
-        if (isTyping()) return;
+      window.pullChatsOnly = async function () {
+        if (isPulling) return;
+        isPulling = true;
         try {
           const res = await fetch(`${WORKER_URL}?key=${encodeURIComponent(DB_KEY)}&t=${Date.now()}`, { cache: "no-store" });
           if (!res.ok) return;
           const remote = parseJson(await res.text(), null);
-          if (!remote || isTyping()) return;
+          if (!remote) return;
 
           const local = getDb();
-          const merged = { ...remote, ...local };
+          const merged = {
+            ...remote,
+            ...local,
+            [CHATS_KEY]: { ...(remote[CHATS_KEY] || {}), ...(local[CHATS_KEY] || {}) },
+            [DRIVERS_GPS_KEY]: { ...(remote[DRIVERS_GPS_KEY] || {}), ...(local[DRIVERS_GPS_KEY] || {}) }
+          };
 
-          if (remote[CHATS_KEY] || local[CHATS_KEY]) {
-            merged[CHATS_KEY] = { ...(local[CHATS_KEY] || {}), ...(remote[CHATS_KEY] || {}) };
-          }
-          if (remote[DRIVERS_GPS_KEY] || local[DRIVERS_GPS_KEY]) {
-            merged[DRIVERS_GPS_KEY] = { ...(local[DRIVERS_GPS_KEY] || {}), ...(remote[DRIVERS_GPS_KEY] || {}) };
-          }
           if (Array.isArray(remote[NOTIFS_KEY]) || Array.isArray(local[NOTIFS_KEY])) {
             const seen = new Set();
             merged[NOTIFS_KEY] = [...(local[NOTIFS_KEY] || []), ...(remote[NOTIFS_KEY] || [])].filter((n) => {
@@ -1443,9 +1452,12 @@
             });
           }
 
-          setDbLocal(merged);
-          renderAll();
-        } catch (e) {}
+          localStorage.setItem(DB_KEY, JSON.stringify(merged));
+          if (!isTyping()) renderAll();
+        } catch (e) {
+        } finally {
+          isPulling = false;
+        }
       };
 
       function paintCurrentGps(data) {
@@ -1486,7 +1498,6 @@
             db[DRIVERS_GPS_KEY] = db[DRIVERS_GPS_KEY] && typeof db[DRIVERS_GPS_KEY] === "object" ? db[DRIVERS_GPS_KEY] : {};
             if (p) {
               db[DRIVERS_GPS_KEY][p] = info;
-              addAdminNotification(db, `تحديث موقع GPS للرقم ${p}`);
             }
             saveDbFast(db);
             if (adminUnlocked) renderAdminDriversGps(db);
@@ -1572,7 +1583,7 @@
             inp.value = "";
             syncAdminGate();
             renderAll();
-            pullFromCloud();
+            pullChatsOnly();
             toast("تم فتح لوحة الإدارة.");
           } else {
             inp.value = "";
@@ -1622,10 +1633,10 @@
         syncAdminGate();
         renderAll();
         refreshGps(false);
-        pullFromCloud();
+        pullChatsOnly();
         setInterval(() => {
-          if (!isPulling) pullFromCloud();
-        }, 1200);
+          if (!isPulling && !isTyping()) pullChatsOnly();
+        }, 1800);
       });
     })();
   </script>
