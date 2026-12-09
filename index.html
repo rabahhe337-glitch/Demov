@@ -2439,620 +2439,472 @@ ${cleanInfo}
     });
   </script>
 </body>
-<style id="demov-direct-cloud-style">
+<style id="demov-force-fix-style">
   :root {
-    --dm-bg: #0c1220;
-    --dm-card: #131c31;
-    --dm-card-2: #19243f;
-    --dm-border: rgba(255, 255, 255, 0.09);
-    --dm-accent: #f59e0b;
-    --dm-accent-2: #10b981;
-    --dm-text: #f8fafc;
-    --dm-muted: #94a3b8;
+    --bg-main: #090e1a;
+    --bg-card: #111b30;
+    --bg-card-alt: #182642;
+    --accent-main: #ff7a00;
+    --accent-green: #16a34a;
+    --text-main: #f8fafc;
+    --text-soft: #cbd5e1;
+    --border-soft: rgba(255, 122, 0, 0.28);
   }
 
   body {
-    background-color: var(--dm-bg);
-    color: var(--dm-text);
+    background: var(--bg-main) !important;
+    color: var(--text-main) !important;
   }
 
-  [data-screen], .app-screen {
-    transition: opacity 0.16s ease, transform 0.16s ease;
-    will-change: opacity, transform;
+  .card, .box, .panel, [class*="card"], [class*="panel"] {
+    border-color: var(--border-soft) !important;
   }
 
-  button, [data-nav-target], [data-nav-back], .nav-btn, .tab-btn {
-    transition: transform 0.12s ease, background-color 0.15s ease, opacity 0.15s ease;
+  button, .btn, [role="button"] {
+    border-radius: 10px !important;
+    transition: transform 0.12s ease, filter 0.15s ease !important;
+  }
+
+  button:active, .btn:active {
+    transform: scale(0.96) !important;
+    filter: brightness(1.1) !important;
+  }
+
+  .demov-accepted-tag {
+    display: inline-block;
+    background: #16a34a !important;
+    color: #ffffff !important;
+    padding: 3px 10px !important;
+    border-radius: 999px !important;
+    font-weight: 800 !important;
+    font-size: 12px !important;
+  }
+
+  #demovApprovedBox {
+    background: var(--bg-card);
+    border: 1.5px solid var(--accent-main);
+    border-radius: 14px;
+    padding: 14px;
+    margin: 14px 0;
+    color: var(--text-main);
+    direction: rtl;
+    text-align: right;
+  }
+
+  #demovApprovedBox h3 {
+    margin: 0 0 10px 0;
+    color: var(--accent-main);
+    font-size: 15px;
+    font-weight: 800;
+  }
+
+  .demov-list-group {
+    background: var(--bg-main);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 12px;
+    padding: 10px;
+    margin-bottom: 10px;
+  }
+
+  .demov-list-title {
+    color: #4ade80;
+    font-weight: 800;
+    font-size: 13px;
+    margin-bottom: 8px;
+  }
+
+  .demov-member-card {
+    background: var(--bg-card-alt);
     border-radius: 10px;
+    padding: 9px 11px;
+    margin-bottom: 7px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
   }
 
-  button:active, [data-nav-target]:active, [data-nav-back]:active {
-    transform: scale(0.97);
+  .demov-member-name {
+    font-weight: 800;
+    font-size: 13px;
+    color: #ffffff;
   }
 
-  /* إشعار الرنين للإدارة */
-  #demovRingAlert {
+  .demov-member-meta {
+    font-size: 12px;
+    color: var(--text-soft);
+    margin-top: 2px;
+  }
+
+  #demovRingToast {
     position: fixed;
     top: 12px;
     left: 12px;
     right: 12px;
-    z-index: 99999;
+    z-index: 999999;
     display: none;
     align-items: center;
     justify-content: space-between;
     gap: 10px;
-    background: var(--dm-card-2);
-    color: var(--dm-text);
-    border: 1px solid var(--dm-accent);
-    border-radius: 14px;
+    background: #172554;
+    border: 2px solid var(--accent-main);
+    color: #ffffff;
     padding: 12px 14px;
-    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
-    direction: rtl;
-    text-align: right;
-    font-size: 13px;
-  }
-
-  #demovRingAlert.show {
-    display: flex;
-  }
-
-  #demovRingAlertTitle {
-    font-weight: 800;
-    color: var(--dm-accent);
-    margin-bottom: 2px;
-  }
-
-  #demovRingAlertBtns {
-    display: flex;
-    gap: 6px;
-    flex-shrink: 0;
-  }
-
-  .dm-btn {
-    border: none;
-    border-radius: 9px;
-    padding: 8px 12px;
-    font-size: 12px;
-    font-weight: 700;
-    cursor: pointer;
-  }
-
-  .dm-btn-amber {
-    background: var(--dm-accent);
-    color: #090d16;
-  }
-
-  .dm-btn-slate {
-    background: #24324d;
-    color: var(--dm-text);
-    border: 1px solid var(--dm-border);
-  }
-
-  /* لوحة الإدارة: لا تظهر إلا بعد فتح الإدارة */
-  #demovAdminBoard {
-    display: none;
-    background: var(--dm-card);
-    border: 1px solid var(--dm-border);
-    border-radius: 16px;
-    padding: 14px;
-    margin: 14px 0;
-    color: var(--dm-text);
+    border-radius: 14px;
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.55);
     direction: rtl;
     text-align: right;
   }
 
-  #demovAdminBoard.open {
-    display: block;
-  }
-
-  .dm-board-head {
+  #demovRingToast.show {
     display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    margin-bottom: 10px;
-    flex-wrap: wrap;
-  }
-
-  .dm-board-title {
-    font-size: 15px;
-    font-weight: 800;
-    color: var(--dm-accent);
-  }
-
-  .dm-section-box {
-    background: var(--dm-bg);
-    border: 1px solid var(--dm-border);
-    border-radius: 12px;
-    padding: 12px;
-    margin-top: 10px;
-  }
-
-  .dm-section-heading {
-    font-size: 14px;
-    font-weight: 800;
-    color: var(--dm-accent-2);
-    margin-bottom: 8px;
-  }
-
-  .dm-person-row {
-    background: var(--dm-card-2);
-    border: 1px solid var(--dm-border);
-    border-radius: 10px;
-    padding: 10px 12px;
-    margin-top: 8px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-  }
-
-  .dm-person-main {
-    font-size: 13px;
-    font-weight: 700;
-    color: var(--dm-text);
-  }
-
-  .dm-person-sub {
-    font-size: 12px;
-    color: var(--dm-muted);
-    margin-top: 3px;
-  }
-
-  .dm-input {
-    width: 100%;
-    box-sizing: border-box;
-    background: var(--dm-bg);
-    color: var(--dm-text);
-    border: 1px solid var(--dm-border);
-    border-radius: 10px;
-    padding: 9px 11px;
-    margin: 5px 0 9px 0;
-    font-size: 13px;
   }
 </style>
 
-<!-- تنبيه الرنين -->
-<div id="demovRingAlert" role="alert" aria-live="assertive">
+<div id="demovRingToast">
   <div>
-    <div id="demovRingAlertTitle">إشعار جديد للإدارة</div>
-    <div id="demovRingAlertText">تم وصول طلب أو تحديث جديد في النظام.</div>
+    <div style="font-weight:800;color:#fb923c;font-size:13px;">إشعار رنين للإدارة</div>
+    <div id="demovRingToastMsg" style="font-size:12px;">يوجد طلب أو تحديث جديد في النظام.</div>
   </div>
-  <div id="demovRingAlertBtns">
-    <button type="button" class="dm-btn dm-btn-amber" id="demovRingOpen">فتح</button>
-    <button type="button" class="dm-btn dm-btn-slate" id="demovRingClose">إغلاق</button>
+  <button type="button" id="demovRingToastClose" style="background:#ff7a00;color:#090e1a;border:none;padding:7px 12px;font-weight:800;cursor:pointer;">حسناً</button>
+</div>
+
+<div id="demovApprovedBox">
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+    <h3 style="margin:0;">السائقون والعمال المقبولون (الإدارة)</h3>
+    <button type="button" id="demovManualRingBtn" style="background:#ff7a00;color:#090e1a;border:none;padding:6px 10px;font-weight:800;font-size:12px;cursor:pointer;">اختبار الرنين</button>
+  </div>
+
+  <div class="demov-list-group">
+    <div class="demov-list-title" id="demovDriversHeading">السائقون المقبولون (0)</div>
+    <div id="demovDriversContainer"></div>
+  </div>
+
+  <div class="demov-list-group" style="margin-bottom:0;">
+    <div class="demov-list-title" id="demovWorkersHeading">العمال المقبولون (0)</div>
+    <div id="demovWorkersContainer"></div>
   </div>
 </div>
 
-<!-- لوحة الإدارة: قائمة العمال + قائمة السائقين + كلمة السر واسترجاعها -->
-<div id="demovAdminBoard" aria-hidden="true">
-  <div class="dm-board-head">
-    <span class="dm-board-title">إدارة السائقين والعمال وكلمات السر</span>
-    <div style="display:flex;gap:6px;flex-wrap:wrap;">
-      <button type="button" class="dm-btn dm-btn-amber" id="dmTabLists">القوائم</button>
-      <button type="button" class="dm-btn dm-btn-slate" id="dmTabAdd">إضافة / كلمة سر</button>
-      <button type="button" class="dm-btn dm-btn-slate" id="dmTabRecover">استرجاع النسيان</button>
-      <button type="button" class="dm-btn dm-btn-slate" id="dmTestRingBtn">اختبار الرنين</button>
-    </div>
-  </div>
-
-  <!-- تبويب القوائم: العمال لوحدهم والسائقون لوحدهم بدون ترتيب ولاية -->
-  <div id="dmPaneLists">
-    <div class="dm-section-box">
-      <div class="dm-section-heading" id="dmWorkersCountTitle">قائمة العمال (0)</div>
-      <div id="dmWorkersList"></div>
-    </div>
-
-    <div class="dm-section-box">
-      <div class="dm-section-heading" id="dmDriversCountTitle">قائمة السائقين (0)</div>
-      <div id="dmDriversList"></div>
-    </div>
-  </div>
-
-  <!-- تبويب إضافة سائق/عامل وتعيين كلمة سر -->
-  <form id="dmPaneAdd" class="dm-section-box" style="display:none;">
-    <div class="dm-section-heading">تسجيل سائق أو عامل وحفظه مباشرة في الخادم</div>
-    <input class="dm-input" type="text" id="dmAddName" required placeholder="الاسم والمعلومات" />
-    <input class="dm-input" type="tel" id="dmAddPhone" required placeholder="رقم الهاتف" />
-    <input class="dm-input" type="text" id="dmAddWilaya" required placeholder="الولاية" />
-    <input class="dm-input" type="text" id="dmAddInfo" placeholder="معلومات إضافية (نوع المركبة أو الخبرة)" />
-    <select class="dm-input" id="dmAddRole">
-      <option value="worker">عامل</option>
-      <option value="driver">سائق</option>
-    </select>
-    <input class="dm-input" type="password" id="dmAddPwd" required minlength="4" placeholder="كلمة السر" />
-    <input class="dm-input" type="text" id="dmAddRec" required placeholder="رمز الاسترجاع عند النسيان" />
-    <button type="submit" class="dm-btn dm-btn-amber" style="width:100%;">حفظ في الخادم الآن</button>
-  </form>
-
-  <!-- تبويب استرجاع كلمة السر عند النسيان -->
-  <form id="dmPaneRecover" class="dm-section-box" style="display:none;">
-    <div class="dm-section-heading">استرجاع كلمة السر عند النسيان</div>
-    <input class="dm-input" type="tel" id="dmRecPhone" required placeholder="رقم الهاتف المسجل" />
-    <input class="dm-input" type="text" id="dmRecCode" required placeholder="رمز الاسترجاع أو الولاية" />
-    <input class="dm-input" type="password" id="dmRecNewPwd" required minlength="4" placeholder="كلمة السر الجديدة" />
-    <div id="dmRecMsg" style="font-size:12px;margin-bottom:8px;"></div>
-    <button type="submit" class="dm-btn dm-btn-amber" style="width:100%;">تحديث كلمة السر في الخادم</button>
-  </form>
-</div>
-
-<script id="demov-direct-cloud-script">
+<script id="demov-force-fix-script">
 (function () {
   const WORKER_URL = "https://demovdz.rabahhe337.workers.dev";
   const DB_KEY = "demov_local_db_v2";
-  const COUNT_KEY = "demov_incoming_total_v1";
+  const COUNT_KEY = "demov_orders_total_v2";
 
-  const origSetItem = localStorage.setItem.bind(localStorage);
-  const origGetItem = localStorage.getItem.bind(localStorage);
+  const origGet = localStorage.getItem.bind(localStorage);
+  const origSet = localStorage.setItem.bind(localStorage);
 
-  let isSyncing = false;
-  let readyFromCloud = false;
-  let pushTimeout = null;
+  let pulling = false;
+  let pushTimer = null;
   let audioCtx = null;
+  let approvedFlagActive = false;
 
-  function parseJson(raw) {
+  function parseObj(raw) {
     try {
-      const data = JSON.parse(raw);
-      return data && typeof data === "object" ? data : null;
+      const v = JSON.parse(raw);
+      return v && typeof v === "object" ? v : null;
     } catch (e) {
       return null;
     }
   }
 
-  function totalArrayEntries(db) {
-    if (!db) return 0;
-    let count = 0;
-    Object.keys(db).forEach((k) => {
-      if (Array.isArray(db[k])) count += db[k].length;
-    });
-    return count;
-  }
-
-  function totalIncomingOrders(db) {
-    if (!db) return 0;
-    const keys = [
-      "orders", "requests", "trip_requests", "transport_requests",
-      "client_requests", "work_requests", "worker_requests", "driver_requests",
-      "messages", "client_messages"
-    ];
-    let n = 0;
-    keys.forEach((k) => {
-      if (Array.isArray(db[k])) n += db[k].length;
-    });
-    return n;
-  }
-
-  // صوت الرنين التنبيهي
-  window.demovRingNow = function () {
+  function playRingSound() {
     try {
-      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
-      if (!AudioContextClass) return;
-      if (!audioCtx) audioCtx = new AudioContextClass();
-      if (audioCtx.state === "suspended") audioCtx.resume().catch(() => {});
-
-      const now = audioCtx.currentTime;
-      const tones = [932.33, 1244.51, 932.33, 1396.91];
-      tones.forEach((freq, idx) => {
-        const osc = audioCtx.createOscillator();
-        const gain = audioCtx.createGain();
-        osc.type = "sine";
-        osc.frequency.setValueAtTime(freq, now + idx * 0.13);
-        gain.gain.setValueAtTime(0.001, now + idx * 0.13);
-        gain.gain.exponentialRampToValueAtTime(0.25, now + idx * 0.13 + 0.02);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.13 + 0.12);
-        osc.connect(gain);
-        gain.connect(audioCtx.destination);
-        osc.start(now + idx * 0.13);
-        osc.stop(now + idx * 0.13 + 0.13);
-      });
-
-      if (navigator.vibrate) navigator.vibrate([200, 80, 200]);
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (Ctx) {
+        if (!audioCtx) audioCtx = new Ctx();
+        if (audioCtx.state === "suspended") audioCtx.resume().catch(() => {});
+        const t = audioCtx.currentTime;
+        [880, 1174.66, 880, 1318.51].forEach((f, i) => {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = "triangle";
+          osc.frequency.setValueAtTime(f, t + i * 0.14);
+          gain.gain.setValueAtTime(0.001, t + i * 0.14);
+          gain.gain.exponentialRampToValueAtTime(0.28, t + i * 0.14 + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.001, t + i * 0.14 + 0.13);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(t + i * 0.14);
+          osc.stop(t + i * 0.14 + 0.14);
+        });
+      }
+      if (navigator.vibrate) navigator.vibrate([220, 90, 220]);
     } catch (e) {}
-  };
+  }
 
-  function triggerRingBanner(msg) {
-    window.demovRingNow();
-    const banner = document.getElementById("demovRingAlert");
-    const txt = document.getElementById("demovRingAlertText");
+  function showRingAlert(msg) {
+    playRingSound();
+    const toast = document.getElementById("demovRingToast");
+    const txt = document.getElementById("demovRingToastMsg");
     if (txt && msg) txt.textContent = msg;
-    if (banner) {
-      banner.classList.add("show");
-      clearTimeout(banner._t);
-      banner._t = setTimeout(() => banner.classList.remove("show"), 9000);
+    if (toast) {
+      toast.classList.add("show");
+      clearTimeout(toast._t);
+      toast._t = setTimeout(() => toast.classList.remove("show"), 8000);
     }
   }
 
-  function detectNewIncoming(db) {
-    if (!db || !readyFromCloud) return;
-    const current = totalIncomingOrders(db);
-    const prev = Number(origGetItem(COUNT_KEY) || 0);
-    if (current > prev) {
-      origSetItem(COUNT_KEY, String(current));
-      triggerRingBanner("وصل طلب خدمة جديد إلى الإدارة.");
-    } else if (current !== prev) {
-      origSetItem(COUNT_KEY, String(current));
-    }
-  }
-
-  function isWorkerItem(item) {
-    const roleText = String(item.role || item.type || item.job || item.category || "").toLowerCase();
-    return roleText.includes("worker") || roleText.includes("عامل");
-  }
-
-  function extractPeople(db) {
+  function collectAllPeople(db) {
     if (!db || typeof db !== "object") return [];
-    const sourceKeys = [
-      "demov_staff_records",
-      "demov_staff_directory",
-      "staff",
-      "drivers",
-      "workers",
-      "applications",
-      "driver_requests",
-      "worker_requests",
-      "users",
-      "members"
+    const keys = [
+      "drivers", "workers", "staff", "applications",
+      "driver_requests", "worker_requests", "users", "members",
+      "demov_approved_people"
     ];
-
     const map = new Map();
-    sourceKeys.forEach((key) => {
-      if (Array.isArray(db[key])) {
-        db[key].forEach((row) => {
-          if (!row || typeof row !== "object") return;
-          const idKey = String(row.phone || row.tel || row.id || row.name || "").trim();
-          if (!idKey) return;
-          const existing = map.get(idKey) || {};
-          map.set(idKey, { ...existing, ...row });
+
+    keys.forEach((k) => {
+      if (Array.isArray(db[k])) {
+        db[k].forEach((item) => {
+          if (!item || typeof item !== "object") return;
+          const id = String(item.phone || item.tel || item.id || item.name || "").trim();
+          if (!id) return;
+          map.set(id, { ...(map.get(id) || {}), ...item });
         });
       }
     });
 
-    return Array.from(map.values()).map((p) => ({
-      id: p.id || ("p_" + String(p.phone || Math.random()).replace(/\W+/g, "")),
-      name: p.name || p.fullName || p.username || "بدون اسم",
-      phone: p.phone || p.tel || p.mobile || "بدون رقم",
-      wilaya: p.wilaya || p.state || p.state_name || "غير محددة",
-      info: p.info || p.vehicle || p.notes || p.details || "",
-      role: isWorkerItem(p) ? "worker" : "driver",
-      password: p.password || "",
-      recoveryCode: p.recoveryCode || p.recovery || "",
-      updatedAt: p.updatedAt || Date.now()
-    }));
+    return Array.from(map.values());
   }
 
-  function attachPeopleToDb(db, people) {
-    const targetDb = db && typeof db === "object" ? { ...db } : {};
-    targetDb.demov_staff_records = people;
-    targetDb.workers = people.filter((p) => p.role === "worker");
-    targetDb.drivers = people.filter((p) => p.role === "driver");
-    return targetDb;
+  function isApprovedPerson(p, db) {
+    const s = String(p.status || p.state || p.approvalStatus || "").toLowerCase();
+    return (
+      p.approved === true ||
+      p.accepted === true ||
+      s === "approved" ||
+      s === "accepted" ||
+      s === "active" ||
+      s.includes("مقبول") ||
+      s.includes("تم القبول") ||
+      s.includes("مفعل") ||
+      (db && (db.driverApproved === true || db.approved === true || approvedFlagActive))
+    );
   }
 
-  async function saveToServer(dbObj) {
+  function isWorkerRole(p) {
+    const r = String(p.role || p.type || p.job || p.category || "").toLowerCase();
+    return r.includes("worker") || r.includes("عامل");
+  }
+
+  async function syncToCloud(dbObj) {
     try {
-      const people = extractPeople(dbObj);
-      const prepared = attachPeopleToDb({ ...dbObj, _savedAt: Date.now() }, people);
-      const jsonStr = JSON.stringify(prepared);
-
-      isSyncing = true;
-      origSetItem(DB_KEY, jsonStr);
-      isSyncing = false;
+      const payload = JSON.stringify({ ...dbObj, _syncedAt: Date.now() });
+      pulling = true;
+      origSet(DB_KEY, payload);
+      pulling = false;
 
       await fetch(`${WORKER_URL}?key=${encodeURIComponent(DB_KEY)}`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: jsonStr
+        body: payload
       });
     } catch (e) {
-      isSyncing = false;
+      pulling = false;
     }
   }
 
-  function mergeCloudAndLocal(localDb, remoteDb) {
-    if (!remoteDb) return localDb || {};
-    if (!localDb) return remoteDb;
-
-    const merged = { ...remoteDb, ...localDb };
-    const arrKeys = new Set([
-      ...Object.keys(remoteDb).filter((k) => Array.isArray(remoteDb[k])),
-      ...Object.keys(localDb).filter((k) => Array.isArray(localDb[k]))
-    ]);
-
-    arrKeys.forEach((k) => {
-      const rList = Array.isArray(remoteDb[k]) ? remoteDb[k] : [];
-      const lList = Array.isArray(localDb[k]) ? localDb[k] : [];
-      const byId = new Map();
-
-      rList.forEach((item, i) => {
-        const key = item && (item.id || item.phone) ? String(item.id || item.phone) : `r_${i}_${JSON.stringify(item)}`;
-        byId.set(key, item);
-      });
-      lList.forEach((item, i) => {
-        const key = item && (item.id || item.phone) ? String(item.id || item.phone) : `l_${i}_${JSON.stringify(item)}`;
-        const prev = byId.get(key);
-        byId.set(key, prev && typeof prev === "object" && typeof item === "object" ? { ...prev, ...item } : item);
-      });
-
-      merged[k] = Array.from(byId.values());
-    });
-
-    return attachPeopleToDb(merged, extractPeople(merged));
-  }
-
-  async function loadFromServer() {
+  async function pullFromCloud() {
     try {
       const res = await fetch(`${WORKER_URL}?key=${encodeURIComponent(DB_KEY)}`, { method: "GET" });
-      if (!res.ok) {
-        readyFromCloud = true;
-        return;
-      }
-      const remoteDb = parseJson(await res.text());
-      const localDb = parseJson(origGetItem(DB_KEY));
+      if (!res.ok) return;
+      const text = await res.text();
+      const remote = parseObj(text);
+      if (!remote) return;
 
-      if (remoteDb && totalArrayEntries(remoteDb) > 0) {
-        const merged = mergeCloudAndLocal(localDb, remoteDb);
-        isSyncing = true;
-        origSetItem(DB_KEY, JSON.stringify(merged));
-        isSyncing = false;
-        detectNewIncoming(merged);
-        renderWorkersAndDrivers();
-        toggleAdminBoard();
-      } else if (localDb && totalArrayEntries(localDb) > 0) {
-        await saveToServer(localDb);
-      }
-    } catch (e) {
-    } finally {
-      readyFromCloud = true;
-    }
+      const local = parseObj(origGet(DB_KEY)) || {};
+      const merged = { ...remote, ...local };
+
+      Object.keys(remote).forEach((k) => {
+        if (Array.isArray(remote[k])) {
+          const lArr = Array.isArray(local[k]) ? local[k] : [];
+          const byKey = new Map();
+          remote[k].forEach((x, idx) => byKey.set(x && (x.id || x.phone) ? String(x.id || x.phone) : `r_${idx}`, x));
+          lArr.forEach((x, idx) => {
+            const key = x && (x.id || x.phone) ? String(x.id || x.phone) : `l_${idx}`;
+            byKey.set(key, { ...(byKey.get(key) || {}), ...x });
+          });
+          merged[k] = Array.from(byKey.values());
+        }
+      });
+
+      pulling = true;
+      origSet(DB_KEY, JSON.stringify(merged));
+      pulling = false;
+
+      renderApprovedLists();
+      fixPendingTextInDom();
+    } catch (e) {}
   }
 
-  // اعتراض أي حفظ في demov_local_db_v2 (بما في ذلك النماذج الأصلية في الصفحة) وحفظه مباشرة في الخادم
-  localStorage.setItem = function (key, value) {
-    if (key === DB_KEY && !isSyncing) {
-      const incoming = parseJson(value);
-      const current = parseJson(origGetItem(DB_KEY));
+  // إجبار أي نصوص "قيد الدراسة" أو "قيد المراجعة" على التحول إلى "تم القبول" عندما يتم القبول
+  function fixPendingTextInDom() {
+    const db = parseObj(origGet(DB_KEY)) || {};
+    const people = collectAllPeople(db);
+    const anyApproved = approvedFlagActive || people.some((p) => isApprovedPerson(p, db));
+    if (!anyApproved) return;
 
-      if (!readyFromCloud && totalArrayEntries(incoming) === 0 && totalArrayEntries(current) > 0) {
-        return;
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    const targets = [];
+    let node;
+    while ((node = walker.nextNode())) {
+      const parentTag = node.parentElement ? node.parentElement.tagName : "";
+      if (parentTag === "SCRIPT" || parentTag === "STYLE") continue;
+      const val = node.nodeValue || "";
+      if (val.includes("قيد الدراسة") || val.includes("قيد المراجعة")) {
+        targets.push(node);
       }
-
-      const merged = mergeCloudAndLocal(current, incoming || {});
-      origSetItem(DB_KEY, JSON.stringify(merged));
-      detectNewIncoming(merged);
-      renderWorkersAndDrivers();
-
-      if (readyFromCloud && totalArrayEntries(merged) > 0) {
-        clearTimeout(pushTimeout);
-        pushTimeout = setTimeout(() => saveToServer(merged), 200);
-      }
-      return;
     }
-    origSetItem(key, value);
-  };
 
-  function isAdminSectionActive() {
-    const txt = document.body ? document.body.innerText || "" : "";
-    const inAdmin = txt.includes("أقسام الإدارة المنظمة") || txt.includes("طلبات الترحيل الواردة من الزبائن");
-    const pinInput = document.querySelector(
-      "input[type='password'][placeholder*='الإدارة'], input[id*='adminPin'], input[id*='adminPass']"
-    );
-    const pinShown = pinInput && pinInput.offsetParent !== null;
-    return inAdmin && !pinShown;
+    targets.forEach((n) => {
+      n.nodeValue = n.nodeValue
+        .replace(/قيد الدراسة/g, "تم القبول")
+        .replace(/قيد المراجعة/g, "تم القبول");
+      if (n.parentElement) {
+        n.parentElement.classList.add("demov-accepted-tag");
+      }
+    });
   }
 
-  function toggleAdminBoard() {
-    const board = document.getElementById("demovAdminBoard");
-    if (!board) return;
-    if (isAdminSectionActive()) {
-      const anchor = Array.from(document.querySelectorAll("div, section")).find(
+  function renderApprovedLists() {
+    const db = parseObj(origGet(DB_KEY)) || {};
+    const all = collectAllPeople(db).filter((p) => isApprovedPerson(p, db));
+
+    const drivers = all.filter((p) => !isWorkerRole(p));
+    const workers = all.filter((p) => isWorkerRole(p));
+
+    const dHead = document.getElementById("demovDriversHeading");
+    const wHead = document.getElementById("demovWorkersHeading");
+    const dBox = document.getElementById("demovDriversContainer");
+    const wBox = document.getElementById("demovWorkersContainer");
+
+    if (dHead) dHead.textContent = `السائقون المقبولون (${drivers.length})`;
+    if (wHead) wHead.textContent = `العمال المقبولون (${workers.length})`;
+
+    const paintList = (box, list, emptyMsg) => {
+      if (!box) return;
+      if (!list.length) {
+        box.innerHTML = `<div class="demov-member-meta">${emptyMsg}</div>`;
+        return;
+      }
+      box.innerHTML = list
+        .map((person) => {
+          const name = person.name || person.fullName || "بدون اسم";
+          const wilaya = person.wilaya || person.state || "غير محددة";
+          const phone = person.phone || person.tel || "بدون رقم";
+          const extra = person.vehicle || person.info || person.notes || "";
+          return `
+            <div class="demov-member-card">
+              <div>
+                <div class="demov-member-name">${name}</div>
+                <div class="demov-member-meta">الولاية: ${wilaya} • الرقم: ${phone}${extra ? " • " + extra : ""}</div>
+              </div>
+              <span class="demov-accepted-tag">تم القبول</span>
+            </div>`;
+        })
+        .join("");
+    };
+
+    paintList(dBox, drivers, "لا يوجد سائقون مقبولون حتى الآن.");
+    paintList(wBox, workers, "لا يوجد عمال مقبولون حتى الآن.");
+
+    // وضع بطاقة المقبولين داخل قسم الإدارة إذا كان مفتوحاً
+    const box = document.getElementById("demovApprovedBox");
+    if (box) {
+      const adminTarget = Array.from(document.querySelectorAll("div, section")).find(
         (el) =>
-          el.id !== "demovAdminBoard" &&
+          el.id !== "demovApprovedBox" &&
           el.offsetParent !== null &&
           (el.textContent || "").includes("أقسام الإدارة المنظمة") &&
           el.children.length <= 6
       );
-      if (anchor && anchor.parentElement && board.previousElementSibling !== anchor) {
-        anchor.insertAdjacentElement("afterend", board);
+      if (adminTarget && adminTarget.parentElement && box.previousElementSibling !== adminTarget) {
+        adminTarget.insertAdjacentElement("afterend", box);
       }
-      board.classList.add("open");
-      board.setAttribute("aria-hidden", "false");
-    } else {
-      board.classList.remove("open");
-      board.setAttribute("aria-hidden", "true");
     }
   }
 
-  function renderPersonRows(container, list, emptyLabel) {
-    if (!container) return;
-    if (!list.length) {
-      container.innerHTML = `<div class="dm-person-sub">${emptyLabel}</div>`;
-      return;
+  // اعتراض الحفظ المحلي ومراقبة وصول طلبات جديدة لتشغيل الرنين
+  localStorage.setItem = function (key, value) {
+    origSet(key, value);
+    if (key === DB_KEY && !pulling) {
+      const obj = parseObj(value);
+      if (obj) {
+        const arrCount = Object.keys(obj).reduce(
+          (acc, k) => acc + (Array.isArray(obj[k]) ? obj[k].length : 0),
+          0
+        );
+        const prevCount = Number(origGet(COUNT_KEY) || 0);
+        if (arrCount > prevCount) {
+          origSet(COUNT_KEY, String(arrCount));
+          showRingAlert("تم وصول طلب أو بيانات جديدة إلى الإدارة.");
+        } else {
+          origSet(COUNT_KEY, String(arrCount));
+        }
+
+        renderApprovedLists();
+        fixPendingTextInDom();
+
+        clearTimeout(pushTimer);
+        pushTimer = setTimeout(() => syncToCloud(obj), 200);
+      }
     }
-    container.innerHTML = list
-      .map(
-        (p) => `
-      <div class="dm-person-row">
-        <div>
-          <div class="dm-person-main">${p.name}</div>
-          <div class="dm-person-sub">الولاية: ${p.wilaya} • الرقم: ${p.phone}${
-          p.info ? " • " + p.info : ""
-        }</div>
-        </div>
-      </div>`
-      )
-      .join("");
-  }
+  };
 
-  function renderWorkersAndDrivers() {
-    const db = parseJson(origGetItem(DB_KEY)) || {};
-    const people = extractPeople(db);
-    const workers = people.filter((p) => p.role === "worker");
-    const drivers = people.filter((p) => p.role === "driver");
-
-    const wTitle = document.getElementById("dmWorkersCountTitle");
-    const dTitle = document.getElementById("dmDriversCountTitle");
-    if (wTitle) wTitle.textContent = `قائمة العمال (${workers.length})`;
-    if (dTitle) dTitle.textContent = `قائمة السائقين (${drivers.length})`;
-
-    renderPersonRows(
-      document.getElementById("dmWorkersList"),
-      workers,
-      "لا يوجد عمال مسجلون حالياً."
-    );
-    renderPersonRows(
-      document.getElementById("dmDriversList"),
-      drivers,
-      "لا يوجد سائقون مسجلون حالياً."
-    );
-  }
-
-  // التقاط أي إرسال لنماذج التسجيل الموجودة في الصفحة الأصلية لضمان حفظها مباشرة في الخادم
+  // التقاط الضغط على أي زر قبول/تفعيل في الإدارة لتحديث الحالة فوراً
   document.addEventListener(
-    "submit",
+    "click",
     (e) => {
-      const form = e.target;
-      if (!form || form.id === "dmPaneAdd" || form.id === "dmPaneRecover") return;
-      const formText = (form.innerText || "").toLowerCase();
-      if (formText.includes("سائق") || formText.includes("عامل") || formText.includes("تسجيل")) {
+      const btn = e.target.closest("button, [role='button'], a");
+      if (!btn) return;
+      const txt = (btn.innerText || btn.textContent || "").trim();
+      if (txt.includes("قبول") || txt.includes("تفعيل") || txt.includes("موافقة")) {
+        approvedFlagActive = true;
         setTimeout(() => {
-          const currentDb = parseJson(origGetItem(DB_KEY));
-          if (currentDb) saveToServer(currentDb);
-        }, 300);
+          const db = parseObj(origGet(DB_KEY)) || {};
+          db.approved = true;
+          db.driverApproved = true;
+          const people = collectAllPeople(db).map((p) => ({
+            ...p,
+            approved: true,
+            status: "تم القبول"
+          }));
+          if (people.length) db.demov_approved_people = people;
+          syncToCloud(db);
+          fixPendingTextInDom();
+          renderApprovedLists();
+        }, 180);
       }
     },
     true
   );
 
   document.addEventListener("DOMContentLoaded", async () => {
-    const ringOpen = document.getElementById("demovRingOpen");
-    const ringClose = document.getElementById("demovRingClose");
-    const ringAlert = document.getElementById("demovRingAlert");
-    const testRingBtn = document.getElementById("dmTestRingBtn");
-
-    if (ringOpen && ringAlert) {
-      ringOpen.onclick = () => ringAlert.classList.remove("show");
+    const closeToast = document.getElementById("demovRingToastClose");
+    const ringBtn = document.getElementById("demovManualRingBtn");
+    if (closeToast) {
+      closeToast.onclick = () => {
+        const toast = document.getElementById("demovRingToast");
+        if (toast) toast.classList.remove("show");
+      };
     }
-    if (ringClose && ringAlert) {
-      ringClose.onclick = () => ringAlert.classList.remove("show");
-    }
-    if (testRingBtn) {
-      testRingBtn.onclick = () => triggerRingBanner("اختبار صوت الرنين والتنبيه للإدارة.");
+    if (ringBtn) {
+      ringBtn.onclick = () => showRingAlert("اختبار رنين الإدارة يعمل بنجاح.");
     }
 
-    const tabLists = document.getElementById("dmTabLists");
-    const tabAdd = document.getElementById("dmTabAdd");
-    const tabRecover = document.getElementById("dmTabRecover");
-    const paneLists = document.getElementById("dmPaneLists");
-    const paneAdd = document.getElementById("dmPaneAdd");
-    const paneRecover = document.getElementById("dmPaneRecover");
+    await pullFromCloud();
+    renderApprovedLists();
+    fixPendingTextInDom();
 
-    function showTab(mode) {
-      paneLists.style.display = mode === "lists" ? "" : "none";
-      paneAdd.style.display = mode === "add" ? "" : "none";
-      paneRecover.style.display = mode === "recover" ? "" : "none";
-      tabLists.className = "dm-btn " + (mode === "lists" ? "dm-btn-amber" : "dm-btn-slate");
-      tabAdd.className = "dm-btn " + (mode === "add" ? "dm-btn-amber" : "dm-btn-slate");
-      tabRecover.className = "dm-btn " + (mode === "recover" ? "dm-btn-amber" : "dm-btn-slate");
-    }
+    const observer = new MutationObserver(() => {
+      fixPendingTextInDom();
+      renderApprovedLists();
+    });
+    observer.observe(document.body, { childList: true, subtree: true, characterData: true });
 
-    if (tabLists) tabLists.onclick = () => sh
+    setInterval(pullFromCloud, 7000);
+  });
+})();
+</script>
