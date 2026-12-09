@@ -2439,68 +2439,36 @@ ${cleanInfo}
     });
   </script>
 </body>
-<style id="demov-no-freeze-style">
-  :root {
-    --dm-bg: #0a101d;
-    --dm-card: #121b30;
-    --dm-card-2: #192542;
-    --dm-amber: #f59e0b;
-    --dm-green: #10b981;
-    --dm-text: #f8fafc;
-    --dm-muted: #cbd5e1;
-  }
-
-  body {
-    background-color: var(--dm-bg);
-    color: var(--dm-text);
-  }
-
-  button, [role="button"] {
-    border-radius: 10px;
-  }
-
-  .dm-accepted-pill {
-    background-color: var(--dm-green) !important;
-    color: #05251b !important;
-    font-weight: 800 !important;
-    border-radius: 999px !important;
-    padding: 2px 9px !important;
-  }
-
-  /* لا يظهر للعامة أو الزبون؛ يُفتح فقط عند اختيار الإدارة */
-  #dmAdminOnlyBox {
+<style id="demov-final-3fix-style">
+  #dmUnlockedAdminBox {
     display: none;
-    background: var(--dm-card);
-    border: 1px solid var(--dm-amber);
+    background: #111b30;
+    border: 1.5px solid #f59e0b;
     border-radius: 14px;
     padding: 12px;
     margin: 12px 0;
-    color: var(--dm-text);
+    color: #f8fafc;
     direction: rtl;
     text-align: right;
   }
-
-  #dmAdminOnlyBox.dm-show-in-admin {
+  #dmUnlockedAdminBox.dm-visible {
     display: block;
   }
-
-  .dm-box-sec {
-    background: var(--dm-bg);
+  .dm-sec {
+    background: #0a101d;
     border: 1px solid rgba(255, 255, 255, 0.08);
     border-radius: 10px;
     padding: 10px;
     margin-top: 8px;
   }
-
-  .dm-box-title {
-    color: var(--dm-amber);
+  .dm-sec-title {
+    color: #fbbf24;
     font-size: 13px;
     font-weight: 800;
     margin-bottom: 6px;
   }
-
-  .dm-item-row {
-    background: var(--dm-card-2);
+  .dm-card-row {
+    background: #182542;
     border-radius: 8px;
     padding: 8px 10px;
     margin-top: 6px;
@@ -2509,8 +2477,22 @@ ${cleanInfo}
     align-items: center;
     gap: 8px;
   }
-
-  #dmRingBanner {
+  .dm-badge-accepted {
+    background: #10b981 !important;
+    color: #05251b !important;
+    font-weight: 800 !important;
+    border-radius: 999px !important;
+    padding: 2px 9px !important;
+    font-size: 11px !important;
+    flex-shrink: 0;
+  }
+  .dm-price-line {
+    font-size: 12px;
+    color: #34d399;
+    font-weight: 700;
+    margin-top: 2px;
+  }
+  #dmCustomerOrderAlert {
     position: fixed;
     top: 12px;
     left: 12px;
@@ -2520,134 +2502,188 @@ ${cleanInfo}
     align-items: center;
     justify-content: space-between;
     gap: 10px;
-    background: var(--dm-card-2);
-    border: 1.5px solid var(--dm-amber);
-    color: var(--dm-text);
+    background: #182542;
+    border: 2px solid #f59e0b;
+    color: #f8fafc;
     padding: 10px 12px;
     border-radius: 12px;
     direction: rtl;
     text-align: right;
   }
-
-  #dmRingBanner.show {
+  #dmCustomerOrderAlert.show {
     display: flex;
   }
 </style>
 
-<div id="dmRingBanner">
+<!-- إشعار طلب خدمة من الزبون داخل الإدارة -->
+<div id="dmCustomerOrderAlert">
   <div>
-    <div style="font-weight:800;color:#fbbf24;font-size:13px;">إشعار رنين للإدارة</div>
-    <div id="dmRingMsg" style="font-size:12px;">يوجد طلب جديد في النظام.</div>
+    <div style="font-weight:800;color:#fbbf24;font-size:13px;">طلب خدمة جديد من زبون</div>
+    <div id="dmCustomerOrderAlertBody" style="font-size:12px;">تم استلام طلب جديد.</div>
   </div>
-  <button type="button" id="dmRingHideBtn" style="background:#f59e0b;color:#0a101d;border:none;padding:6px 12px;font-weight:800;cursor:pointer;">إغلاق</button>
+  <button type="button" id="dmCloseOrderAlertBtn" style="background:#f59e0b;color:#0a101d;border:none;border-radius:8px;padding:6px 12px;font-weight:800;cursor:pointer;">إغلاق</button>
 </div>
 
-<div id="dmAdminOnlyBox" aria-hidden="true">
+<!-- لوحة داخل حساب الإدارة فقط (بعد كلمة المرور) -->
+<div id="dmUnlockedAdminBox" aria-hidden="true">
   <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
-    <span style="font-weight:800;font-size:14px;color:#fbbf24;">السائقون والعمال المقبولون (الإدارة فقط)</span>
-    <button type="button" id="dmRingTestBtn" style="background:#f59e0b;color:#0a101d;border:none;padding:6px 10px;font-weight:800;font-size:12px;cursor:pointer;">اختبار الرنين</button>
+    <span style="font-weight:800;font-size:14px;color:#fbbf24;">حساب الإدارة • المقبولون والطلبات والأسعار</span>
+    <button type="button" id="dmTestOrderRingBtn" style="background:#f59e0b;color:#0a101d;border:none;border-radius:8px;padding:6px 10px;font-weight:800;font-size:12px;cursor:pointer;">اختبار رنين الطلب</button>
   </div>
 
-  <div class="dm-box-sec">
-    <div class="dm-box-title" id="dmAcceptedDriversTitle">السائقون المقبولون (0)</div>
-    <div id="dmAcceptedDriversList"></div>
+  <!-- طلبات الزبائن الواردة -->
+  <div class="dm-sec">
+    <div class="dm-sec-title" id="dmOrdersHeader">طلبات الخدمة من الزبائن (0)</div>
+    <div id="dmOrdersList"></div>
   </div>
 
-  <div class="dm-box-sec">
-    <div class="dm-box-title" id="dmAcceptedWorkersTitle">العمال المقبولون (0)</div>
-    <div id="dmAcceptedWorkersList"></div>
+  <!-- السائقون المقبولون وأسعارهم -->
+  <div class="dm-sec">
+    <div class="dm-sec-title" id="dmAccDriversHeader">السائقون المقبولون (0)</div>
+    <div id="dmAccDriversList"></div>
+  </div>
+
+  <!-- العمال المقبولون وأسعارهم -->
+  <div class="dm-sec">
+    <div class="dm-sec-title" id="dmAccWorkersHeader">العمال المقبولون (0)</div>
+    <div id="dmAccWorkersList"></div>
   </div>
 </div>
 
-<script id="demov-no-freeze-script">
+<script id="demov-final-3fix-script">
 (function () {
   const WORKER_URL = "https://demovdz.rabahhe337.workers.dev";
   const DB_KEY = "demov_local_db_v2";
-  const COUNT_KEY = "demov_orders_count_v4";
+  const SEEN_ORDERS_KEY = "demov_seen_orders_count_v1";
 
   const origGet = localStorage.getItem.bind(localStorage);
   const origSet = localStorage.setItem.bind(localStorage);
 
-  let writingCloud = false;
+  let isPulling = false;
   let pushTimer = null;
   let audioCtx = null;
-  let adminOpenFlag = false;
-  let acceptedFlag = false;
+  let adminSessionUnlocked = false;
+  let globalApprovedActive = false;
 
-  function parseJson(raw) {
+  function parseDb(raw) {
     try {
-      const obj = JSON.parse(raw);
-      return obj && typeof obj === "object" ? obj : null;
+      const v = JSON.parse(raw);
+      return v && typeof v === "object" ? v : null;
     } catch (e) {
       return null;
     }
   }
 
-  function isUserTyping() {
-    const active = document.activeElement;
-    if (!active) return false;
-    const tag = active.tagName;
-    return tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || active.isContentEditable;
+  function isTypingNow() {
+    const el = document.activeElement;
+    if (!el) return false;
+    const tag = el.tagName;
+    return tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || el.isContentEditable;
   }
 
   function playRing() {
     try {
-      const AudioCtx = window.AudioContext || window.webkitAudioContext;
-      if (AudioCtx) {
-        if (!audioCtx) audioCtx = new AudioCtx();
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) {
+        if (!audioCtx) audioCtx = new AC();
         if (audioCtx.state === "suspended") audioCtx.resume().catch(() => {});
         const now = audioCtx.currentTime;
-        [880, 1174.66, 880, 1318.51].forEach((freq, i) => {
+        [880, 1174.66, 880, 1318.51, 1567.98].forEach((freq, i) => {
           const osc = audioCtx.createOscillator();
           const gain = audioCtx.createGain();
           osc.type = "triangle";
-          osc.frequency.setValueAtTime(freq, now + i * 0.14);
-          gain.gain.setValueAtTime(0.001, now + i * 0.14);
-          gain.gain.exponentialRampToValueAtTime(0.22, now + i * 0.14 + 0.02);
-          gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.14 + 0.13);
+          osc.frequency.setValueAtTime(freq, now + i * 0.13);
+          gain.gain.setValueAtTime(0.001, now + i * 0.13);
+          gain.gain.exponentialRampToValueAtTime(0.28, now + i * 0.13 + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.13 + 0.12);
           osc.connect(gain);
           gain.connect(audioCtx.destination);
-          osc.start(now + i * 0.14);
-          osc.stop(now + i * 0.14 + 0.14);
+          osc.start(now + i * 0.13);
+          osc.stop(now + i * 0.13 + 0.13);
         });
       }
-      if (navigator.vibrate) navigator.vibrate([180, 80, 180]);
+      if (navigator.vibrate) navigator.vibrate([220, 90, 220, 90, 220]);
     } catch (e) {}
   }
 
-  function showRing(msg) {
-    if (!adminOpenFlag) return;
-    playRing();
-    const banner = document.getElementById("dmRingBanner");
-    const txt = document.getElementById("dmRingMsg");
-    if (txt && msg) txt.textContent = msg;
-    if (banner) {
-      banner.classList.add("show");
-      clearTimeout(banner._t);
-      banner._t = setTimeout(() => banner.classList.remove("show"), 7000);
+  // التحقق من أن كلمة مرور الإدارة تم إدخالها وأن الشاشة داخل حساب الإدارة
+  function checkAdminUnlockedState() {
+    const passInputs = Array.from(document.querySelectorAll("input[type='password']"));
+    const visiblePassInput = passInputs.find((inp) => inp.offsetParent !== null);
+
+    // إذا كان حقل كلمة مرور الإدارة ظاهراً، فالحساب لم يُفتح بعد
+    if (visiblePassInput) {
+      const ctxText = (visiblePassInput.closest("div, form, section")?.textContent || "").toLowerCase();
+      if (ctxText.includes("إدارة") || ctxText.includes("admin") || ctxText.includes("دخول") || ctxText.includes("رمز")) {
+        adminSessionUnlocked = false;
+        return false;
+      }
     }
+
+    const adminSections = Array.from(document.querySelectorAll("div, section")).filter((el) => {
+      if (!el.offsetParent || el.id === "dmUnlockedAdminBox") return false;
+      const t = el.textContent || "";
+      return t.includes("أقسام الإدارة المنظمة") || t.includes("طلبات الترحيل الواردة من الزبائن");
+    });
+
+    if (adminSections.length > 0 && !visiblePassInput) {
+      adminSessionUnlocked = true;
+      return true;
+    }
+
+    return adminSessionUnlocked && !visiblePassInput;
   }
 
-  function applyAdminVisibility() {
-    const box = document.getElementById("dmAdminOnlyBox");
-    const banner = document.getElementById("dmRingBanner");
+  function syncAdminVisibility() {
+    const box = document.getElementById("dmUnlockedAdminBox");
+    const alertBox = document.getElementById("dmCustomerOrderAlert");
+    const unlocked = checkAdminUnlockedState();
     if (!box) return;
 
-    if (adminOpenFlag) {
-      box.classList.add("dm-show-in-admin");
+    if (unlocked) {
+      const anchor = Array.from(document.querySelectorAll("div, section")).find(
+        (el) =>
+          el.id !== "dmUnlockedAdminBox" &&
+          el.offsetParent !== null &&
+          (el.textContent || "").includes("أقسام الإدارة المنظمة") &&
+          el.children.length <= 6
+      );
+      if (anchor && anchor.parentElement && box.previousElementSibling !== anchor) {
+        anchor.insertAdjacentElement("afterend", box);
+      }
+      box.classList.add("dm-visible");
       box.setAttribute("aria-hidden", "false");
     } else {
-      box.classList.remove("dm-show-in-admin");
+      box.classList.remove("dm-visible");
       box.setAttribute("aria-hidden", "true");
-      if (banner) banner.classList.remove("show");
+      if (alertBox) alertBox.classList.remove("show");
     }
   }
 
-  function getApprovedPeople(db) {
+  function collectOrders(db) {
+    if (!db || typeof db !== "object") return [];
+    const keys = [
+      "orders", "requests", "trip_requests", "transport_requests",
+      "client_requests", "service_requests", "bookings", "demov_orders"
+    ];
+    const map = new Map();
+    keys.forEach((k) => {
+      if (Array.isArray(db[k])) {
+        db[k].forEach((item, idx) => {
+          if (!item || typeof item !== "object") return;
+          const id = String(item.id || item.orderId || item.phone || idx).trim();
+          map.set(id, { ...(map.get(id) || {}), ...item });
+        });
+      }
+    });
+    return Array.from(map.values());
+  }
+
+  function collectStaff(db) {
     if (!db || typeof db !== "object") return [];
     const keys = [
       "drivers", "workers", "staff", "applications",
-      "driver_requests", "worker_requests", "demov_accepted_list"
+      "driver_requests", "worker_requests", "demov_staff_records", "demov_approved_list"
     ];
     const map = new Map();
     keys.forEach((k) => {
@@ -2660,224 +2696,298 @@ ${cleanInfo}
         });
       }
     });
-
-    return Array.from(map.values()).filter((p) => {
-      const st = String(p.status || p.state || "").toLowerCase();
-      return (
-        p.approved === true ||
-        p.accepted === true ||
-        st === "approved" ||
-        st === "accepted" ||
-        st.includes("مقبول") ||
-        st.includes("تم القبول") ||
-        acceptedFlag
-      );
-    });
+    return Array.from(map.values());
   }
 
-  function renderAdminLists() {
-    if (!adminOpenFlag || isUserTyping()) {
-      applyAdminVisibility();
+  function extractPrice(obj, db) {
+    const direct =
+      obj.price || obj.fare || obj.amount || obj.tariff || obj.rate || obj.cost || obj.fee || "";
+    if (direct !== "" && direct !== null && direct !== undefined) return String(direct);
+    if (db && db.prices && typeof db.prices === "object") {
+      const role = String(obj.role || obj.type || "").toLowerCase();
+      if (role.includes("worker") || role.includes("عامل")) {
+        return db.prices.worker || db.prices.workers || "";
+      }
+      return db.prices.driver || db.prices.drivers || "";
+    }
+    return "";
+  }
+
+  function isApprovedItem(p, db) {
+    const st = String(p.status || p.state || p.approvalStatus || "").toLowerCase();
+    return (
+      p.approved === true ||
+      p.accepted === true ||
+      st === "approved" ||
+      st === "accepted" ||
+      st === "مقبول" ||
+      st.includes("مقبول") ||
+      globalApprovedActive ||
+      Boolean(db && (db.approved === true || db.driverApproved === true))
+    );
+  }
+
+  function triggerCustomerOrderNotification(orderItem) {
+    if (!checkAdminUnlockedState()) return;
+    playRing();
+    const alertBox = document.getElementById("dmCustomerOrderAlert");
+    const bodyEl = document.getElementById("dmCustomerOrderAlertBody");
+    const clientName = orderItem?.name || orderItem?.clientName || orderItem?.customer || "زبون";
+    const wilaya = orderItem?.wilaya || orderItem?.from || orderItem?.state || "";
+    const phone = orderItem?.phone || orderItem?.tel || "";
+    if (bodyEl) {
+      bodyEl.textContent = `${clientName}${wilaya ? " • " + wilaya : ""}${phone ? " • " + phone : ""}`;
+    }
+    if (alertBox) {
+      alertBox.classList.add("show");
+      clearTimeout(alertBox._t);
+      alertBox._t = setTimeout(() => alertBox.classList.remove("show"), 10000);
+    }
+  }
+
+  function checkNewCustomerOrders(db) {
+    const orders = collectOrders(db);
+    const prevCount = Number(origGet(SEEN_ORDERS_KEY) || 0);
+    if (orders.length > prevCount) {
+      const latest = orders[orders.length - 1] || orders[0];
+      origSet(SEEN_ORDERS_KEY, String(orders.length));
+      triggerCustomerOrderNotification(latest);
+    } else if (orders.length !== prevCount) {
+      origSet(SEEN_ORDERS_KEY, String(orders.length));
+    }
+  }
+
+  function renderAdminDashboardContent() {
+    if (!checkAdminUnlockedState() || isTypingNow()) {
+      syncAdminVisibility();
       return;
     }
 
-    const db = parseJson(origGet(DB_KEY)) || {};
-    const approved = getApprovedPeople(db);
+    const db = parseDb(origGet(DB_KEY)) || {};
+    const orders = collectOrders(db);
+    const approvedStaff = collectStaff(db).filter((p) => isApprovedItem(p, db));
 
-    const drivers = approved.filter((p) => {
+    const drivers = approvedStaff.filter((p) => {
       const r = String(p.role || p.type || p.job || "").toLowerCase();
       return !r.includes("worker") && !r.includes("عامل");
     });
-
-    const workers = approved.filter((p) => {
+    const workers = approvedStaff.filter((p) => {
       const r = String(p.role || p.type || p.job || "").toLowerCase();
       return r.includes("worker") || r.includes("عامل");
     });
 
-    const dTitle = document.getElementById("dmAcceptedDriversTitle");
-    const wTitle = document.getElementById("dmAcceptedWorkersTitle");
-    const dList = document.getElementById("dmAcceptedDriversList");
-    const wList = document.getElementById("dmAcceptedWorkersList");
+    const oHead = document.getElementById("dmOrdersHeader");
+    const oList = document.getElementById("dmOrdersList");
+    const dHead = document.getElementById("dmAccDriversHeader");
+    const dList = document.getElementById("dmAccDriversList");
+    const wHead = document.getElementById("dmAccWorkersHeader");
+    const wList = document.getElementById("dmAccWorkersList");
 
-    if (dTitle) dTitle.textContent = `السائقون المقبولون (${drivers.length})`;
-    if (wTitle) wTitle.textContent = `العمال المقبولون (${workers.length})`;
+    if (oHead) oHead.textContent = `طلبات الخدمة من الزبائن (${orders.length})`;
+    if (oList) {
+      if (!orders.length) {
+        oList.innerHTML = `<div style="font-size:12px;color:#cbd5e1;">لا توجد طلبات خدمة واردة حالياً.</div>`;
+      } else {
+        oList.innerHTML = orders
+          .slice()
+          .reverse()
+          .map((ord) => {
+            const cName = ord.name || ord.clientName || ord.customer || "زبون";
+            const cPhone = ord.phone || ord.tel || "بدون رقم";
+            const cWilaya = ord.wilaya || ord.from || ord.state || "غير محددة";
+            const cDetails = ord.details || ord.description || ord.furniture || ord.service || "";
+            const cPrice = extractPrice(ord, db);
+            return `
+              <div class="dm-card-row">
+                <div>
+                  <div style="font-weight:800;font-size:13px;">${cName} • ${cWilaya}</div>
+                  <div style="font-size:12px;color:#cbd5e1;">الهاتف: ${cPhone}${cDetails ? " • " + cDetails : ""}</div>
+                  ${cPrice ? `<div class="dm-price-line">السعر: ${cPrice}</div>` : ""}
+                </div>
+                <span class="dm-badge-accepted">طلب جديد</span>
+              </div>`;
+          })
+          .join("");
+      }
+    }
 
-    const fill = (target, items, emptyText) => {
-      if (!target) return;
+    const renderGroup = (headEl, listEl, titleText, items, emptyText) => {
+      if (headEl) headEl.textContent = `${titleText} (${items.length})`;
+      if (!listEl) return;
       if (!items.length) {
-        target.innerHTML = `<div style="font-size:12px;color:#cbd5e1;">${emptyText}</div>`;
+        listEl.innerHTML = `<div style="font-size:12px;color:#cbd5e1;">${emptyText}</div>`;
         return;
       }
-      target.innerHTML = items
+      listEl.innerHTML = items
         .map((m) => {
           const name = m.name || m.fullName || "بدون اسم";
           const wilaya = m.wilaya || m.state || "غير محددة";
           const phone = m.phone || m.tel || "بدون رقم";
           const extra = m.vehicle || m.info || m.notes || "";
+          const price = extractPrice(m, db);
           return `
-            <div class="dm-item-row">
+            <div class="dm-card-row">
               <div>
                 <div style="font-weight:800;font-size:13px;">${name}</div>
-                <div style="font-size:12px;color:#cbd5e1;">الولاية: ${wilaya} • الرقم: ${phone}${
-            extra ? " • " + extra : ""
-          }</div>
+                <div style="font-size:12px;color:#cbd5e1;">الولاية: ${wilaya} • الرقم: ${phone}${extra ? " • " + extra : ""}</div>
+                <div class="dm-price-line">السعر: ${price ? price : "محدد حسب الاتفاق / الإدارة"}</div>
               </div>
-              <span class="dm-accepted-pill">تم القبول</span>
+              <span class="dm-badge-accepted">مقبول</span>
             </div>`;
         })
         .join("");
     };
 
-    fill(dList, drivers, "لا يوجد سائقون مقبولون حالياً.");
-    fill(wList, workers, "لا يوجد عمال مقبولون حالياً.");
-    applyAdminVisibility();
+    renderGroup(dHead, dList, "السائقون المقبولون", drivers, "لا يوجد سائقون مقبولون حالياً.");
+    renderGroup(wHead, wList, "العمال المقبولون", workers, "لا يوجد عمال مقبولون حالياً.");
+    syncAdminVisibility();
   }
 
-  function updateAcceptedLabels() {
-    if (!acceptedFlag || isUserTyping()) return;
-    const els = document.querySelectorAll("span, div, p, strong, b, button");
-    els.forEach((el) => {
+  // تغيير عبارة "قيد الدراسة" إلى "مقبول" عند القبول
+  function convertPendingToAccepted() {
+    if (!globalApprovedActive || isTypingNow()) return;
+    const nodes = document.querySelectorAll("span, div, p, strong, b, button");
+    nodes.forEach((el) => {
       if (el.children.length > 0) return;
       const t = (el.textContent || "").trim();
-      if (t === "قيد الدراسة" || t === "قيد المراجعة") {
-        el.textContent = "تم القبول";
-        el.classList.add("dm-accepted-pill");
+      if (t === "قيد الدراسة" || t === "قيد المراجعة" || t === "تم القبول") {
+        el.textContent = "مقبول";
+        el.classList.add("dm-badge-accepted");
       }
     });
   }
 
-  async function sendCloud(dbObj) {
+  async function pushDb(dbObj) {
     try {
-      const raw = JSON.stringify({ ...dbObj, _updated: Date.now() });
-      writingCloud = true;
-      origSet(DB_KEY, raw);
-      writingCloud = false;
+      const payload = JSON.stringify({ ...dbObj, _updatedAt: Date.now() });
+      isPulling = true;
+      origSet(DB_KEY, payload);
+      isPulling = false;
 
       await fetch(`${WORKER_URL}?key=${encodeURIComponent(DB_KEY)}`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: raw
+        body: payload
       });
     } catch (e) {
-      writingCloud = false;
+      isPulling = false;
     }
   }
 
-  async function fetchCloud() {
-    if (isUserTyping()) return;
+  async function pullDb() {
+    if (isTypingNow()) return;
     try {
       const res = await fetch(`${WORKER_URL}?key=${encodeURIComponent(DB_KEY)}`, { method: "GET" });
       if (!res.ok) return;
-      const remote = parseJson(await res.text());
-      if (!remote || isUserTyping()) return;
+      const remote = parseDb(await res.text());
+      if (!remote || isTypingNow()) return;
 
-      const local = parseJson(origGet(DB_KEY)) || {};
+      const local = parseDb(origGet(DB_KEY)) || {};
       const merged = { ...remote, ...local };
 
       Object.keys(remote).forEach((k) => {
         if (Array.isArray(remote[k])) {
           const lArr = Array.isArray(local[k]) ? local[k] : [];
           const byId = new Map();
-          remote[k].forEach((x, i) => byId.set(x && (x.id || x.phone) ? String(x.id || x.phone) : `r_${i}`, x));
-          lArr.forEach((x, i) => {
-            const key = x && (x.id || x.phone) ? String(x.id || x.phone) : `l_${i}`;
+          remote[k].forEach((x, idx) =>
+            byId.set(x && (x.id || x.phone) ? String(x.id || x.phone) : `r_${idx}`, x)
+          );
+          lArr.forEach((x, idx) => {
+            const key = x && (x.id || x.phone) ? String(x.id || x.phone) : `l_${idx}`;
             byId.set(key, { ...(byId.get(key) || {}), ...x });
           });
           merged[k] = Array.from(byId.values());
         }
       });
 
-      writingCloud = true;
+      isPulling = true;
       origSet(DB_KEY, JSON.stringify(merged));
-      writingCloud = false;
+      isPulling = false;
 
-      renderAdminLists();
-      updateAcceptedLabels();
+      checkNewCustomerOrders(merged);
+      renderAdminDashboardContent();
+      convertPendingToAccepted();
     } catch (e) {}
   }
 
   localStorage.setItem = function (key, value) {
     origSet(key, value);
-    if (key === DB_KEY && !writingCloud) {
-      const obj = parseJson(value);
+    if (key === DB_KEY && !isPulling) {
+      const obj = parseDb(value);
       if (obj) {
-        const total = Object.keys(obj).reduce(
-          (acc, k) => acc + (Array.isArray(obj[k]) ? obj[k].length : 0),
-          0
-        );
-        const prev = Number(origGet(COUNT_KEY) || 0);
-        if (total > prev) {
-          origSet(COUNT_KEY, String(total));
-          showRing("تم وصول طلب جديد للإدارة.");
-        } else {
-          origSet(COUNT_KEY, String(total));
-        }
-
+        checkNewCustomerOrders(obj);
         clearTimeout(pushTimer);
         pushTimer = setTimeout(() => {
-          if (!isUserTyping()) sendCloud(obj);
-        }, 450);
+          if (!isTypingNow()) pushDb(obj);
+        }, 400);
       }
     }
   };
 
   document.addEventListener("click", (e) => {
-    const clicked = e.target.closest("button, [role='button'], a, .tab, .nav-item");
-    if (!clicked) return;
+    const btn = e.target.closest("button, [role='button'], a, .tab, .nav-item");
+    if (!btn) {
+      setTimeout(syncAdminVisibility, 120);
+      return;
+    }
 
-    const label = (clicked.textContent || "").trim();
-    const dataTarget = (
-      clicked.getAttribute("data-nav-target") ||
-      clicked.getAttribute("data-screen") ||
-      clicked.getAttribute("data-tab") ||
+    const txt = (btn.textContent || "").trim();
+    const targetAttr = (
+      btn.getAttribute("data-nav-target") ||
+      btn.getAttribute("data-screen") ||
+      btn.getAttribute("data-tab") ||
       ""
     ).toLowerCase();
 
-    if (label.includes("الإدارة") || dataTarget.includes("admin")) {
-      adminOpenFlag = true;
-      setTimeout(renderAdminLists, 80);
+    if (targetAttr.includes("admin") || txt.includes("الإدارة")) {
+      setTimeout(() => {
+        syncAdminVisibility();
+        renderAdminDashboardContent();
+      }, 150);
     } else if (
-      label.includes("الزبون") ||
-      label.includes("السائق") ||
-      label.includes("العمال") ||
-      label.includes("الرئيسية") ||
-      dataTarget.includes("client") ||
-      dataTarget.includes("driver") ||
-      dataTarget.includes("worker") ||
-      dataTarget.includes("home")
+      targetAttr.includes("client") ||
+      targetAttr.includes("driver") ||
+      targetAttr.includes("worker") ||
+      targetAttr.includes("home") ||
+      txt.includes("الزبون") ||
+      txt.includes("الرئيسية")
     ) {
-      adminOpenFlag = false;
-      applyAdminVisibility();
+      adminSessionUnlocked = false;
+      syncAdminVisibility();
     }
 
-    if (label.includes("قبول") || label.includes("تفعيل")) {
-      acceptedFlag = true;
+    if (txt.includes("قبول") || txt.includes("تفعيل")) {
+      globalApprovedActive = true;
       setTimeout(() => {
-        const db = parseJson(origGet(DB_KEY)) || {};
+        const db = parseDb(origGet(DB_KEY)) || {};
         db.approved = true;
-        sendCloud(db);
-        updateAcceptedLabels();
-        renderAdminLists();
+        db.driverApproved = true;
+        pushDb(db);
+        convertPendingToAccepted();
+        renderAdminDashboardContent();
       }, 200);
     }
   });
 
   document.addEventListener("DOMContentLoaded", () => {
-    const hideBtn = document.getElementById("dmRingHideBtn");
-    const testBtn = document.getElementById("dmRingTestBtn");
-    if (hideBtn) {
-      hideBtn.onclick = () => {
-        const banner = document.getElementById("dmRingBanner");
-        if (banner) banner.classList.remove("show");
+    const closeOrderAlert = document.getElementById("dmCloseOrderAlertBtn");
+    const testRingBtn = document.getElementById("dmTestOrderRingBtn");
+    if (closeOrderAlert) {
+      closeOrderAlert.onclick = () => {
+        const alertBox = document.getElementById("dmCustomerOrderAlert");
+        if (alertBox) alertBox.classList.remove("show");
       };
     }
-    if (testBtn) {
-      testBtn.onclick = () => showRing("اختبار صوت الرنين للإدارة.");
+    if (testRingBtn) {
+      testRingBtn.onclick = () => {
+        adminSessionUnlocked = true;
+        triggerCustomerOrderNotification({ name: "طلب تجريبي", wilaya: "الجزائر", phone: "0550000000" });
+      };
     }
 
-    applyAdminVisibility();
-    setTimeout(fetchCloud, 400);
-    setInterval(fetchCloud, 15000);
+    syncAdminVisibility();
+    setTimeout(pullDb, 400);
+    setInterval(pullDb, 12000);
   });
 })();
 </script>
