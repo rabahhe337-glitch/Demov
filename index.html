@@ -2439,7 +2439,7 @@ ${cleanInfo}
     });
   </script>
 </body>
-<style id="demov-final-msg-del-style">
+<style id="demov-inbox-delivery-style">
   #dmStaffListsBox {
     display: none;
     background: #111b30;
@@ -2526,7 +2526,7 @@ ${cleanInfo}
     flex-shrink: 0;
   }
 
-  /* نافذة رسائل خاصة بكل عامل أو سائق لوحده */
+  /* نافذة رسائل خاصة بكل شخص لوحده */
   #dmIndividualMsgModal {
     position: fixed;
     inset: 0;
@@ -2589,6 +2589,18 @@ ${cleanInfo}
     padding: 8px 10px;
     font-size: 12px;
   }
+
+  /* صندوق استقبال الردود/الرسائل الخاص بالمستخدم (زبون / عامل / سائق) حسب رقمه */
+  #dmUserPersonalInbox {
+    background: #111b30;
+    border: 1.5px solid #2563eb;
+    border-radius: 14px;
+    padding: 12px;
+    margin: 12px 0;
+    color: #f8fafc;
+    direction: rtl;
+    text-align: right;
+  }
 </style>
 
 <div id="dmStaffListsBox" aria-hidden="true">
@@ -2601,13 +2613,26 @@ ${cleanInfo}
   <div id="dmDriversPanelBox" style="display:none;"></div>
 </div>
 
-<!-- نافذة رسائل فردية خاصة بشخص واحد فقط -->
+<!-- صندوق رسائل خاص بالشخص الحالي (الزبون أو العامل أو السائق) -->
+<div id="dmUserPersonalInbox" style="display:none;">
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">
+    <span id="dmUserInboxTitle" style="font-weight:800;font-size:13px;color:#60a5fa;">رسائلي الخاصة</span>
+    <span id="dmUserInboxPhoneTag" style="font-size:11px;color:#cbd5e1;"></span>
+  </div>
+  <div id="dmUserInboxList" class="dm-ind-log" style="max-height:170px;"></div>
+  <form id="dmUserInboxForm" class="dm-ind-form">
+    <input type="text" id="dmUserInboxInput" class="dm-ind-input" required placeholder="اكتب ردك أو رسالتك للإدارة..." />
+    <button type="submit" class="dm-btn-msg">إرسال</button>
+  </form>
+</div>
+
+<!-- نافذة رسائل فردية من الإدارة لشخص واحد فقط -->
 <div id="dmIndividualMsgModal" aria-hidden="true">
   <div class="dm-ind-box">
     <div class="dm-ind-head">
       <div>
         <div id="dmIndTitle" style="font-weight:800;font-size:13px;color:#fbbf24;">رسائل خاصة</div>
-        <div id="dmIndSub" style="font-size:11px;color:#cbd5e1;">تواصل خاص بهذا الشخص فقط</div>
+        <div id="dmIndSub" style="font-size:11px;color:#cbd5e1;">خاصة بهذا الشخص فقط</div>
       </div>
       <button type="button" id="dmIndCloseBtn" class="dm-btn-del">إغلاق</button>
     </div>
@@ -2619,12 +2644,13 @@ ${cleanInfo}
   </div>
 </div>
 
-<script id="demov-final-msg-del-script">
+<script id="demov-inbox-delivery-script">
 (function () {
   const WORKER_URL = "https://demovdz.rabahhe337.workers.dev";
   const DB_KEY = "demov_local_db_v2";
   const PRIVATE_MSGS_KEY = "demov_private_chats_by_person";
   const DELETED_IDS_KEY = "demov_deleted_member_keys";
+  const ACTIVE_USER_PHONE_KEY = "demov_active_user_phone";
 
   const origGet = localStorage.getItem.bind(localStorage);
   const origSet = localStorage.setItem.bind(localStorage);
@@ -2653,9 +2679,13 @@ ${cleanInfo}
     return t === "INPUT" || t === "TEXTAREA" || t === "SELECT" || el.isContentEditable;
   }
 
+  function cleanPhoneKey(val) {
+    return String(val || "").replace(/\D+/g, "") || String(val || "").trim().replace(/\s+/g, "_");
+  }
+
   function getMemberKey(person, idx = 0) {
-    const raw = person?.phone || person?.tel || person?.id || person?.name || `m_${idx}`;
-    return String(raw).trim().replace(/\s+/g, "_");
+    const raw = person?.phone || person?.tel || person?.mobile || person?.id || person?.name || `m_${idx}`;
+    return cleanPhoneKey(raw);
   }
 
   function getDeletedKeysSet() {
@@ -2688,14 +2718,8 @@ ${cleanInfo}
 
     const deletedSet = getDeletedKeysSet();
     const keys = [
-      "workers",
-      "drivers",
-      "staff",
-      "applications",
-      "driver_requests",
-      "worker_requests",
-      "demov_staff_records",
-      "demov_approved_list"
+      "workers", "drivers", "staff", "applications",
+      "driver_requests", "worker_requests", "demov_staff_records", "demov_approved_list"
     ];
 
     const map = new Map();
@@ -2816,6 +2840,81 @@ ${cleanInfo}
     });
   }
 
+  function getChatsByPerson() {
+    const db = parseJson(origGet(DB_KEY), {});
+    const fromDb = db && typeof db[PRIVATE_MSGS_KEY] === "object" ? db[PRIVATE_MSGS_KEY] : null;
+    const fromLocal = parseJson(origGet(PRIVATE_MSGS_KEY), {});
+    return { ...(fromLocal || {}), ...(fromDb || {}) };
+  }
+
+  function getMessagesForKey(key) {
+    const chats = getChatsByPerson();
+    const clean = cleanPhoneKey(key);
+    const direct = Array.isArray(chats[key]) ? chats[key] : [];
+    const cleaned = clean && Array.isArray(chats[clean]) && clean !== key ? chats[clean] : [];
+    const seen = new Set();
+    return [...direct, ...cleaned].filter((m) => {
+      const id = m?.id || `${m?.sender}_${m?.text}_${m?.time}`;
+      if (seen.has(id)) return false;
+      seen.add(id);
+      return true;
+    });
+  }
+
+  function detectCurrentUserPhone() {
+    const saved = cleanPhoneKey(origGet(ACTIVE_USER_PHONE_KEY));
+    if (saved) return saved;
+    const inputs = Array.from(document.querySelectorAll("input[type='tel'], input[placeholder*='05'], input[placeholder*='هاتف']"));
+    for (const inp of inputs) {
+      const v = cleanPhoneKey(inp.value);
+      if (v && v.length >= 6) return v;
+    }
+    return "";
+  }
+
+  function renderUserPersonalInbox() {
+    if (isTyping()) return;
+    const box = document.getElementById("dmUserPersonalInbox");
+    const listEl = document.getElementById("dmUserInboxList");
+    const tagEl = document.getElementById("dmUserInboxPhoneTag");
+    if (!box || !listEl) return;
+
+    // لا نعرض صندوق المستخدم العادي داخل لوحة الإدارة المفتوحة
+    if (checkAdminVisible()) {
+      box.style.display = "none";
+      return;
+    }
+
+    const userPhone = detectCurrentUserPhone();
+    if (!userPhone) {
+      box.style.display = "none";
+      return;
+    }
+
+    const msgs = getMessagesForKey(userPhone);
+    box.style.display = "";
+    if (tagEl) tagEl.textContent = `الرقم: ${userPhone}`;
+
+    if (!msgs.length) {
+      listEl.innerHTML = `<div style="font-size:12px;color:#94a3b8;">لا توجد رسائل خاصة واردة لهذا الرقم حالياً.</div>`;
+      return;
+    }
+
+    listEl.innerHTML = msgs
+      .map(
+        (m) => `
+      <div class="dm-ind-msg">
+        <div style="display:flex;justify-content:space-between;font-size:11px;color:#60a5fa;font-weight:700;">
+          <span>${m.sender || "الإدارة"}</span>
+          <span>${m.time || ""}</span>
+        </div>
+        <div style="margin-top:3px;color:#f8fafc;">${m.text}</div>
+      </div>`
+      )
+      .join("");
+    listEl.scrollTop = listEl.scrollHeight;
+  }
+
   function drawTwoLists() {
     if (isTyping()) return;
     const db = parseJson(origGet(DB_KEY), {}) || {};
@@ -2846,13 +2945,7 @@ ${cleanInfo}
 
     syncBoxVisibility();
     convertPendingLabels();
-  }
-
-  function getChatsByPerson() {
-    const db = parseJson(origGet(DB_KEY), {});
-    const fromDb = db && typeof db[PRIVATE_MSGS_KEY] === "object" ? db[PRIVATE_MSGS_KEY] : null;
-    const fromLocal = parseJson(origGet(PRIVATE_MSGS_KEY), {});
-    return { ...(fromLocal || {}), ...(fromDb || {}) };
+    renderUserPersonalInbox();
   }
 
   function renderIndividualChat() {
@@ -2864,9 +2957,7 @@ ${cleanInfo}
     if (titleEl) titleEl.textContent = `رسائل خاصة: ${selectedLabel || selectedKey}`;
     if (subEl) subEl.textContent = `خاصة بهذا الشخص فقط (${selectedKey})`;
 
-    const chats = getChatsByPerson();
-    const list = Array.isArray(chats[selectedKey]) ? chats[selectedKey] : [];
-
+    const list = getMessagesForKey(selectedKey);
     if (!list.length) {
       logEl.innerHTML = `<div style="font-size:12px;color:#94a3b8;">لا توجد رسائل مع هذا الشخص بعد.</div>`;
       return;
@@ -2888,7 +2979,7 @@ ${cleanInfo}
   }
 
   function openIndividualModal(key, label) {
-    selectedKey = key;
+    selectedKey = cleanPhoneKey(key) || key;
     selectedLabel = label;
     const modal = document.getElementById("dmIndividualMsgModal");
     if (modal) {
@@ -2920,6 +3011,24 @@ ${cleanInfo}
     } catch (e) {
       isPulling = false;
     }
+  }
+
+  async function appendPrivateMsg(targetKey, senderName, text) {
+    const cleanKey = cleanPhoneKey(targetKey) || targetKey;
+    const chats = getChatsByPerson();
+    const list = Array.isArray(chats[cleanKey]) ? chats[cleanKey] : [];
+    list.push({
+      id: "m_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+      sender: senderName,
+      text,
+      time: new Date().toLocaleTimeString("ar-DZ", { hour: "2-digit", minute: "2-digit" })
+    });
+    chats[cleanKey] = list;
+    origSet(PRIVATE_MSGS_KEY, JSON.stringify(chats));
+
+    const db = parseJson(origGet(DB_KEY), {}) || {};
+    db[PRIVATE_MSGS_KEY] = chats;
+    await pushToCloud(db);
   }
 
   async function deleteMemberByKey(targetKey) {
@@ -2955,6 +3064,16 @@ ${cleanInfo}
       const local = parseJson(origGet(DB_KEY), {}) || {};
       const merged = { ...remote, ...local };
 
+      if (remote[PRIVATE_MSGS_KEY] || local[PRIVATE_MSGS_KEY]) {
+        const mergedChats = {
+          ...(parseJson(origGet(PRIVATE_MSGS_KEY), {}) || {}),
+          ...(local[PRIVATE_MSGS_KEY] || {}),
+          ...(remote[PRIVATE_MSGS_KEY] || {})
+        };
+        merged[PRIVATE_MSGS_KEY] = mergedChats;
+        origSet(PRIVATE_MSGS_KEY, JSON.stringify(mergedChats));
+      }
+
       Object.keys(remote).forEach((k) => {
         if (Array.isArray(remote[k])) {
           const lArr = Array.isArray(local[k]) ? local[k] : [];
@@ -2974,6 +3093,7 @@ ${cleanInfo}
       origSet(DB_KEY, JSON.stringify(merged));
       isPulling = false;
       drawTwoLists();
+      renderIndividualChat();
     } catch (e) {}
   }
 
@@ -2989,6 +3109,18 @@ ${cleanInfo}
       }
     }
   };
+
+  document.addEventListener("input", (e) => {
+    const inp = e.target;
+    if (!inp || !inp.matches) return;
+    if (inp.matches("input[type='tel'], input[placeholder*='05'], input[placeholder*='هاتف']")) {
+      const cleaned = cleanPhoneKey(inp.value);
+      if (cleaned.length >= 6) {
+        origSet(ACTIVE_USER_PHONE_KEY, cleaned);
+        renderUserPersonalInbox();
+      }
+    }
+  });
 
   document.addEventListener("click", async (e) => {
     const msgBtn = e.target.closest("button[data-dm-msg-key]");
@@ -3008,7 +3140,10 @@ ${cleanInfo}
 
     const btn = e.target.closest("button, [role='button'], a, .tab, .nav-item");
     if (!btn) {
-      setTimeout(syncBoxVisibility, 120);
+      setTimeout(() => {
+        syncBoxVisibility();
+        renderUserPersonalInbox();
+      }, 120);
       return;
     }
 
@@ -3028,10 +3163,12 @@ ${cleanInfo}
       target.includes("worker") ||
       target.includes("home") ||
       txt.includes("الزبون") ||
-      txt.includes("الرئيسية")
+      txt.includes("الرئيسية") ||
+      txt.includes("متابعة")
     ) {
       adminOpen = false;
       syncBoxVisibility();
+      setTimeout(renderUserPersonalInbox, 150);
     }
 
     if (txt.includes("قبول") || txt.includes("تفعيل")) {
@@ -3062,6 +3199,8 @@ ${cleanInfo}
     const modal = document.getElementById("dmIndividualMsgModal");
     const form = document.getElementById("dmIndForm");
     const input = document.getElementById("dmIndInput");
+    const userForm = document.getElementById("dmUserInboxForm");
+    const userInput = document.getElementById("dmUserInboxInput");
 
     if (wBtn) {
       wBtn.onclick = () => {
@@ -3087,28 +3226,25 @@ ${cleanInfo}
         const text = input.value.trim();
         if (!text || !selectedKey) return;
         input.value = "";
-
-        const chats = getChatsByPerson();
-        const list = Array.isArray(chats[selectedKey]) ? chats[selectedKey] : [];
-        list.push({
-          id: "m_" + Date.now(),
-          sender: "الإدارة",
-          text,
-          time: new Date().toLocaleTimeString("ar-DZ", { hour: "2-digit", minute: "2-digit" })
-        });
-        chats[selectedKey] = list;
-        origSet(PRIVATE_MSGS_KEY, JSON.stringify(chats));
-
-        const db = parseJson(origGet(DB_KEY), {}) || {};
-        db[PRIVATE_MSGS_KEY] = chats;
-        await pushToCloud(db);
+        await appendPrivateMsg(selectedKey, "الإدارة", text);
         renderIndividualChat();
+      };
+    }
+    if (userForm && userInput) {
+      userForm.onsubmit = async (e) => {
+        e.preventDefault();
+        const text = userInput.value.trim();
+        const uPhone = detectCurrentUserPhone();
+        if (!text || !uPhone) return;
+        userInput.value = "";
+        await appendPrivateMsg(uPhone, `الرسائل (${uPhone})`, text);
+        renderUserPersonalInbox();
       };
     }
 
     setTimeout(pullFromCloud, 400);
     setTimeout(drawTwoLists, 600);
-    setInterval(pullFromCloud, 12000);
+    setInterval(pullFromCloud, 6000);
   });
 })();
 </script>
