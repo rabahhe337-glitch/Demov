@@ -143,13 +143,13 @@
       cursor: pointer;
     }
 
-    /* زر الإشعارات/الإعلانات بألوان علم الجزائر */
+    /* علم الجزائر الصحيح: أخضر يسار، أبيض يمين، هلال ونجمة حمراء وسط */
     .dz-flag-fab {
-      width: 46px;
+      width: 48px;
       height: 44px;
       border-radius: 14px;
       border: 1.5px solid #cbd5e1;
-      background: linear-gradient(to left, var(--dz-green) 0%, var(--dz-green) 50%, #ffffff 50%, #ffffff 100%);
+      background: linear-gradient(to right, var(--dz-green) 0%, var(--dz-green) 50%, #ffffff 50%, #ffffff 100%);
       position: relative;
       display: inline-flex;
       align-items: center;
@@ -165,7 +165,29 @@
       font-size: 19px;
       font-weight: 900;
       line-height: 1;
-      text-shadow: 0 0 2px rgba(255, 255, 255, 0.7);
+      text-shadow: 0 0 2px rgba(255, 255, 255, 0.75);
+    }
+
+    .gps-arrow-marker {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: rgba(234, 88, 12, 0.18);
+      border: 2px solid #ffffff;
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.35);
+    }
+
+    .gps-arrow-tip {
+      font-size: 20px;
+      line-height: 1;
+      color: #ea580c;
+      font-weight: 900;
+      display: inline-block;
+      transform: rotate(-90deg);
+      transition: transform 0.2s ease;
     }
 
     .top-status-pill {
@@ -180,7 +202,7 @@
       display: flex;
       align-items: center;
       gap: 7px;
-      max-width: 64vw;
+      max-width: 66vw;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
@@ -613,6 +635,29 @@
       font-size: 12px;
     }
 
+    .ccp-baridi-box {
+      background: #ffffff;
+      border: 1.5px dashed #16a34a;
+      border-radius: 12px;
+      padding: 8px 10px;
+      margin-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .bonus-badge {
+      background: #fef3c7;
+      color: #92400e;
+      border: 1px solid #fcd34d;
+      border-radius: 10px;
+      padding: 6px 9px;
+      font-size: 11px;
+      font-weight: 800;
+      margin-bottom: 8px;
+    }
+
     .trip-chat-box {
       margin-top: 10px;
       background: var(--soft);
@@ -689,17 +734,17 @@
   <div id="fullMap"></div>
   <div id="toastBanner" class="toast-banner"></div>
 
-  <!-- الشريط العلوي بدون زر الرسائل ومع زر الإشعارات بألوان علم الجزائر -->
   <div class="floating-topbar">
     <button type="button" class="icon-fab" id="btnOpenDrawer" aria-label="القائمة">☰</button>
     <div class="top-status-pill">
       <span class="live-dot" id="gpsStatusDot"></span>
       <span id="gpsStatusLabel">جاري تحديد موقع GPS...</span>
+      <span id="cloudSyncBadge" style="font-size:10px;color:var(--blue);">• متصل بالخادم</span>
     </div>
     <button type="button" class="dz-flag-fab" id="btnTopAds" title="الإعلانات والإشعارات" aria-label="الإعلانات"></button>
   </div>
 
-  <button type="button" class="gps-recenter-btn" id="btnRecenterGps" title="تحديث موقعي GPS">⌖</button>
+  <button type="button" class="gps-recenter-btn" id="btnRecenterGps" title="تحديث موقعي GPS">➤</button>
 
   <div class="drawer-backdrop" id="drawerBackdrop"></div>
   <aside class="drawer-panel" id="drawerPanel">
@@ -707,7 +752,7 @@
       <div class="logo-box">D</div>
       <div>
         <div style="font-size:16px;font-weight:900;">Demov</div>
-        <div style="font-size:11px;color:var(--green);font-weight:800;">مسار طرقي • عمال توضيب • شحن</div>
+        <div style="font-size:11px;color:var(--green);font-weight:800;">مرتبط بالخادم • بريدي موب • GPS</div>
       </div>
     </div>
 
@@ -741,7 +786,6 @@
     </div>
 
     <div class="sheet-body">
-      <!-- 1. الرحلة والتفاوض -->
       <div class="sub-page active" id="pageRide">
         <div id="stageSetup">
           <div class="grid-2">
@@ -835,7 +879,6 @@
           <div id="offersList"></div>
         </div>
 
-        <!-- بعد قبول الطلب: إظهار رقم هاتف السائق + زر الاتصال + زر الرسائل الخاصة بينهما -->
         <div id="stageActive" style="display:none;">
           <div class="list-card" style="background:#f0fdf4;border-color:#86efac;margin-top:0;">
             <div style="display:flex;justify-content:space-between;align-items:center;">
@@ -864,7 +907,6 @@
         </div>
       </div>
 
-      <!-- 2. الإعلانات -->
       <div class="sub-page" id="pageAds">
         <div class="grid-2">
           <input type="text" id="adFromInput" placeholder="من (الولاية / المكان) *" style="margin:0;" />
@@ -881,14 +923,8 @@
         <div id="adsFeed"></div>
       </div>
 
-      <!-- 3. حساب السائق (دخول برقم الهاتف وكلمة سر خاصة + شحن النقاط) -->
       <div class="sub-page" id="pageStaff">
-        <!-- شاشة تسجيل دخول / إنشاء حساب السائق برقم الهاتف وكلمة سر خاصة -->
         <div id="driverAuthGate">
-          <div class="driver-notice-banner">
-            📢 <strong>تنبيه هام للسائق:</strong> تأخذ الشركة نسبة <strong>10% على كل رحلة من المبلغ الذي قمت بشحنه في حسابك</strong> (وليس من مبلغ الرحلة)، <strong>والسعر تحدده أنت بحرية تامة</strong>.
-          </div>
-
           <div class="list-card" style="margin-top:0;">
             <div style="font-weight:900;font-size:13px;margin-bottom:8px;">🔐 دخول / تسجيل حساب السائق</div>
             <input type="text" id="driverAuthName" placeholder="الاسم الكامل (عند التسجيل لأول مرة)" />
@@ -902,7 +938,6 @@
           </div>
         </div>
 
-        <!-- لوحة السائق بعد الدخول -->
         <div id="driverAuthenticatedBody" style="display:none;">
           <div class="driver-notice-banner">
             📢 تأخذ الشركة نسبة <strong>10% على كل رحلة من المبلغ المشحون في حسابك</strong> (وليس من مبلغ الرحلة)، <strong>والسعر تحدده أنت بحرية</strong>.
@@ -923,28 +958,41 @@
             <button type="button" class="btn btn-green" style="padding:6px 12px;" id="btnStaffOnline">متصل</button>
           </div>
 
-          <!-- محفظة النقاط المشحونة -->
           <div class="wallet-card">
-            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
               <strong style="color:#166534;font-size:13px;">💳 رصيد النقاط المشحون</strong>
               <span style="font-weight:900;font-size:16px;color:#166534;"><span id="driverBalanceLabel">0</span> دج</span>
             </div>
+
+            <div class="ccp-baridi-box">
+              <div>
+                <div style="font-size:10px;color:var(--muted);font-weight:800;">الدفع عبر بريدي موب (BaridiMob)</div>
+                <div style="font-size:13px;font-weight:900;color:#0f172a;" dir="ltr">002075403088</div>
+              </div>
+              <button type="button" class="btn btn-soft" style="padding:5px 10px;font-size:11px;" id="btnCopyBaridiMob">نسخ الرقم</button>
+            </div>
+
+            <div class="bonus-badge" id="firstTopupBonusBanner">
+              🎁 أول عملية شحن للرصيد تحصل على 20% مكافأة إضافية تلقائياً!
+            </div>
+
             <div style="font-size:11px;color:#15803d;margin-bottom:6px;" id="driverPerTripDeductionInfo">
-              قيمة خصم الرحلة الواحدة (10% من المبلغ المشحون): 0 دج / رحلة
+              الخصم الثابت لكل رحلة (10% من المبلغ المشحون): 0 دج / رحلة
             </div>
-            <div class="grid-2">
-              <input type="number" id="topupAmountInput" placeholder="مبلغ الشحن (مثال: 1000)" style="margin:0;background:#fff;" />
-              <input type="text" id="topupRefInput" placeholder="رقم الوصل / بريدي موب" style="margin:0;background:#fff;" />
+
+            <div style="display:flex;align-items:center;gap:6px;margin-bottom:6px;">
+              <button type="button" class="step-btn" style="width:36px;height:36px;font-size:18px;" id="btnTopupMinus">−</button>
+              <input type="number" id="topupAmountInput" value="1000" placeholder="كمية الشحن (دج)" style="margin:0;background:#fff;text-align:center;font-weight:900;" />
+              <button type="button" class="step-btn" style="width:36px;height:36px;font-size:18px;" id="btnTopupPlus">+</button>
             </div>
-            <div style="height:6px;"></div>
-            <button type="button" class="btn btn-green" style="width:100%;padding:8px;" id="btnRequestTopup">شحن الرصيد وإرسال للإدارة</button>
-            <div id="driverTopupHistory" style="margin-top:6px;"></div>
+            <input type="text" id="topupRefInput" placeholder="رقم عملية الدفع في بريدي موب (002075403088)" style="background:#fff;" />
+            <button type="button" class="btn btn-green" style="width:100%;padding:8px;" id="btnRequestTopup">إرسال طلب الشحن للإدارة</button>
+            <div id="driverTopupHistory" style="margin-top:8px;"></div>
           </div>
 
           <div style="margin-top:10px;font-weight:900;font-size:13px;">الطلبات المتاحة للتفاوض والقبول</div>
           <div id="staffIncomingBox"></div>
 
-          <!-- محادثة السائق مع الزبون ورقم هاتفه بعد القبول فقط -->
           <div class="trip-chat-box" id="driverTripChatBox">
             <div style="font-weight:900;font-size:12px;margin-bottom:4px;color:#166534;" id="driverAcceptedClientPhone"></div>
             <div style="font-weight:900;font-size:12px;margin-bottom:6px;color:var(--primary-dark);">💬 محادثة مباشرة مع الزبون</div>
@@ -957,7 +1005,6 @@
         </div>
       </div>
 
-      <!-- 4. لوحة الإدارة -->
       <div class="sub-page" id="pageAdmin">
         <div id="adminLoginBox">
           <input type="password" id="adminPasswordInput" placeholder="أدخل كلمة سر الإدارة" autocomplete="off" />
@@ -966,7 +1013,7 @@
         <div id="adminDashboardBox" style="display:none;">
           <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
             <strong style="font-size:13px;">التحكم في السواق والشحن والرحلة التجريبية</strong>
-            <button type="button" class="btn btn-soft" style="padding:5px 10px;font-size:11px;" id="btnAdminSync">تحديث</button>
+            <button type="button" class="btn btn-soft" style="padding:5px 10px;font-size:11px;" id="btnAdminSync">مزامنة الخادم</button>
           </div>
 
           <div class="list-card" style="background:#eff6ff;border-color:#93c5fd;margin-top:0;">
@@ -990,7 +1037,8 @@
   <script>
     (function () {
       const WORKER_URL = "https://demovdz.rabahhe337.workers.dev";
-      const STORAGE_KEY = "demov_app_state_v5";
+      const BARIDIMOB_ACCOUNT = "002075403088";
+      const STORAGE_KEY = "demov_app_state_v6";
       const ADMIN_PASS = "demov2026";
       const WORKER_UNIT_PRICE = 1000;
 
@@ -1052,6 +1100,7 @@
       const BASE_FARE = { Harbin: 2500, Fourgon: 3500, Camion: 5500 };
 
       const state = {
+        updatedAt: 0,
         fare: 5000,
         suggestedFare: 5000,
         distanceKm: 0,
@@ -1066,17 +1115,18 @@
         driverApprovedByAdmin: false,
         trialModeEnabled: true,
         driverCompletedTrips: 0,
-        driverBalance: 0,             // الرصيد المتبقي بالنقاط
-        lastChargedAmount: 0,         // آخر مبلغ مشحون لحساب 10% ثابتة منه لكل رحلة
+        driverBalance: 0,
+        lastChargedAmount: 0,
+        approvedTopupsCount: 0,
         topupRequests: [],
-        gps: { lat: 36.7538, lng: 3.0588, accuracy: null, ready: false },
+        gps: { lat: 36.7538, lng: 3.0588, accuracy: null, heading: null, ready: false },
         pickupCoord: null,
         dropoffCoord: null,
         activeTrip: null,
         offers: [],
         ads: [],
         tripMessages: [],
-        staffProfile: { name: "", phone: "", password: "", role: "سائق مركبة" },
+        staffProfile: { name: "", phone: "", passwordHash: "", role: "سائق مركبة" },
         timerId: null,
         secondsLeft: 120
       };
@@ -1096,6 +1146,18 @@
         el.style.display = "block";
         clearTimeout(showToast._t);
         showToast._t = setTimeout(() => { el.style.display = "none"; }, 3000);
+      }
+
+      async function hashSecret(text) {
+        const clean = String(text || "");
+        if (window.crypto && window.crypto.subtle) {
+          const enc = new TextEncoder().encode("demov_salt::" + clean);
+          const buf = await window.crypto.subtle.digest("SHA-256", enc);
+          return Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, "0")).join("");
+        }
+        let h = 0;
+        for (let i = 0; i < clean.length; i++) h = (h * 31 + clean.charCodeAt(i)) >>> 0;
+        return "h_" + h.toString(16);
       }
 
       function playRingTone() {
@@ -1118,27 +1180,41 @@
         } catch (_) {}
       }
 
+      function getServerPayload() {
+        return {
+          updatedAt: state.updatedAt || Date.now(),
+          staffOnline: state.staffOnline,
+          driverApprovedByAdmin: state.driverApprovedByAdmin,
+          trialModeEnabled: state.trialModeEnabled,
+          driverCompletedTrips: state.driverCompletedTrips,
+          driverBalance: state.driverBalance,
+          lastChargedAmount: state.lastChargedAmount,
+          approvedTopupsCount: state.approvedTopupsCount,
+          topupRequests: state.topupRequests,
+          activeTrip: state.activeTrip,
+          offers: state.offers,
+          ads: state.ads,
+          tripMessages: state.tripMessages,
+          staffProfile: {
+            name: state.staffProfile.name,
+            phone: state.staffProfile.phone,
+            passwordHash: state.staffProfile.passwordHash,
+            role: state.staffProfile.role
+          }
+        };
+      }
+
       function saveLocal() {
+        state.updatedAt = Date.now();
         try {
           localStorage.setItem(STORAGE_KEY, JSON.stringify({
+            ...getServerPayload(),
             fare: state.fare,
             vehicle: state.vehicle,
             needWorkers: state.needWorkers,
             workersCount: state.workersCount,
             soundEnabled: state.soundEnabled,
-            driverLoggedIn: state.driverLoggedIn,
-            staffOnline: state.staffOnline,
-            driverApprovedByAdmin: state.driverApprovedByAdmin,
-            trialModeEnabled: state.trialModeEnabled,
-            driverCompletedTrips: state.driverCompletedTrips,
-            driverBalance: state.driverBalance,
-            lastChargedAmount: state.lastChargedAmount,
-            topupRequests: state.topupRequests,
-            activeTrip: state.activeTrip,
-            offers: state.offers,
-            ads: state.ads,
-            tripMessages: state.tripMessages,
-            staffProfile: state.staffProfile
+            driverLoggedIn: state.driverLoggedIn
           }));
         } catch (_) {}
       }
@@ -1148,35 +1224,66 @@
           const raw = localStorage.getItem(STORAGE_KEY);
           if (!raw) return;
           const d = JSON.parse(raw);
-          if (typeof d.fare === "number") state.fare = d.fare;
-          if (d.vehicle) state.vehicle = d.vehicle;
-          if (typeof d.needWorkers === "boolean") state.needWorkers = d.needWorkers;
-          if (typeof d.workersCount === "number") state.workersCount = d.workersCount;
-          if (typeof d.soundEnabled === "boolean") state.soundEnabled = d.soundEnabled;
-          if (typeof d.driverLoggedIn === "boolean") state.driverLoggedIn = d.driverLoggedIn;
-          if (typeof d.staffOnline === "boolean") state.staffOnline = d.staffOnline;
-          if (typeof d.driverApprovedByAdmin === "boolean") state.driverApprovedByAdmin = d.driverApprovedByAdmin;
-          if (typeof d.trialModeEnabled === "boolean") state.trialModeEnabled = d.trialModeEnabled;
-          if (typeof d.driverCompletedTrips === "number") state.driverCompletedTrips = d.driverCompletedTrips;
-          if (typeof d.driverBalance === "number") state.driverBalance = d.driverBalance;
-          if (typeof d.lastChargedAmount === "number") state.lastChargedAmount = d.lastChargedAmount;
-          if (Array.isArray(d.topupRequests)) state.topupRequests = d.topupRequests;
-          if (d.activeTrip) state.activeTrip = d.activeTrip;
-          if (Array.isArray(d.offers)) state.offers = d.offers;
-          if (Array.isArray(d.ads)) state.ads = d.ads;
-          if (Array.isArray(d.tripMessages)) state.tripMessages = d.tripMessages;
-          if (d.staffProfile) state.staffProfile = d.staffProfile;
+          applySnapshot(d, true);
         } catch (_) {}
       }
 
-      async function pushEventToCloud(type, payload) {
+      function applySnapshot(d, fromLocal) {
+        if (!d || typeof d !== "object") return;
+        if (typeof d.updatedAt === "number") state.updatedAt = d.updatedAt;
+        if (typeof d.fare === "number") state.fare = d.fare;
+        if (d.vehicle) state.vehicle = d.vehicle;
+        if (typeof d.needWorkers === "boolean") state.needWorkers = d.needWorkers;
+        if (typeof d.workersCount === "number") state.workersCount = d.workersCount;
+        if (typeof d.soundEnabled === "boolean") state.soundEnabled = d.soundEnabled;
+        if (fromLocal && typeof d.driverLoggedIn === "boolean") state.driverLoggedIn = d.driverLoggedIn;
+        if (typeof d.staffOnline === "boolean") state.staffOnline = d.staffOnline;
+        if (typeof d.driverApprovedByAdmin === "boolean") state.driverApprovedByAdmin = d.driverApprovedByAdmin;
+        if (typeof d.trialModeEnabled === "boolean") state.trialModeEnabled = d.trialModeEnabled;
+        if (typeof d.driverCompletedTrips === "number") state.driverCompletedTrips = d.driverCompletedTrips;
+        if (typeof d.driverBalance === "number") state.driverBalance = d.driverBalance;
+        if (typeof d.lastChargedAmount === "number") state.lastChargedAmount = d.lastChargedAmount;
+        if (typeof d.approvedTopupsCount === "number") state.approvedTopupsCount = d.approvedTopupsCount;
+        if (Array.isArray(d.topupRequests)) state.topupRequests = d.topupRequests;
+        if ("activeTrip" in d) state.activeTrip = d.activeTrip || null;
+        if (Array.isArray(d.offers)) state.offers = d.offers;
+        if (Array.isArray(d.ads)) state.ads = d.ads;
+        if (Array.isArray(d.tripMessages)) state.tripMessages = d.tripMessages;
+        if (d.staffProfile && typeof d.staffProfile === "object") {
+          state.staffProfile = {
+            name: d.staffProfile.name || "",
+            phone: d.staffProfile.phone || "",
+            passwordHash: d.staffProfile.passwordHash || "",
+            role: d.staffProfile.role || "سائق مركبة"
+          };
+        }
+      }
+
+      async function pushStateToCloud(eventType) {
         try {
-          await fetch(WORKER_URL, {
+          const badge = $("cloudSyncBadge");
+          if (badge) badge.textContent = "• جاري الحفظ...";
+          const res = await fetch(WORKER_URL, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ type, payload, ts: Date.now() })
+            body: JSON.stringify({
+              type: eventType || "state_sync",
+              state: getServerPayload(),
+              ads: state.ads,
+              ts: state.updatedAt
+            })
           });
-        } catch (_) {}
+          if (badge) {
+            badge.textContent = res.ok ? "• مرتبط بالخادم" : "• تخزين محلي";
+            badge.style.color = res.ok ? "var(--green)" : "var(--amber)";
+          }
+        } catch (_) {
+          const badge = $("cloudSyncBadge");
+          if (badge) {
+            badge.textContent = "• تخزين محلي";
+            badge.style.color = "var(--amber)";
+          }
+        }
       }
 
       async function syncFromCloud() {
@@ -1184,10 +1291,38 @@
           const res = await fetch(WORKER_URL, { method: "GET" });
           if (!res.ok) return;
           const data = await res.json();
-          if (Array.isArray(data.ads) && data.ads.length) state.ads = data.ads;
+          const remoteState = data.state || (data.data && data.data.state) || null;
+          if (remoteState && typeof remoteState.updatedAt === "number") {
+            if (remoteState.updatedAt > (state.updatedAt || 0)) {
+              applySnapshot(remoteState, false);
+              try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify({
+                  ...getServerPayload(),
+                  fare: state.fare,
+                  vehicle: state.vehicle,
+                  needWorkers: state.needWorkers,
+                  workersCount: state.workersCount,
+                  soundEnabled: state.soundEnabled,
+                  driverLoggedIn: state.driverLoggedIn
+                }));
+              } catch (_) {}
+            } else if ((state.updatedAt || 0) > remoteState.updatedAt) {
+              await pushStateToCloud("local_to_cloud");
+            }
+          } else if (Array.isArray(data.ads) && data.ads.length && !state.ads.length) {
+            state.ads = data.ads;
+          }
+
+          renderTripStages();
           renderAds();
-          saveLocal();
+          renderDriverScreen();
+          if (state.adminUnlocked) renderAdminPanel();
         } catch (_) {}
+      }
+
+      function persistAndSync(eventType) {
+        saveLocal();
+        pushStateToCloud(eventType);
       }
 
       function populateWilayas() {
@@ -1296,6 +1431,16 @@
         updateFareCalculation(autoSetFare);
       }
 
+      function createArrowDivIcon(headingDeg) {
+        const deg = typeof headingDeg === "number" && !Number.isNaN(headingDeg) ? headingDeg : 0;
+        return L.divIcon({
+          className: "",
+          iconSize: [34, 34],
+          iconAnchor: [17, 17],
+          html: `<div class="gps-arrow-marker"><span class="gps-arrow-tip" style="transform: rotate(${deg - 90}deg);">➤</span></div>`
+        });
+      }
+
       function initMap() {
         if (!window.L) {
           $("gpsStatusLabel").textContent = "تعذر تحميل الخريطة";
@@ -1307,9 +1452,9 @@
           attribution: "© OpenStreetMap"
         }).addTo(map);
 
-        userMarker = L.circleMarker([state.gps.lat, state.gps.lng], {
-          radius: 9, color: "#ffffff", weight: 3, fillColor: "#ea580c", fillOpacity: 1
-        }).addTo(map).bindPopup("موقعك الحالي");
+        userMarker = L.marker([state.gps.lat, state.gps.lng], {
+          icon: createArrowDivIcon(0)
+        }).addTo(map).bindPopup("اتجاه موقعك الحالي (GPS)");
 
         accuracyCircle = L.circle([state.gps.lat, state.gps.lng], {
           radius: 70, color: "#ea580c", fillColor: "#fb923c", fillOpacity: 0.14, weight: 1
@@ -1331,12 +1476,15 @@
         }
       }
 
-      async function updateMapLocation(lat, lng, accuracy, shouldPan) {
-        state.gps = { lat, lng, accuracy: accuracy || null, ready: true };
+      async function updateMapLocation(lat, lng, accuracy, heading, shouldPan) {
+        state.gps = { lat, lng, accuracy: accuracy || null, heading: heading || null, ready: true };
         $("gpsStatusDot").classList.add("active");
         $("gpsStatusLabel").textContent = accuracy ? `GPS نشط (±${Math.round(accuracy)}م)` : "GPS نشط";
 
-        if (userMarker) userMarker.setLatLng([lat, lng]);
+        if (userMarker) {
+          userMarker.setLatLng([lat, lng]);
+          userMarker.setIcon(createArrowDivIcon(heading));
+        }
         if (accuracyCircle) {
           accuracyCircle.setLatLng([lat, lng]);
           if (accuracy) accuracyCircle.setRadius(Math.min(Math.max(accuracy, 25), 500));
@@ -1358,12 +1506,12 @@
           return;
         }
         navigator.geolocation.getCurrentPosition(
-          (pos) => updateMapLocation(pos.coords.latitude, pos.coords.longitude, pos.coords.accuracy, true),
+          (pos) => updateMapLocation(pos.coords.latitude, pos.coords.longitude, pos.coords.accuracy, pos.coords.heading, true),
           () => { $("gpsStatusLabel").textContent = "فعّل GPS للموقع الدقيق"; },
           { enableHighAccuracy: true, timeout: 10000, maximumAge: 5000 }
         );
         navigator.geolocation.watchPosition(
-          (pos) => updateMapLocation(pos.coords.latitude, pos.coords.longitude, pos.coords.accuracy, false),
+          (pos) => updateMapLocation(pos.coords.latitude, pos.coords.longitude, pos.coords.accuracy, pos.coords.heading, false),
           () => {},
           { enableHighAccuracy: true, timeout: 15000, maximumAge: 5000 }
         );
@@ -1381,9 +1529,9 @@
             $("pickupWilayaSelect").value = "";
             const place = await resolveReadablePlace(pos.coords.latitude, pos.coords.longitude);
             $("pickupInput").value = place || `${pos.coords.latitude.toFixed(4)}, ${pos.coords.longitude.toFixed(4)}`;
-            updateMapLocation(pos.coords.latitude, pos.coords.longitude, pos.coords.accuracy, true);
+            updateMapLocation(pos.coords.latitude, pos.coords.longitude, pos.coords.accuracy, pos.coords.heading, true);
             drawRealRoadRoute(true);
-            showToast("تم تحديث نقطة الانطلاق إلى موقعك الحالي");
+            showToast("تم تحديث السهم إلى موقعك الحالي");
           },
           () => showToast("تعذر جلب الموقع"),
           { enableHighAccuracy: true, timeout: 10000 }
@@ -1414,12 +1562,8 @@
         $("bottomSheet").classList.remove("collapsed");
         setDrawer(false);
 
-        if (pageKey === "staff") {
-          renderDriverScreen();
-        }
-        if (pageKey === "admin" && state.adminUnlocked) {
-          renderAdminPanel();
-        }
+        if (pageKey === "staff") renderDriverScreen();
+        if (pageKey === "admin" && state.adminUnlocked) renderAdminPanel();
       }
 
       function initSheetDrag() {
@@ -1468,7 +1612,6 @@
         updateFareCalculation(true);
       }
 
-      // قيمة النقاط المخصومة في الرحلة الواحدة = 10% من أصل المبلغ المشحون
       function getPerTripDeduction() {
         const baseCharged = state.lastChargedAmount || state.driverBalance;
         if (baseCharged <= 0) return 0;
@@ -1560,12 +1703,9 @@
         };
         state.offers = [];
         state.tripMessages = [];
-        saveLocal();
-        pushEventToCloud("trip_created", state.activeTrip);
+        persistAndSync("trip_created");
 
-        if (canDriverReceiveOrders()) {
-          playRingTone();
-        }
+        if (canDriverReceiveOrders()) playRingTone();
         showToast("تم إرسال الطلب — بانتظار قبول السائق");
         startTimer();
         renderTripStages();
@@ -1578,7 +1718,7 @@
         state.activeTrip.fare += delta;
         state.fare = state.activeTrip.fare;
         $("fareDisplay").textContent = state.fare;
-        saveLocal();
+        persistAndSync("fare_bumped");
         renderTripStages();
         renderDriverScreen();
         showToast(`تم رفع السعر إلى ${state.activeTrip.fare} دج`);
@@ -1592,15 +1732,13 @@
         state.activeTrip.providerPhone = providerPhone || state.staffProfile.phone || "غير متوفر";
         state.activeTrip.acceptedPrice = price;
 
-        // خصم 10% ثابتة من المبلغ المشحون عن كل رحلة واحدة (وليس من مبلغ الرحلة)
         const tripPointsCost = getPerTripDeduction();
         if (state.driverBalance > 0 && tripPointsCost > 0) {
           state.driverBalance = Math.max(0, state.driverBalance - tripPointsCost);
         }
         state.driverCompletedTrips += 1;
 
-        saveLocal();
-        pushEventToCloud("trip_accepted", state.activeTrip);
+        persistAndSync("trip_accepted");
         playRingTone();
         showToast("تم قبول الطلب وإرسال أرقام الهاتف للتواصل");
         renderTripStages();
@@ -1639,7 +1777,7 @@
 
       window.__demovRejectOffer = function (id) {
         state.offers = state.offers.filter((x) => x.id !== id);
-        saveLocal();
+        persistAndSync("offer_rejected");
         renderOffers();
         showToast("تم رفض العرض");
       };
@@ -1652,7 +1790,7 @@
         $("tripPrivateChatBox").classList.remove("open");
         if (routePolyline && map) { map.removeLayer(routePolyline); routePolyline = null; }
         if (destMarker && map) { map.removeLayer(destMarker); destMarker = null; }
-        saveLocal();
+        persistAndSync("trip_ended");
         renderTripStages();
         renderDriverScreen();
         if (state.adminUnlocked) renderAdminPanel();
@@ -1677,7 +1815,6 @@
         });
       }
 
-      // الإعلانات
       function publishAd() {
         const from = $("adFromInput").value.trim();
         const to = $("adToInput").value.trim();
@@ -1697,8 +1834,7 @@
         $("adAuthorInput").value = "";
         $("adPhoneInput").value = "";
         $("adNoteInput").value = "";
-        saveLocal();
-        pushEventToCloud("ad_created", item);
+        persistAndSync("ad_created");
         playRingTone();
         renderAds();
         showToast("تم نشر الإعلان");
@@ -1735,14 +1871,13 @@
         if (!ad) return;
         ad.comments.push({ name: state.staffProfile.name || "عضو Demov", text: txt });
         inp.value = "";
-        saveLocal();
+        persistAndSync("ad_comment");
         playRingTone();
         renderAds();
         showToast("تمت إضافة التعليق");
       };
 
-      // تسجيل دخول السائق برقم الهاتف وكلمة سر خاصة
-      function handleDriverLogin() {
+      async function handleDriverLogin() {
         const name = $("driverAuthName").value.trim();
         const phone = $("driverAuthPhone").value.trim();
         const pass = $("driverAuthPass").value.trim();
@@ -1753,25 +1888,26 @@
           return;
         }
 
-        // إذا كان مسجلاً من قبل، نتحقق من رقم الهاتف وكلمة السر
-        if (state.staffProfile.phone && state.staffProfile.password) {
-          if (state.staffProfile.phone !== phone || state.staffProfile.password !== pass) {
+        const secretHash = await hashSecret(pass);
+
+        if (state.staffProfile.phone && state.staffProfile.passwordHash) {
+          if (state.staffProfile.phone !== phone || state.staffProfile.passwordHash !== secretHash) {
             showToast("رقم الهاتف أو كلمة السر الخاصة بالسائق غير صحيحة");
             return;
           }
           if (name) state.staffProfile.name = name;
         } else {
-          // إنشاء حساب السائق لأول مرة برقم الهاتف وكلمة السر الخاصة
           state.staffProfile = {
             name: name || "سائق Demov",
             phone,
-            password: pass,
+            passwordHash: secretHash,
             role
           };
         }
 
+        $("driverAuthPass").value = "";
         state.driverLoggedIn = true;
-        saveLocal();
+        persistAndSync("driver_login");
         renderDriverScreen();
         if (state.adminUnlocked) renderAdminPanel();
         showToast("تم الدخول إلى حساب السائق بنجاح");
@@ -1790,37 +1926,56 @@
           return;
         }
         state.staffOnline = !state.staffOnline;
-        saveLocal();
+        persistAndSync("driver_online_toggle");
         renderDriverScreen();
         if (state.adminUnlocked) renderAdminPanel();
         showToast(state.staffOnline ? "أنت متصل الآن وتستقبل الطلبات" : "تم إيقاف التوفر");
       }
 
+      function adjustTopupAmount(delta) {
+        const cur = Number($("topupAmountInput").value) || 0;
+        $("topupAmountInput").value = String(Math.max(200, cur + delta));
+      }
+
       function requestDriverTopup() {
         const amount = Number($("topupAmountInput").value);
-        const ref = $("topupRefInput").value.trim() || "تحويل مباشر";
+        const ref = $("topupRefInput").value.trim() || `BaridiMob-${BARIDIMOB_ACCOUNT}`;
         if (!amount || amount < 200) {
-          showToast("أدخل مبلغ شحن صحيح (200 دج على الأقل)");
+          showToast("أدخل كمية شحن صحيحة (200 دج على الأقل)");
           return;
         }
+        const isFirstTopup = state.approvedTopupsCount === 0 && !state.topupRequests.some((r) => r.status === "pending" && r.driverPhone === state.staffProfile.phone);
+        const bonus = isFirstTopup ? Math.round(amount * 0.20) : 0;
+
         const req = {
           id: "top_" + Date.now(),
           driverName: state.staffProfile.name || "سائق Demov",
           driverPhone: state.staffProfile.phone || "غير محدد",
           amount,
+          bonus,
+          totalCredit: amount + bonus,
+          account: BARIDIMOB_ACCOUNT,
           ref,
           status: "pending"
         };
         state.topupRequests.unshift(req);
-        $("topupAmountInput").value = "";
         $("topupRefInput").value = "";
-        saveLocal();
-        pushEventToCloud("driver_topup", req);
+        persistAndSync("driver_topup_request");
         playRingTone();
         renderDriverScreen();
         if (state.adminUnlocked) renderAdminPanel();
-        showToast("تم إرسال طلب شحن النقاط للإدارة");
+        showToast(bonus > 0 ? `تم إرسال طلب الشحن (+${bonus} دج مكافأة أول شحن 20%)` : "تم إرسال طلب الشحن للإدارة");
       }
+
+      window.__cancelTopupRequest = function (topupId) {
+        const target = state.topupRequests.find((r) => r.id === topupId);
+        if (!target || target.status !== "pending") return;
+        target.status = "cancelled";
+        persistAndSync("driver_topup_cancelled");
+        renderDriverScreen();
+        if (state.adminUnlocked) renderAdminPanel();
+        showToast("تم إلغاء طلب الشحن");
+      };
 
       function renderDriverScreen() {
         const authGate = $("driverAuthGate");
@@ -1845,21 +2000,33 @@
         $("btnStaffOnline").className = state.staffOnline ? "btn btn-green" : "btn btn-soft";
 
         $("driverBalanceLabel").textContent = state.driverBalance;
+        $("firstTopupBonusBanner").style.display = state.approvedTopupsCount === 0 ? "block" : "none";
+
         const perTrip = getPerTripDeduction();
         $("driverPerTripDeductionInfo").textContent =
           `الخصم الثابت لكل رحلة (10% من المبلغ المشحون): ${perTrip} دج / رحلة`;
 
         const hist = $("driverTopupHistory");
-        hist.innerHTML = state.topupRequests.slice(0, 3).map((r) => `
-          <div style="font-size:11px;color:#166534;margin-top:4px;">
-            • شحن ${r.amount} دج (وصل: ${r.ref}) — <strong>${r.status === "approved" ? "تم الشحن ✅" : "بانتظار الإدارة ⏳"}</strong>
-          </div>
-        `).join("");
+        hist.innerHTML = state.topupRequests.slice(0, 4).map((r) => {
+          const statusLabel = r.status === "approved"
+            ? `تم الشحن ✅ (${r.totalCredit || r.amount} دج)`
+            : r.status === "cancelled"
+              ? "ملغى ❌"
+              : "بانتظار الإدارة ⏳";
+          const cancelBtn = r.status === "pending"
+            ? `<button type="button" class="btn btn-red" style="padding:3px 8px;font-size:10px;" onclick="window.__cancelTopupRequest('${r.id}')">إلغاء</button>`
+            : "";
+          return `
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:11px;color:#166534;margin-top:5px;background:#ffffff;padding:6px 8px;border-radius:8px;border:1px solid #bbf7d0;">
+              <span>• ${r.amount} دج${r.bonus ? ` (+${r.bonus} دج مكافأة)` : ""} — <strong>${statusLabel}</strong></span>
+              ${cancelBtn}
+            </div>
+          `;
+        }).join("");
 
         const box = $("staffIncomingBox");
         const chatBox = $("driverTripChatBox");
 
-        // إظهار رقم هاتف الزبون والمحادثة الخاصة عند قبول الطلب فقط
         if (state.activeTrip && state.activeTrip.status === "accepted") {
           chatBox.classList.add("open");
           $("driverAcceptedClientPhone").textContent =
@@ -1875,7 +2042,7 @@
         }
 
         if (!canDriverReceiveOrders()) {
-          box.innerHTML = `<div class="list-card" style="color:var(--amber);font-weight:800;">💳 رصيد النقاط المشحون غير كافٍ — يرجى شحن حسابك لاستقبال الطلبات.</div>`;
+          box.innerHTML = `<div class="list-card" style="color:var(--amber);font-weight:800;">💳 رصيد النقاط المشحون غير كافٍ — يرجى شحن حسابك عبر بريدي موب ${BARIDIMOB_ACCOUNT} لاستقبال الطلبات.</div>`;
           return;
         }
 
@@ -1913,7 +2080,7 @@
             providerPhone: state.staffProfile.phone,
             price: customPrice
           });
-          saveLocal();
+          persistAndSync("driver_counter_offer");
           playRingTone();
           renderOffers();
           showToast(`تم إرسال سعرك (${customPrice} دج) إلى الزبون`);
@@ -1921,7 +2088,6 @@
         });
       }
 
-      // لوحة الإدارة
       function unlockAdmin() {
         const code = $("adminPasswordInput").value.trim();
         if (code !== ADMIN_PASS) {
@@ -1970,32 +2136,42 @@
           `;
           $("btnAdminToggleDriverWork").addEventListener("click", () => {
             state.driverApprovedByAdmin = !state.driverApprovedByAdmin;
-            saveLocal();
+            persistAndSync("admin_toggle_driver");
             renderDriverScreen();
             renderAdminPanel();
             showToast(state.driverApprovedByAdmin ? "تم تشغيل السائق للعمل" : "تم إيقاف السائق عن العمل");
           });
           $("btnAdminQuickTopup").addEventListener("click", () => {
-            state.driverBalance += 1000;
-            state.lastChargedAmount = 1000;
-            saveLocal();
+            const baseAmt = 1000;
+            const bonus = state.approvedTopupsCount === 0 ? Math.round(baseAmt * 0.20) : 0;
+            state.driverBalance += baseAmt + bonus;
+            state.lastChargedAmount = baseAmt;
+            state.approvedTopupsCount += 1;
+            persistAndSync("admin_quick_topup");
             playRingTone();
             renderDriverScreen();
             renderAdminPanel();
-            showToast("تم شحن 1000 دج (خصم 100 دج لكل رحلة)");
+            showToast(`تم شحن ${baseAmt + bonus} دج (الخصم: ${getPerTripDeduction()} دج لكل رحلة)`);
           });
         }
 
         const tBox = $("adminTopupsBox");
         if (tBox) {
           const pending = state.topupRequests.filter((r) => r.status === "pending");
-          tBox.innerHTML = pending.map((r) => `
-            <div class="list-card" style="background:#fefce8;border-color:#fde047;">
-              <div style="font-weight:900;">💳 طلب شحن: ${r.driverName} (${r.driverPhone})</div>
-              <div>المبلغ: <strong>${r.amount} دج</strong> | المرجع: ${r.ref}</div>
-              <button type="button" class="btn btn-green" style="margin-top:6px;padding:6px 12px;font-size:11px;" onclick="window.__approveTopup('${r.id}')">تأكيد الشحن</button>
-            </div>
-          `).join("");
+          tBox.innerHTML = pending.map((r) => {
+            const previewBonus = state.approvedTopupsCount === 0 ? Math.round(r.amount * 0.20) : 0;
+            const totalToAdd = r.amount + previewBonus;
+            return `
+              <div class="list-card" style="background:#fefce8;border-color:#fde047;">
+                <div style="font-weight:900;">💳 طلب شحن بريدي موب (${BARIDIMOB_ACCOUNT}): ${r.driverName} (${r.driverPhone})</div>
+                <div>المبلغ: <strong>${r.amount} دج</strong>${previewBonus ? ` + مكافأة أول شحن 20% (<strong>${previewBonus} دج</strong>) = <strong>${totalToAdd} دج</strong>` : ""} | المرجع: ${r.ref}</div>
+                <div style="display:flex;gap:6px;margin-top:6px;">
+                  <button type="button" class="btn btn-green" style="padding:6px 12px;font-size:11px;" onclick="window.__approveTopup('${r.id}')">تأكيد الشحن</button>
+                  <button type="button" class="btn btn-red" style="padding:6px 10px;font-size:11px;" onclick="window.__cancelTopupRequest('${r.id}')">إلغاء الطلب</button>
+                </div>
+              </div>
+            `;
+          }).join("");
         }
 
         const trBox = $("adminTripsBox");
@@ -2018,14 +2194,19 @@
       window.__approveTopup = function (id) {
         const req = state.topupRequests.find((x) => x.id === id);
         if (!req || req.status === "approved") return;
+        const bonus = state.approvedTopupsCount === 0 ? Math.round(req.amount * 0.20) : 0;
+        const credit = req.amount + bonus;
+        req.bonus = bonus;
+        req.totalCredit = credit;
         req.status = "approved";
-        state.driverBalance += req.amount;
+        state.driverBalance += credit;
         state.lastChargedAmount = req.amount;
-        saveLocal();
+        state.approvedTopupsCount += 1;
+        persistAndSync("admin_approve_topup");
         playRingTone();
         renderDriverScreen();
         renderAdminPanel();
-        showToast(`تم شحن ${req.amount} دج (الخصم: ${getPerTripDeduction()} دج لكل رحلة)`);
+        showToast(`تمت إضافة ${credit} دج إلى رصيد السائق`);
       };
 
       function bindEvents() {
@@ -2108,7 +2289,7 @@
           if (!txt) return;
           state.tripMessages.push({ sender: "client", text: txt, time: Date.now() });
           $("tripPrivateChatInput").value = "";
-          saveLocal();
+          persistAndSync("chat_message");
           playRingTone();
           renderTripPrivateMessages();
         });
@@ -2119,7 +2300,7 @@
           if (!txt) return;
           state.tripMessages.push({ sender: "driver", text: txt, time: Date.now() });
           $("driverTripChatInput").value = "";
-          saveLocal();
+          persistAndSync("chat_message");
           playRingTone();
           renderTripPrivateMessages();
         });
@@ -2128,13 +2309,25 @@
         $("btnDriverLogin").addEventListener("click", handleDriverLogin);
         $("btnDriverLogout").addEventListener("click", handleDriverLogout);
         $("btnStaffOnline").addEventListener("click", toggleStaffOnline);
+        $("btnTopupMinus").addEventListener("click", () => adjustTopupAmount(-200));
+        $("btnTopupPlus").addEventListener("click", () => adjustTopupAmount(200));
+        $("btnCopyBaridiMob").addEventListener("click", () => {
+          if (navigator.clipboard) {
+            navigator.clipboard.writeText(BARIDIMOB_ACCOUNT).then(() => showToast(`تم نسخ رقم بريدي موب: ${BARIDIMOB_ACCOUNT}`)).catch(() => showToast(BARIDIMOB_ACCOUNT));
+          } else {
+            showToast(BARIDIMOB_ACCOUNT);
+          }
+        });
         $("btnRequestTopup").addEventListener("click", requestDriverTopup);
         $("btnAdminLogin").addEventListener("click", unlockAdmin);
-        $("btnAdminSync").addEventListener("click", syncFromCloud);
+        $("btnAdminSync").addEventListener("click", () => {
+          syncFromCloud();
+          showToast("تمت المزامنة مع الخادم");
+        });
 
         $("btnToggleTrialMode").addEventListener("click", () => {
           state.trialModeEnabled = !state.trialModeEnabled;
-          saveLocal();
+          persistAndSync("admin_toggle_trial");
           renderDriverScreen();
           renderAdminPanel();
           showToast(state.trialModeEnabled ? "تم تفعيل وضع الرحلة التجريبية" : "تم إلغاء وضع الرحلة التجريبية");
@@ -2155,6 +2348,7 @@
         renderAds();
         renderDriverScreen();
         syncFromCloud();
+        setInterval(syncFromCloud, 8000);
 
         setTimeout(() => {
           const splash = $("splashOverlay");
