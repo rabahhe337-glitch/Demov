@@ -50,6 +50,51 @@ jobs:
           npx cap init Demov dz.demov.app --web-dir www
           npx cap add android
           python3 - <<'EOF'
+          import os, shutil
+          from pathlib import Path
+
+          icon_src = None
+          for root, dirs, files in os.walk("."):
+              for f in files:
+                  if f.lower() == "demov_icon_512.png":
+                      icon_src = os.path.join(root, f)
+                      break
+              if icon_src:
+                  break
+
+          print("FOUND ICON:", icon_src)
+          res_dir = Path("android/app/src/main/res")
+          prepared_icon = Path("prepared_icon_1024.png")
+
+          if icon_src:
+              shutil.copyfile(icon_src, prepared_icon)
+              try:
+                  from PIL import Image, ImageOps
+                  im = Image.open(icon_src).convert("RGBA")
+                  canvas = Image.new("RGBA", (1024, 1024), (11, 18, 32, 255))
+                  fitted = ImageOps.contain(im, (768, 768))
+                  x = (1024 - fitted.width) // 2
+                  y = (1024 - fitted.height) // 2
+                  canvas.paste(fitted, (x, y), fitted)
+                  canvas.save(prepared_icon, "PNG")
+                  print("RESIZED ICON TO 1024x1024 WITH PILLOW")
+              except Exception as e:
+                  print("PIL FALLBACK:", e)
+
+          copied = 0
+          if prepared_icon.exists() and res_dir.exists():
+              for anydpi_dir in res_dir.glob("mipmap-anydpi*"):
+                  if anydpi_dir.is_dir():
+                      shutil.rmtree(anydpi_dir, ignore_errors=True)
+              for mipmap_dir in res_dir.glob("mipmap*"):
+                  if mipmap_dir.is_dir():
+                      for xml_file in mipmap_dir.glob("*.xml"):
+                          xml_file.unlink(missing_ok=True)
+                      for target_name in ["ic_launcher.png", "ic_launcher_round.png", "ic_launcher_foreground.png"]:
+                          shutil.copyfile(prepared_icon, mipmap_dir / target_name)
+                          copied += 1
+          print("COPIED ICON FILES:", copied)
+
           p = "android/app/src/main/AndroidManifest.xml"
           s = open(p, encoding="utf-8").read()
           perms = [
@@ -65,32 +110,6 @@ jobs:
           open(p, "w", encoding="utf-8").write(s)
           EOF
           npx cap sync android
-          python3 - <<'EOF'
-          import os, shutil
-          from pathlib import Path
-
-          icon_src = None
-          for root, dirs, files in os.walk("."):
-              for f in files:
-                  if f.lower() == "demov_icon_512.png":
-                      icon_src = os.path.join(root, f)
-                      break
-              if icon_src:
-                  break
-
-          print("FOUND ICON:", icon_src)
-          res_dir = Path("android/app/src/main/res")
-          copied = 0
-          if icon_src and res_dir.exists():
-              for mipmap_dir in res_dir.glob("mipmap*"):
-                  if mipmap_dir.is_dir():
-                      for xml_file in mipmap_dir.glob("*.xml"):
-                          xml_file.unlink(missing_ok=True)
-                      for target_name in ["ic_launcher.png", "ic_launcher_round.png", "ic_launcher_foreground.png"]:
-                          shutil.copyfile(icon_src, mipmap_dir / target_name)
-                          copied += 1
-          print("COPIED ICON FILES:", copied)
-          EOF
           cd android
           if [ -f variables.gradle ]; then
             sed -i 's/compileSdkVersion = [0-9]*/compileSdkVersion = 34/' variables.gradle
