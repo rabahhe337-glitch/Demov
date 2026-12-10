@@ -46,9 +46,16 @@ jobs:
       - name: Init Capacitor and build Android APK
         run: |
           npm init -y
-          npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6
+          npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6 @capacitor/assets@6
           npx cap init Demov dz.demov.app --web-dir www
           npx cap add android
+          mkdir -p assets
+          if [ -f "demov_icon_512.png" ]; then
+            cp demov_icon_512.png assets/icon-only.png
+          elif [ -f "Demov/demov_icon_512.png" ]; then
+            cp Demov/demov_icon_512.png assets/icon-only.png
+          fi
+          npx @capacitor/assets generate --android --iconBackgroundColor '#0b1220' || true
           python3 - <<'EOF'
           p = "android/app/src/main/AndroidManifest.xml"
           s = open(p, encoding="utf-8").read()
