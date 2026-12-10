@@ -2,27 +2,29 @@
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#ea580c" />
-  <meta name="description" content="Demov - منصة إعلانات الترحيل ونقل الأثاث عبر 58 ولاية بإشراف الإدارة وخريطة حية." />
-  <title>Demov | إعلانات الترحيل ونقل الأثاث</title>
+  <meta name="description" content="Demov - تطبيق الترحيل ونقل الأثاث والتفاوض المباشر عبر 58 ولاية." />
+  <title>Demov | الترحيل ونقل الأثاث</title>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
   <style>
     :root {
-      --bg: #f4f6f9;
-      --card: #ffffff;
+      --bg: #0f172a;
+      --surface: #ffffff;
       --soft: #f8fafc;
       --ink: #0f172a;
       --muted: #64748b;
       --primary: #ea580c;
       --primary-dark: #c2410c;
-      --blue: #2563eb;
+      --primary-soft: #fff7ed;
       --green: #16a34a;
+      --blue: #2563eb;
       --red: #dc2626;
       --amber: #d97706;
       --border: #e2e8f0;
+      --shadow-sheet: 0 -10px 30px rgba(15, 23, 42, 0.18);
     }
 
     * {
@@ -33,276 +35,378 @@
     html, body {
       margin: 0;
       padding: 0;
-      background-color: var(--bg);
-      color: var(--ink);
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
       font-family: "Cairo", system-ui, -apple-system, sans-serif;
-      line-height: 1.6;
-      min-height: 100vh;
-      overflow-x: hidden;
+      color: var(--ink);
+      background: var(--bg);
+      user-select: none;
     }
 
-    /* شاشة الترحيب المتحركة */
-    #welcomeScreen {
+    input, textarea, select {
+      user-select: text;
+      font-family: inherit;
+    }
+
+    /* خريطة ملء الشاشة */
+    #fullMap {
       position: fixed;
       inset: 0;
-      z-index: 90;
-      background: linear-gradient(165deg, #fff7ed 0%, #ffffff 55%, #f4f6f9 100%);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 16px;
-      overflow-y: auto;
-    }
-
-    .welcome-box {
-      max-width: 540px;
       width: 100%;
-      background: var(--card);
-      border: 1px solid #fed7aa;
-      border-radius: 22px;
-      padding: 18px;
-      box-shadow: 0 16px 36px rgba(15, 23, 42, 0.08);
-      text-align: center;
+      height: 100dvh;
+      z-index: 1;
+      background: #cbd5e1;
     }
 
-    .welcome-badge {
-      display: inline-block;
-      background: #ffedd5;
-      color: #c2410c;
-      border: 1px solid #fdba74;
-      border-radius: 999px;
-      padding: 4px 12px;
-      font-size: 12px;
-      font-weight: 800;
-      margin-bottom: 6px;
-    }
-
-    .scene-stage {
-      background: linear-gradient(180deg, #fff7ed 0%, #f8fafc 75%, #e2e8f0 100%);
-      border: 1px solid #fed7aa;
-      border-radius: 16px;
-      padding: 8px;
-      margin: 12px 0;
-      overflow: hidden;
-    }
-
-    @keyframes truckDrive {
-      0%, 100% { transform: translateX(0px) translateY(0px); }
-      50% { transform: translateX(-8px) translateY(-1.5px); }
-    }
-
-    @keyframes liftBox {
-      0%, 100% { transform: translateY(0px); }
-      50% { transform: translateY(-4px); }
-    }
-
-    @keyframes roadMove {
-      0% { stroke-dashoffset: 0; }
-      100% { stroke-dashoffset: -36; }
-    }
-
-    .anim-truck { animation: truckDrive 2.4s ease-in-out infinite; }
-    .anim-box { animation: liftBox 1.8s ease-in-out infinite; }
-    .anim-road { animation: roadMove 1.1s linear infinite; }
-
-    .welcome-features {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 8px;
-      margin: 12px 0 14px;
-      font-size: 12px;
-    }
-
-    @media (max-width: 480px) {
-      .welcome-features { grid-template-columns: 1fr; }
-    }
-
-    .wf-item {
-      background: var(--soft);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 9px;
-    }
-
-    /* الشريط العلوي */
-    .topbar {
-      position: sticky;
-      top: 0;
-      z-index: 40;
-      background: rgba(255, 255, 255, 0.97);
-      backdrop-filter: blur(12px);
-      border-bottom: 1px solid var(--border);
-      padding: 10px 14px;
+    /* شريط علوي عائم خفيف فوق الخريطة */
+    .floating-topbar {
+      position: fixed;
+      top: 12px;
+      left: 12px;
+      right: 12px;
+      z-index: 25;
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 8px;
-      flex-wrap: wrap;
+      pointer-events: none;
     }
 
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 9px;
-      cursor: pointer;
+    .floating-topbar > * {
+      pointer-events: auto;
     }
 
-    .brand-logo {
-      width: 38px;
-      height: 38px;
-      border-radius: 12px;
-      background: linear-gradient(135deg, #f97316, #ea580c);
-      color: #ffffff;
+    .icon-fab {
+      width: 44px;
+      height: 44px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.96);
+      color: var(--ink);
+      font-size: 18px;
       font-weight: 900;
-      font-size: 19px;
-      display: flex;
+      display: inline-flex;
       align-items: center;
       justify-content: center;
-      box-shadow: 0 6px 14px rgba(234, 88, 12, 0.25);
-    }
-
-    .nav-pills {
-      display: flex;
-      gap: 4px;
-      background: var(--soft);
-      padding: 4px;
-      border-radius: 12px;
-      border: 1px solid var(--border);
-      flex-wrap: wrap;
-    }
-
-    .nav-btn {
-      border: none;
-      background: transparent;
-      color: var(--muted);
-      font-family: inherit;
-      font-size: 11px;
-      font-weight: 800;
-      padding: 6px 10px;
-      border-radius: 9px;
+      box-shadow: 0 6px 18px rgba(15, 23, 42, 0.14);
       cursor: pointer;
       position: relative;
     }
 
-    .nav-btn.active {
-      background: var(--primary);
-      color: #ffffff;
-    }
-
-    .notif-pill {
-      display: inline-block;
-      background: var(--red);
-      color: #ffffff;
-      border-radius: 999px;
-      padding: 0 6px;
-      font-size: 10px;
-      font-weight: 900;
-      margin-right: 4px;
-    }
-
-    .container {
-      max-width: 780px;
-      margin: 0 auto;
-      padding: 12px 12px 64px;
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
-    }
-
-    .card {
-      background: var(--card);
+    .top-status-pill {
+      background: rgba(255, 255, 255, 0.96);
       border: 1px solid var(--border);
-      border-radius: 18px;
-      padding: 16px;
-      box-shadow: 0 4px 18px rgba(15, 23, 42, 0.05);
-    }
-
-    .sec-title {
-      margin: 0 0 10px;
-      font-size: 16px;
-      font-weight: 900;
+      border-radius: 999px;
+      padding: 7px 14px;
+      font-size: 12px;
+      font-weight: 800;
       color: var(--ink);
+      box-shadow: 0 6px 18px rgba(15, 23, 42, 0.12);
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 6px;
     }
 
-    .sec-dot {
-      width: 7px;
-      height: 18px;
-      border-radius: 999px;
-      background: var(--primary);
+    .live-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--green);
       display: inline-block;
     }
 
-    .grid-2 {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 10px;
+    .gps-recenter-btn {
+      position: fixed;
+      left: 14px;
+      bottom: 340px;
+      z-index: 22;
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--primary);
+      font-size: 18px;
+      font-weight: 900;
+      box-shadow: 0 6px 16px rgba(15, 23, 42, 0.16);
+      cursor: pointer;
+      transition: bottom 0.25s ease;
     }
 
-    .grid-3 {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 10px;
+    /* القائمة الجانبية المنزلقة Drawer */
+    .drawer-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      background: rgba(15, 23, 42, 0.45);
+      display: none;
+      opacity: 0;
+      transition: opacity 0.2s ease;
     }
 
-    @media (max-width: 560px) {
-      .grid-2, .grid-3 { grid-template-columns: 1fr; }
-    }
-
-    label {
+    .drawer-backdrop.open {
       display: block;
-      font-size: 12px;
-      font-weight: 700;
-      color: var(--muted);
-      margin-bottom: 4px;
+      opacity: 1;
     }
 
-    input, select, textarea {
+    .drawer-panel {
+      position: fixed;
+      top: 0;
+      right: -310px;
+      width: 295px;
+      max-width: 82vw;
+      height: 100dvh;
+      z-index: 65;
+      background: var(--surface);
+      box-shadow: 8px 0 28px rgba(15, 23, 42, 0.22);
+      transition: right 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+      display: flex;
+      flex-direction: column;
+      padding: 16px 14px;
+    }
+
+    .drawer-panel.open {
+      right: 0;
+    }
+
+    .drawer-brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .logo-box {
+      width: 42px;
+      height: 42px;
+      border-radius: 13px;
+      background: linear-gradient(135deg, #f97316, #ea580c);
+      color: #fff;
+      font-size: 20px;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .drawer-nav {
+      margin-top: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      flex: 1;
+      overflow-y: auto;
+    }
+
+    .drawer-item {
       width: 100%;
+      border: 1px solid transparent;
       background: var(--soft);
       color: var(--ink);
-      border: 1.5px solid #cbd5e1;
-      border-radius: 11px;
-      padding: 10px 12px;
-      font-family: inherit;
+      border-radius: 12px;
+      padding: 11px 12px;
       font-size: 13px;
+      font-weight: 800;
+      text-align: right;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .drawer-item.active {
+      background: var(--primary-soft);
+      border-color: #fdba74;
+      color: var(--primary-dark);
+    }
+
+    /* البطاقة السفلية القابلة للسحب Bottom Sheet */
+    .bottom-sheet {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 30;
+      background: var(--surface);
+      border-top-left-radius: 24px;
+      border-top-right-radius: 24px;
+      box-shadow: var(--shadow-sheet);
+      max-height: 86dvh;
+      display: flex;
+      flex-direction: column;
+      transform: translateY(0);
+      transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .bottom-sheet.dragging {
+      transition: none;
+    }
+
+    .sheet-handle-area {
+      padding: 10px 16px 6px;
+      cursor: grab;
+      touch-action: none;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .sheet-handle-bar {
+      width: 44px;
+      height: 5px;
+      border-radius: 999px;
+      background: #cbd5e1;
+      margin-bottom: 6px;
+    }
+
+    .sheet-body {
+      padding: 4px 16px 20px;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      flex: 1;
+    }
+
+    /* عناصر التسعير والتفاوض (بأسلوب الصور) */
+    .route-card {
+      background: var(--soft);
+      border: 1px solid var(--border);
+      border-radius: 15px;
+      padding: 10px 12px;
       margin-bottom: 10px;
     }
 
-    input:focus, select:focus, textarea:focus {
-      outline: none;
-      background: #ffffff;
+    .route-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      font-weight: 800;
+    }
+
+    .route-dot-start {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--blue);
+      flex-shrink: 0;
+    }
+
+    .route-dot-end {
+      width: 10px;
+      height: 10px;
+      border-radius: 3px;
+      background: var(--primary);
+      flex-shrink: 0;
+    }
+
+    .vehicle-strip {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .veh-pill {
+      border: 1.5px solid var(--border);
+      background: var(--soft);
+      border-radius: 13px;
+      padding: 8px 6px;
+      text-align: center;
+      cursor: pointer;
+      font-weight: 800;
+      font-size: 12px;
+    }
+
+    .veh-pill.active {
       border-color: var(--primary);
-      box-shadow: 0 0 0 3px rgba(234, 88, 12, 0.12);
+      background: var(--primary-soft);
+      color: var(--primary-dark);
+    }
+
+    .fare-box {
+      background: var(--soft);
+      border: 1.5px solid var(--border);
+      border-radius: 16px;
+      padding: 10px 14px;
+      margin-bottom: 10px;
+    }
+
+    .fare-controls {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .step-btn {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      border: 1px solid #cbd5e1;
+      background: var(--surface);
+      color: var(--ink);
+      font-size: 22px;
+      font-weight: 900;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .fare-amount {
+      font-size: 22px;
+      font-weight: 900;
+      color: var(--ink);
+      text-align: center;
+    }
+
+    .fare-hint {
+      font-size: 11px;
+      color: var(--muted);
+      text-align: center;
+      font-weight: 700;
+    }
+
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--soft);
+      border: 1px solid var(--border);
+      border-radius: 13px;
+      padding: 9px 12px;
+      margin-bottom: 10px;
+      font-size: 12px;
+      font-weight: 800;
     }
 
     .btn {
       border: none;
-      border-radius: 11px;
-      padding: 8px 13px;
+      border-radius: 13px;
+      padding: 10px 14px;
       font-family: inherit;
-      font-size: 12px;
+      font-size: 13px;
       font-weight: 800;
       cursor: pointer;
-      color: #ffffff;
+      color: #fff;
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 5px;
-      text-decoration: none;
+      gap: 6px;
     }
 
     .btn-primary {
       width: 100%;
       background: linear-gradient(135deg, #f97316, #ea580c);
-      padding: 11px 14px;
-      font-size: 13px;
+      padding: 12px 16px;
+      font-size: 14px;
+      box-shadow: 0 6px 16px rgba(234, 88, 12, 0.28);
     }
 
-    .btn-blue { background: var(--blue); }
     .btn-green { background: var(--green); }
+    .btn-blue { background: var(--blue); }
     .btn-red { background: var(--red); }
     .btn-amber { background: var(--amber); }
     .btn-soft {
@@ -311,1563 +415,367 @@
       border: 1px solid var(--border);
     }
 
-    .sub-tabs {
-      display: flex;
-      gap: 6px;
-      margin-bottom: 12px;
-      flex-wrap: wrap;
-    }
-
-    .sub-tab {
-      flex: 1;
-      min-width: 105px;
-      border: 1px solid var(--border);
-      background: var(--soft);
-      color: var(--ink);
-      border-radius: 10px;
-      padding: 8px 10px;
-      font-family: inherit;
-      font-size: 12px;
-      font-weight: 800;
-      cursor: pointer;
-    }
-
-    .sub-tab.active {
-      background: var(--primary);
-      color: #ffffff;
-      border-color: var(--primary);
-    }
-
-    /* بطاقات الإعلانات والتعليقات */
-    .ad-card {
-      background: #ffffff;
+    .offer-card {
       border: 1.5px solid #fed7aa;
-      border-radius: 16px;
-      padding: 14px;
-      margin-top: 12px;
-      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.04);
-    }
-
-    .ad-route {
-      background: #fff7ed;
-      border: 1px dashed #fdba74;
-      border-radius: 11px;
-      padding: 8px 11px;
-      margin: 8px 0;
-      font-size: 12px;
-      font-weight: 800;
-      color: #9a3412;
-    }
-
-    .comments-wrap {
-      background: var(--soft);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 10px;
+      background: var(--surface);
+      border-radius: 15px;
+      padding: 11px 12px;
       margin-top: 8px;
     }
 
-    .comment-item {
-      background: #ffffff;
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 8px 10px;
-      margin-bottom: 6px;
-      font-size: 12px;
+    .offer-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
     }
 
-    .comment-author {
-      font-size: 11px;
+    .offer-price {
+      font-size: 16px;
       font-weight: 900;
       color: var(--primary-dark);
     }
 
-    /* ألوان رسائل المحادثة: الإدارة برتقالي والمرسل أبيض */
-    .chat-box {
+    .offer-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 9px;
+    }
+
+    /* صفحات الأقسام الثانوية داخل البطاقة أو ملء الشاشة */
+    .sub-page {
+      display: none;
+    }
+
+    .sub-page.active {
+      display: block;
+    }
+
+    input, select, textarea {
+      width: 100%;
+      background: var(--soft);
+      border: 1.5px solid #cbd5e1;
+      border-radius: 12px;
+      padding: 9px 11px;
+      font-size: 13px;
+      margin-bottom: 9px;
+      color: var(--ink);
+    }
+
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      background: #fff;
+      border-color: var(--primary);
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    @media (max-width: 520px) {
+      .grid-2 { grid-template-columns: 1fr; }
+    }
+
+    .list-card {
+      background: var(--soft);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 11px;
+      margin-top: 8px;
+      font-size: 12px;
+    }
+
+    .chat-stream {
       background: var(--soft);
       border: 1px solid var(--border);
       border-radius: 14px;
       padding: 10px;
-      max-height: 230px;
+      max-height: 190px;
       overflow-y: auto;
-      margin-bottom: 10px;
       display: flex;
       flex-direction: column;
       gap: 7px;
+      margin-bottom: 8px;
     }
 
-    .msg-admin {
+    .bubble-admin {
       align-self: flex-start;
-      max-width: 86%;
-      background: #ea580c;
-      color: #ffffff;
+      max-width: 85%;
+      background: var(--primary);
+      color: #fff;
       border-radius: 12px;
-      padding: 8px 12px;
+      padding: 7px 11px;
       font-size: 12px;
-      box-shadow: 0 4px 10px rgba(234, 88, 12, 0.2);
     }
 
-    .msg-admin .msg-meta {
-      font-size: 10px;
-      font-weight: 800;
-      color: #ffedd5;
-      margin-bottom: 2px;
-    }
-
-    .msg-sender {
+    .bubble-user {
       align-self: flex-end;
-      max-width: 86%;
-      background: #ffffff;
-      color: #0f172a;
-      border: 1.5px solid #cbd5e1;
+      max-width: 85%;
+      background: #fff;
+      color: var(--ink);
+      border: 1px solid #cbd5e1;
       border-radius: 12px;
-      padding: 8px 12px;
-      font-size: 12px;
-      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
-    }
-
-    .msg-sender .msg-meta {
-      font-size: 10px;
-      font-weight: 800;
-      color: #2563eb;
-      margin-bottom: 2px;
-    }
-
-    .map-box {
-      width: 100%;
-      height: 290px;
-      border-radius: 15px;
-      border: 1.5px solid #cbd5e1;
-      overflow: hidden;
-      background: #e2e8f0;
-      margin: 10px 0;
-      z-index: 1;
-    }
-
-    .workspace-banner {
-      background: linear-gradient(135deg, #fff7ed 0%, #ffffff 100%);
-      border: 1.5px solid #fed7aa;
-      border-radius: 15px;
-      padding: 13px;
-      margin-bottom: 12px;
-    }
-
-    .list-item {
-      background: var(--soft);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 10px 12px;
-      margin-top: 8px;
+      padding: 7px 11px;
       font-size: 12px;
     }
 
-    .item-head {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
-
-    .badge {
-      border-radius: 999px;
-      padding: 2px 9px;
-      font-size: 11px;
-      font-weight: 800;
-    }
-
-    .badge-ok { background: #dcfce7; color: #166534; }
-    .badge-wait { background: #fef3c7; color: #92400e; }
-
-    .item-actions {
-      display: flex;
-      gap: 6px;
-      justify-content: flex-end;
-      margin-top: 8px;
-      flex-wrap: wrap;
-    }
-
-    .toast {
+    .toast-banner {
       position: fixed;
-      top: 68px;
+      top: 66px;
       left: 50%;
       transform: translateX(-50%);
-      z-index: 95;
+      z-index: 80;
       background: var(--ink);
-      color: #ffffff;
-      padding: 9px 16px;
-      border-radius: 12px;
+      color: #fff;
+      padding: 8px 16px;
+      border-radius: 999px;
       font-size: 12px;
-      font-weight: 700;
+      font-weight: 800;
       display: none;
-      box-shadow: 0 10px 25px rgba(15, 23, 42, 0.25);
-      max-width: 92vw;
+      box-shadow: 0 10px 24px rgba(15, 23, 42, 0.28);
+      max-width: 90vw;
       text-align: center;
     }
 
-    #dmPersonModal {
-      position: fixed;
-      inset: 0;
-      z-index: 88;
-      display: none;
-      align-items: center;
-      justify-content: center;
-      background: rgba(15, 23, 42, 0.55);
-      padding: 14px;
-    }
-
-    #dmPersonModal.open { display: flex; }
-
-    .dm-modal-box {
-      width: 100%;
-      max-width: 440px;
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 14px;
-      box-shadow: 0 20px 40px rgba(15, 23, 42, 0.2);
+    .badge-count {
+      background: var(--red);
+      color: #fff;
+      border-radius: 999px;
+      padding: 1px 7px;
+      font-size: 10px;
+      font-weight: 900;
     }
   </style>
 </head>
 <body>
-  <div id="dmToast" class="toast"></div>
+  <div id="fullMap"></div>
+  <div id="toastBanner" class="toast-banner"></div>
 
-  <!-- شاشة الترحيب المتحركة -->
-  <div id="welcomeScreen">
-    <div class="welcome-box">
-      <span class="welcome-badge">Demov • 58 ولاية 🇩🇿</span>
-      <h1 style="margin:0 0 4px;font-size:20px;font-weight:900;">مرحباً بك في منصة Demov للترحيل ونقل الأثاث</h1>
-      <p style="margin:0;font-size:12px;color:#64748b;">
-        انشر إعلان رحلتك، يعلّق السائقون والعمال بعروضهم، وتتابع الإدارة الخريطة وتُتمّ الاتفاق مع الزبون.
-      </p>
+  <!-- شريط علوي عائم -->
+  <div class="floating-topbar">
+    <button type="button" class="icon-fab" onclick="toggleDrawer(true)" aria-label="القائمة">
+      ☰
+      <span id="drawerAlertDot" style="display:none;position:absolute;top:6px;left:6px;width:8px;height:8px;border-radius:50%;background:var(--red);"></span>
+    </button>
 
-      <div class="scene-stage">
-        <svg viewBox="0 0 600 165" width="100%" height="auto" role="img" aria-label="شاحنة نقل الأثاث وعمال يرفعون الأثاث">
-          <rect x="0" y="132" width="600" height="33" fill="#e2e8f0" />
-          <line x1="0" y1="132" x2="600" y2="132" stroke="#94a3b8" stroke-width="2" />
-          <line x1="20" y1="148" x2="580" y2="148" stroke="#ea580c" stroke-width="2.5" stroke-dasharray="14 12" class="anim-road" />
-
-          <g class="anim-box">
-            <rect x="92" y="54" width="42" height="28" rx="4" fill="#fbbf24" stroke="#b45309" stroke-width="2" />
-            <line x1="99" y1="65" x2="127" y2="65" stroke="#92400e" stroke-width="2" />
-            <circle cx="113" cy="92" r="8" fill="#fdba74" />
-            <path d="M104 89 Q113 80 122 89 Z" fill="#ea580c" />
-            <rect x="105" y="100" width="16" height="20" rx="5" fill="#ea580c" />
-            <line x1="108" y1="84" x2="100" y2="78" stroke="#fdba74" stroke-width="4" stroke-linecap="round" />
-            <line x1="118" y1="84" x2="126" y2="78" stroke="#fdba74" stroke-width="4" stroke-linecap="round" />
-            <line x1="109" y1="120" x2="105" y2="132" stroke="#0f172a" stroke-width="4" stroke-linecap="round" />
-            <line x1="117" y1="120" x2="122" y2="132" stroke="#0f172a" stroke-width="4" stroke-linecap="round" />
-          </g>
-
-          <g class="anim-box">
-            <rect x="158" y="62" width="38" height="22" rx="4" fill="#38bdf8" stroke="#0284c7" stroke-width="2" />
-            <circle cx="177" cy="94" r="8" fill="#fdba74" />
-            <path d="M168 91 Q177 82 186 91 Z" fill="#16a34a" />
-            <rect x="169" y="102" width="16" height="18" rx="5" fill="#16a34a" />
-            <line x1="173" y1="120" x2="169" y2="132" stroke="#0f172a" stroke-width="4" stroke-linecap="round" />
-            <line x1="181" y1="120" x2="186" y2="132" stroke="#0f172a" stroke-width="4" stroke-linecap="round" />
-          </g>
-
-          <g class="anim-truck">
-            <rect x="240" y="56" width="175" height="62" rx="7" fill="#1e293b" stroke="#0f172a" stroke-width="2" />
-            <rect x="252" y="34" width="48" height="22" rx="4" fill="#fbbf24" stroke="#b45309" stroke-width="1.5" />
-            <rect x="308" y="28" width="54" height="28" rx="4" fill="#f59e0b" stroke="#b45309" stroke-width="1.5" />
-            <text x="327" y="89" text-anchor="middle" fill="#fb923c" font-size="12" font-weight="900">DEMOV • نقل الأثاث</text>
-            <path d="M415 64 L462 64 Q471 64 475 74 L488 98 Q492 104 492 112 L492 118 L415 118 Z" fill="#ea580c" />
-            <path d="M423 72 L456 72 Q462 72 465 79 L472 93 L423 93 Z" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5" />
-            <circle cx="280" cy="120" r="14" fill="#0f172a" stroke="#64748b" stroke-width="3" />
-            <circle cx="280" cy="120" r="6" fill="#cbd5e1" />
-            <circle cx="456" cy="120" r="14" fill="#0f172a" stroke="#64748b" stroke-width="3" />
-            <circle cx="456" cy="120" r="6" fill="#cbd5e1" />
-          </g>
-        </svg>
-      </div>
-
-      <div class="welcome-features">
-        <div class="wf-item">
-          <div style="font-weight:800;">📢 صفحة الإعلانات</div>
-          <div style="font-size:11px;color:#64748b;">نشر رحلة وتعليق السواق</div>
-        </div>
-        <div class="wf-item">
-          <div style="font-weight:800;">🗺️ خريطة GPS حية</div>
-          <div style="font-size:11px;color:#64748b;">مراقبة الإدارة والتتبع</div>
-        </div>
-        <div class="wf-item">
-          <div style="font-weight:800;">🤝 اتفاق مع الإدارة</div>
-          <div style="font-size:11px;color:#64748b;">معاملة واضحة بين الزبون والإدارة</div>
-        </div>
-      </div>
-
-      <button type="button" class="btn btn-primary" onclick="enterFromWelcome()">الدخول إلى المنصة</button>
+    <div class="top-status-pill" id="topStatusPill">
+      <span class="live-dot" id="topLiveDot"></span>
+      <span id="topStatusText">Demov • جاهز للطلب</span>
     </div>
+
+    <button type="button" class="icon-fab" onclick="openQuickPage('ads')" title="إعلانات الرحلات">📢</button>
   </div>
 
-  <!-- الشريط العلوي -->
-  <header class="topbar">
-    <div class="brand" onclick="openWelcome()">
-      <div class="brand-logo">D</div>
+  <!-- زر إعادة تمركز الخريطة -->
+  <button type="button" class="gps-recenter-btn" id="recenterBtn" onclick="locateUser(true)" title="موقعي">⌖</button>
+
+  <!-- قائمة جانبية منزلقة -->
+  <div class="drawer-backdrop" id="drawerBackdrop" onclick="toggleDrawer(false)"></div>
+  <aside class="drawer-panel" id="drawerPanel">
+    <div class="drawer-brand">
+      <div class="logo-box">D</div>
       <div>
-        <div style="font-size:16px;font-weight:900;line-height:1.15;">Demov</div>
-        <div style="font-size:11px;font-weight:700;color:#16a34a;">إعلانات • خريطة • إدارة</div>
+        <div style="font-size:16px;font-weight:900;">Demov</div>
+        <div style="font-size:11px;color:var(--green);font-weight:800;">58 ولاية • ترحيل ونقل</div>
       </div>
     </div>
 
-    <nav class="nav-pills" aria-label="أقسام التطبيق">
-      <button type="button" class="nav-btn active" id="navAds" onclick="setSection('ads')">الإعلانات</button>
-      <button type="button" class="nav-btn" id="navClient" onclick="setSection('client')">الزبون</button>
-      <button type="button" class="nav-btn" id="navStaff" onclick="setSection('staff')">العمال والسواق</button>
-      <button type="button" class="nav-btn" id="navAdmin" onclick="setSection('admin')">
-        الإدارة <span id="adminNotifBadge" class="notif-pill" style="display:none;">0</span>
+    <div class="drawer-nav">
+      <button type="button" class="drawer-item active" id="menuRide" onclick="openQuickPage('ride')">
+        <span>🗺️ طلب الرحلة والتفاوض</span>
       </button>
-    </nav>
-  </header>
+      <button type="button" class="drawer-item" id="menuAds" onclick="openQuickPage('ads')">
+        <span>📢 إعلانات الترحيل والعمال</span>
+      </button>
+      <button type="button" class="drawer-item" id="menuStaff" onclick="openQuickPage('staff')">
+        <span>🚛 حساب السائق / العامل</span>
+      </button>
+      <button type="button" class="drawer-item" id="menuAdmin" onclick="openQuickPage('admin')">
+        <span>🛡️ لوحة الإدارة والمراقبة</span>
+        <span class="badge-count" id="adminDrawerBadge" style="display:none;">0</span>
+      </button>
+    </div>
 
-  <main class="container">
-    <!-- 1. صفحة نشر الإعلانات وتعليقات السواق والعمال -->
-    <section class="card" id="secAds">
-      <h2 class="sec-title"><span class="sec-dot"></span><span>صفحة إعلانات الرحلات ونقل الأثاث</span></h2>
-      <p style="margin:0 0 12px;font-size:12px;color:#64748b;">
-        انشر إعلاناً (مثال: رحلة إلى المكان الفلاني، نبحث عن سائق أو عمال) واترك المجال للسائقين والعمال للتعليق بعروضهم، وتتولى الإدارة التنسيق والاتفاق مع الزبون.
-      </p>
+    <div style="border-top:1px solid var(--border);padding-top:10px;font-size:11px;color:var(--muted);">
+      <div>تفعيل الإشعارات الصوتية داخل التطبيق:</div>
+      <button type="button" class="btn btn-soft" style="width:100%;margin-top:6px;" onclick="toggleSoundAlerts()" id="soundToggleBtn">
+        🔊 الصوت مفعّل
+      </button>
+    </div>
+  </aside>
 
-      <div class="grid-2">
-        <div>
-          <label for="adAuthorName">اسم الناشر (زبون أو إدارة) *</label>
-          <input id="adAuthorName" type="text" placeholder="مثال: كريم / الإدارة" />
+  <!-- البطاقة السفلية القابلة للسحب Bottom Sheet -->
+  <div class="bottom-sheet" id="bottomSheet">
+    <div class="sheet-handle-area" id="sheetHandleArea">
+      <div class="sheet-handle-bar"></div>
+      <div style="width:100%;display:flex;justify-content:space-between;align-items:center;">
+        <strong id="sheetHeaderTitle" style="font-size:14px;font-weight:900;">حدد وجهتك وسعرك</strong>
+        <button type="button" class="btn btn-soft" style="padding:4px 10px;font-size:11px;" id="sheetBackBtn" onclick="openQuickPage('ride')" style="display:none;">رجوع للخريطة</button>
+      </div>
+    </div>
+
+    <div class="sheet-body" id="sheetBody">
+      <!-- 1. صفحة الرحلة والتفاوض (المراحل 1 إلى 4) -->
+      <div class="sub-page active" id="pageRide">
+        <!-- المرحلة 1: ضبط المسار والسعر -->
+        <div id="stageSetup">
+          <div class="route-card">
+            <div class="route-row">
+              <span class="route-dot-start"></span>
+              <input type="text" id="pickupInput" placeholder="نقطة الانطلاق (مثال: بوفاريك / البليدة)" style="margin:0;background:#fff;" />
+            </div>
+            <div style="height:8px;"></div>
+            <div class="route-row">
+              <span class="route-dot-end"></span>
+              <input type="text" id="dropoffInput" placeholder="الوجهة (مثال: الجزائر العاصمة / وهران)" style="margin:0;background:#fff;" />
+            </div>
+          </div>
+
+          <div class="vehicle-strip">
+            <div class="veh-pill active" data-veh="Harbin" onclick="selectVehicle(this)">🚐 Harbin</div>
+            <div class="veh-pill" data-veh="Fourgon" onclick="selectVehicle(this)">🚚 Fourgon</div>
+            <div class="veh-pill" data-veh="Camion + عمال" onclick="selectVehicle(this)">🏗️ Camion</div>
+          </div>
+
+          <div class="grid-2">
+            <input type="text" id="clientNameInput" placeholder="اسمك الكامل *" style="margin:0;" />
+            <input type="tel" id="clientPhoneInput" placeholder="رقم الهاتف (05/06/07) *" dir="ltr" style="margin:0;" />
+          </div>
+          <div style="height:8px;"></div>
+
+          <div class="fare-box">
+            <div class="fare-controls">
+              <button type="button" class="step-btn" onclick="changeFare(-500)">−</button>
+              <div>
+                <div class="fare-amount"><span id="fareValue">5000</span> دج</div>
+                <div class="fare-hint">السعر المقترح: <span id="suggestedFare">5000</span> دج • نقداً</div>
+              </div>
+              <button type="button" class="step-btn" onclick="changeFare(500)">+</button>
+            </div>
+          </div>
+
+          <div class="toggle-row">
+            <span>قبول تلقائي لأول عرض بنفس السعر</span>
+            <input type="checkbox" id="autoAcceptCheck" style="width:auto;margin:0;transform:scale(1.2);" />
+          </div>
+
+          <button type="button" class="btn btn-primary" onclick="startBiddingRequest()">إرسال الطلب واستقبال العروض</button>
         </div>
-        <div>
-          <label for="adAuthorPhone">رقم الهاتف *</label>
-          <input id="adAuthorPhone" type="tel" placeholder="05XXXXXXXX" dir="ltr" />
+
+        <!-- المرحلة 2 و 3: بث الطلب، عدّاد، العروض المضادة من السواق/العمال -->
+        <div id="stageBidding" style="display:none;">
+          <div class="list-card" style="background:var(--primary-soft);border-color:#fdba74;margin-top:0;">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <strong style="font-size:13px;">⏳ جاري بث الطلب واستقبال العروض...</strong>
+              <span style="font-weight:900;color:var(--primary-dark);" id="biddingTimer">02:00</span>
+            </div>
+            <div style="font-size:11px;color:var(--muted);margin-top:4px;" id="biddingSummaryText"></div>
+            <div style="display:flex;gap:6px;margin-top:8px;">
+              <button type="button" class="btn btn-soft" style="flex:1;padding:7px;" onclick="bumpLiveFare(500)">رفع السعر +500 دج</button>
+              <button type="button" class="btn btn-red" style="padding:7px 12px;" onclick="cancelActiveTrip()">إلغاء الطلب</button>
+            </div>
+          </div>
+
+          <!-- أداة سريعة لتجربة/إرسال عرض سائق أو عامل أو الإدارة مباشرة في الجلسة -->
+          <div class="list-card">
+            <div style="font-weight:800;margin-bottom:6px;">إضافة عرض سائق / عامل (أو محاكاة عرض فوري)</div>
+            <div class="grid-2">
+              <input type="text" id="offerProviderName" placeholder="اسم السائق أو العامل" style="margin:0;" />
+              <input type="number" id="offerAmountInput" placeholder="السعر المقترح (دج)" style="margin:0;" />
+            </div>
+            <div style="height:6px;"></div>
+            <button type="button" class="btn btn-blue" style="width:100%;padding:8px;" onclick="submitCounterOffer()">إرسال عرض / عرض مضاد</button>
+          </div>
+
+          <div id="offersContainer"></div>
+        </div>
+
+        <!-- المرحلة 4: متابعة الرحلة الحية ومشاركة الموقع -->
+        <div id="stageActiveTrip" style="display:none;">
+          <div class="list-card" style="background:#f0fdf4;border-color:#86efac;margin-top:0;">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <strong style="font-size:14px;color:#166534;">✅ تم تأكيد العرض — الرحلة قيد المتابعة</strong>
+              <span style="font-weight:900;color:#166534;" id="activeTripPrice"></span>
+            </div>
+            <div style="font-size:12px;margin-top:4px;" id="activeTripProvider"></div>
+            <div style="font-size:11px;color:var(--muted);margin-top:2px;" id="activeTripRoute"></div>
+          </div>
+
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px;">
+            <button type="button" class="btn btn-green" onclick="shareLiveTrip()">📤 مشاركة الموقع حياً</button>
+            <button type="button" class="btn btn-blue" onclick="openQuickPage('admin')">💬 مراسلة الإدارة</button>
+          </div>
+
+          <div class="list-card">
+            <div style="font-weight:800;margin-bottom:6px;">مراسلة مباشرة مع الإدارة</div>
+            <div class="chat-stream" id="rideAdminChat"></div>
+            <form id="rideChatForm" style="display:flex;gap:6px;">
+              <input type="text" id="rideChatInput" placeholder="رسالة للإدارة..." style="margin:0;flex:1;" required />
+              <button type="submit" class="btn btn-blue" style="padding:8px 12px;">إرسال</button>
+            </form>
+          </div>
+
+          <button type="button" class="btn btn-red" style="width:100%;margin-top:8px;" onclick="cancelActiveTrip()">إنهاء / إلغاء الرحلة</button>
         </div>
       </div>
 
-      <div class="grid-2">
-        <div>
-          <label for="adFrom">من (نقطة الانطلاق) *</label>
-          <input id="adFrom" type="text" placeholder="مثال: البليدة" />
-        </div>
-        <div>
-          <label for="adTo">إلى (الوجهة المطلوبة) *</label>
-          <input id="adTo" type="text" placeholder="مثال: وهران" />
-        </div>
-      </div>
-
-      <div class="grid-2">
-        <div>
-          <label for="adNeedType">المطلوب في الإعلان</label>
-          <select id="adNeedType">
-            <option value="نبحث عن سائق مركبة">نبحث عن سائق مركبة</option>
-            <option value="نبحث عن سائق وعمال">نبحث عن سائق وعمال رفع</option>
-            <option value="نبحث عن عمال رفع وتنزيل">نبحث عن عمال رفع وتنزيل</option>
-          </select>
-        </div>
-        <div>
-          <label for="adBudget">الميزانية التقريبية (اختياري)</label>
-          <input id="adBudget" type="text" placeholder="مثال: 15000 دج" />
-        </div>
-      </div>
-
-      <label for="adDetails">تفاصيل الإعلان والرحلة *</label>
-      <textarea id="adDetails" rows="2" placeholder="مثال: رحلة نقل أثاث غرفة نوم وثلاجة، نبحث عن سائق متفرغ..."></textarea>
-
-      <button type="button" class="btn btn-primary" onclick="publishTripAd()">نشر الإعلان الآن</button>
-
-      <div id="tripAdsFeed" style="margin-top:14px;"></div>
-    </section>
-
-    <!-- 2. قسم الزبون: طلب ترحيل + خريطة + مراسلة الإدارة -->
-    <section class="card" id="secClient" style="display:none;">
-      <div id="clientRequestFormWrap">
-        <h2 class="sec-title"><span class="sec-dot"></span><span>طلب ترحيل مباشر مع الإدارة</span></h2>
-
+      <!-- 2. صفحة الإعلانات -->
+      <div class="sub-page" id="pageAds">
         <div class="grid-2">
-          <div>
-            <label for="cName">الاسم الكامل *</label>
-            <input id="cName" type="text" placeholder="الاسم واللقب" />
-          </div>
-          <div>
-            <label for="cPhone">رقم الهاتف *</label>
-            <input id="cPhone" type="tel" placeholder="05XXXXXXXX" dir="ltr" />
-          </div>
+          <input type="text" id="newAdFrom" placeholder="من (الولاية أو المكان) *" style="margin:0;" />
+          <input type="text" id="newAdTo" placeholder="إلى (الوجهة) *" style="margin:0;" />
         </div>
-
+        <div style="height:6px;"></div>
         <div class="grid-2">
-          <div>
-            <label for="cWilaya">الولاية (58 ولاية)</label>
-            <select id="cWilaya"></select>
-          </div>
-          <div>
-            <label for="cVehicle">حجم المركبة</label>
-            <select id="cVehicle">
-              <option value="Harbin">Harbin</option>
-              <option value="Fourgon">Fourgon</option>
-              <option value="Camion">Camion</option>
-            </select>
-          </div>
+          <input type="text" id="newAdAuthor" placeholder="اسمك *" style="margin:0;" />
+          <input type="tel" id="newAdPhone" placeholder="رقم الهاتف *" dir="ltr" style="margin:0;" />
         </div>
-
-        <label for="cPickup">نقطة الانطلاق *</label>
-        <input id="cPickup" type="text" placeholder="نقطة الانطلاق" />
-
-        <label for="cDropoff">نقطة الوصول *</label>
-        <input id="cDropoff" type="text" placeholder="نقطة الوصول" />
-
-        <label for="cNotes">ملاحظات وتفاصيل الأثاث</label>
-        <textarea id="cNotes" rows="2" placeholder="تفاصيل إضافية..."></textarea>
-
-        <button type="button" class="btn btn-primary" onclick="submitOrder()">إرسال الطلب ومتابعته</button>
+        <div style="height:6px;"></div>
+        <textarea id="newAdNote" rows="2" placeholder="تفاصيل الترحيل أو البحث عن سائق / عمال..."></textarea>
+        <button type="button" class="btn btn-primary" onclick="createAdPost()">نشر إعلان رحلة</button>
+        <div id="adsListContainer"></div>
       </div>
 
-      <!-- مساحة الزبون النشطة والخريطة ومراسلة الإدارة -->
-      <div id="clientActiveWorkspace" style="display:none;">
-        <div class="workspace-banner">
-          <div class="item-head">
-            <div>
-              <div style="font-weight:900;font-size:14px;" id="clientActiveTitle">حالة طلبك مع الإدارة</div>
-              <div style="font-size:12px;color:#64748b;" id="clientActiveSub">المعاملة والمتابعة تتم مع الإدارة</div>
-            </div>
-            <button type="button" class="btn btn-soft" onclick="resetClientView()">طلب جديد / تغيير الرقم</button>
-          </div>
+      <!-- 3. صفحة حساب السائق / العامل -->
+      <div class="sub-page" id="pageStaff">
+        <div class="toggle-row">
+          <span>حالة التوفر لاستقبال الطلبات</span>
+          <button type="button" class="btn btn-green" style="padding:6px 12px;" id="staffOnlineBtn" onclick="toggleStaffOnline()">متصل (Online)</button>
         </div>
-
-        <div style="font-weight:800;font-size:13px;">خريطة الموقع ومتابعة الإدارة والسائقين</div>
-        <div id="clientMap" class="map-box"></div>
-        <div class="item-actions" style="margin-top:0;">
-          <button type="button" class="btn btn-green" onclick="refreshGps(true)">تحديث موقعي GPS</button>
+        <div class="grid-2">
+          <input type="text" id="staffProfileName" placeholder="الاسم الكامل" style="margin:0;" />
+          <input type="tel" id="staffProfilePhone" placeholder="رقم الهاتف" dir="ltr" style="margin:0;" />
         </div>
+        <div style="height:6px;"></div>
+        <select id="staffProfileRole">
+          <option value="سائق مركبة">سائق مركبة (Harbin / Fourgon / Camion)</option>
+          <option value="عامل رفع وتنزيل">عامل رفع وتنزيل</option>
+        </select>
+        <button type="button" class="btn btn-blue" style="width:100%;" onclick="saveStaffProfile()">حفظ بياناتي وتحديث موقعي</button>
+        <div id="staffIncomingOrders"></div>
+      </div>
 
-        <div style="margin-top:12px;border-top:1px solid var(--border);padding-top:10px;">
-          <div class="item-head" style="margin-bottom:6px;">
-            <strong style="font-size:13px;">المحادثة المباشرة مع الإدارة</strong>
-            <button type="button" class="btn btn-soft" onclick="pullFromCloud()">تحديث</button>
+      <!-- 4. صفحة الإدارة -->
+      <div class="sub-page" id="pageAdmin">
+        <div id="adminGateBox">
+          <input type="password" id="adminPassCode" placeholder="كلمة سر الإدارة" autocomplete="off" />
+          <button type="button" class="btn btn-primary" onclick="unlockAdmin()">دخول لوحة الإدارة</button>
+        </div>
+        <div id="adminPanelBody" style="display:none;">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+            <strong style="font-size:13px;">متابعة الطلبات والرسائل</strong>
+            <button type="button" class="btn btn-soft" style="padding:5px 10px;font-size:11px;" onclick="syncCloud()">مزامنة الآن</button>
           </div>
-          <div class="chat-box" id="clientAdminChatBox"></div>
-          <form id="clientAdminChatForm" style="display:flex;gap:8px;">
-            <input id="clientAdminChatInput" type="text" placeholder="اكتب رسالتك للإدارة..." style="margin:0;flex:1;" required />
-            <button type="submit" class="btn btn-blue">إرسال للإدارة</button>
+          <div class="chat-stream" id="adminChatStream"></div>
+          <form id="adminReplyForm" style="display:flex;gap:6px;">
+            <input type="text" id="adminReplyInput" placeholder="رد الإدارة..." style="margin:0;flex:1;" required />
+            <button type="submit" class="btn btn-blue" style="padding:8px 12px;">إرسال</button>
           </form>
+          <div id="adminTripsList"></div>
         </div>
       </div>
-    </section>
-
-    <!-- 3. قسم العمال والسواق: تسجيل/دخول -> ينتقل مباشرة لواجهة الانتظار والخريطة والمراسلة -->
-    <section class="card" id="secStaff" style="display:none;">
-      <div id="staffAuthFormsWrap">
-        <div class="sub-tabs">
-          <button type="button" class="sub-tab active" id="subTabLogin" onclick="setStaffSubTab('login')">تسجيل الدخول</button>
-          <button type="button" class="sub-tab" id="subTabRegister" onclick="setStaffSubTab('register')">تسجيل حساب جديد</button>
-          <button type="button" class="sub-tab" id="subTabRecover" onclick="setStaffSubTab('recover')">استرجاع كلمة السر</button>
-        </div>
-
-        <div id="staffLoginPanel">
-          <h2 class="sec-title"><span class="sec-dot"></span><span>دخول السائقين والعمال</span></h2>
-          <label for="loginPhone">رقم الهاتف</label>
-          <input id="loginPhone" type="tel" placeholder="06XXXXXXXX" dir="ltr" />
-          <label for="loginPass">كلمة السر</label>
-          <input id="loginPass" type="password" placeholder="أدخل كلمة السر" autocomplete="off" />
-          <button type="button" class="btn btn-primary" onclick="staffLoginAction()">دخول إلى حسابي</button>
-        </div>
-
-        <div id="staffRegisterPanel" style="display:none;">
-          <h2 class="sec-title"><span class="sec-dot"></span><span>تسجيل عامل أو سائق جديد</span></h2>
-          <div class="grid-2">
-            <div>
-              <label for="regName">الاسم الكامل *</label>
-              <input id="regName" type="text" placeholder="الاسم واللقب" />
-            </div>
-            <div>
-              <label for="regPhone">رقم الهاتف *</label>
-              <input id="regPhone" type="tel" placeholder="06XXXXXXXX" dir="ltr" />
-            </div>
-          </div>
-          <div class="grid-2">
-            <div>
-              <label for="regRole">الصفة</label>
-              <select id="regRole">
-                <option value="driver">سائق مركبة (Harbin / Fourgon / Camion)</option>
-                <option value="worker">عامل رفع وتنزيل</option>
-              </select>
-            </div>
-            <div>
-              <label for="regWilaya">الولاية</label>
-              <select id="regWilaya"></select>
-            </div>
-          </div>
-          <div class="grid-2">
-            <div>
-              <label for="regVehicle">تفاصيل المركبة أو الخبرة</label>
-              <input id="regVehicle" type="text" placeholder="مثال: Harbin / خبرة 4 سنوات" />
-            </div>
-            <div>
-              <label for="regPass">إنشاء كلمة سر *</label>
-              <input id="regPass" type="password" placeholder="كلمة سر خاصة بك" autocomplete="new-password" />
-            </div>
-          </div>
-          <button type="button" id="btnSaveAndRegister" class="btn btn-green" style="width:100%;padding:11px;" onclick="staffRegisterAction()">حفظ المعلومات وإنشاء الحساب</button>
-        </div>
-
-        <div id="staffRecoverPanel" style="display:none;">
-          <h2 class="sec-title"><span class="sec-dot"></span><span>طلب استرجاع كلمة السر من الإدارة</span></h2>
-          <label for="recPhone">رقم الهاتف المسجل *</label>
-          <input id="recPhone" type="tel" placeholder="06XXXXXXXX" dir="ltr" />
-          <label for="recNote">معلومة تأكيد للإدارة</label>
-          <input id="recNote" type="text" placeholder="مثال: نسيت كلمة السر - ولاية البليدة" />
-          <button type="button" class="btn btn-amber" style="width:100%;padding:11px;" onclick="sendPasswordRecoveryRequest()">إرسال طلب الاسترجاع للإدارة</button>
-          <div id="recStatusBox" style="margin-top:8px;font-size:12px;"></div>
-        </div>
-      </div>
-
-      <!-- واجهة السائق / العامل الكاملة بعد الدخول أو التسجيل -->
-      <div id="staffActiveWorkspace" style="display:none;">
-        <div class="workspace-banner">
-          <div class="item-head">
-            <div>
-              <div style="font-weight:900;font-size:15px;" id="staffActiveName">حساب العضو</div>
-              <div style="font-size:12px;color:#16a34a;font-weight:800;" id="staffWaitingStatus">⏳ في انتظار تنسيق الإدارة والإعلانات</div>
-              <div style="font-size:12px;color:#64748b;" id="staffActiveMeta"></div>
-            </div>
-            <button type="button" class="btn btn-red" onclick="staffLogoutAction()">تسجيل الخروج</button>
-          </div>
-        </div>
-
-        <div style="font-weight:800;font-size:13px;">خريطة موقعي المباشر (GPS)</div>
-        <div id="staffMap" class="map-box"></div>
-        <div class="item-actions" style="margin-top:0;">
-          <button type="button" class="btn btn-green" onclick="refreshGps(true)">تحديث موقعي على الخريطة</button>
-          <button type="button" class="btn btn-soft" onclick="setSection('ads')">تصفح الإعلانات والتعليق</button>
-        </div>
-
-        <div style="margin-top:12px;border-top:1px solid var(--border);padding-top:10px;">
-          <div class="item-head" style="margin-bottom:6px;">
-            <strong style="font-size:13px;">التواصل المباشر مع الإدارة</strong>
-            <button type="button" class="btn btn-soft" onclick="pullFromCloud()">تحديث</button>
-          </div>
-          <div class="chat-box" id="staffAdminChatBox"></div>
-          <form id="staffAdminChatForm" style="display:flex;gap:8px;">
-            <input id="staffAdminChatInput" type="text" placeholder="اكتب رسالتك للإدارة..." style="margin:0;flex:1;" required />
-            <button type="submit" class="btn btn-blue">إرسال للإدارة</button>
-          </form>
-        </div>
-      </div>
-    </section>
-
-    <!-- 4. لوحة الإدارة: مراقبة الخريطة، الإعلانات، العمال والسواق، الطلبات، وكلمات السر -->
-    <section class="card" id="secAdmin" style="display:none;">
-      <div id="adminLockBox">
-        <h2 class="sec-title"><span class="sec-dot"></span><span>دخول لوحة الإدارة</span></h2>
-        <p style="margin:0 0 10px;font-size:12px;color:#64748b;">أدخل كلمة سر الإدارة لفتح لوحة المراقبة والتتبع.</p>
-        <form id="adminAuthForm">
-          <label for="adminPassInput">كلمة سر الإدارة</label>
-          <input id="adminPassInput" type="password" placeholder="••••••••••••" autocomplete="off" required />
-          <button type="submit" class="btn btn-primary">فتح لوحة الإدارة</button>
-        </form>
-      </div>
-
-      <div id="adminDashboardContent" style="display:none;">
-        <div class="item-head" style="margin-bottom:8px;">
-          <h2 class="sec-title" style="margin:0;"><span class="sec-dot"></span><span>لوحة الإدارة والمراقبة</span></h2>
-          <div style="display:flex;gap:6px;">
-            <button type="button" class="btn btn-soft" onclick="clearAdminNotifs()">تصفير الإشعارات</button>
-            <button type="button" class="btn btn-red" onclick="lockAdminPanel()">قفل اللوحة</button>
-          </div>
-        </div>
-
-        <div id="adminAlertsBox" style="margin-bottom:10px;"></div>
-
-        <div class="sub-tabs">
-          <button type="button" class="sub-tab active" id="admTabMap" onclick="setAdminTab('map')">خريطة المراقبة</button>
-          <button type="button" class="sub-tab" id="admTabStaff" onclick="setAdminTab('staff')">السواق والعمال</button>
-          <button type="button" class="sub-tab" id="admTabOrders" onclick="setAdminTab('orders')">الطلبات والربط</button>
-          <button type="button" class="sub-tab" id="admTabRecovery" onclick="setAdminTab('recovery')">كلمات السر</button>
-        </div>
-
-        <div id="admPanelMap">
-          <div class="item-head">
-            <strong style="font-size:13px;">خريطة متابعة السائقين والعمال والزبون</strong>
-            <button type="button" class="btn btn-green" onclick="refreshGps(true)">تحديث المواقع</button>
-          </div>
-          <div id="adminLiveMap" class="map-box"></div>
-          <div id="adminDriversGpsList"></div>
-        </div>
-
-        <div id="admPanelStaff" style="display:none;">
-          <div id="adminStaffList"></div>
-        </div>
-
-        <div id="admPanelOrders" style="display:none;">
-          <div id="adminOrdersList"></div>
-        </div>
-
-        <div id="admPanelRecovery" style="display:none;">
-          <div id="adminRecoveryList"></div>
-        </div>
-      </div>
-    </section>
-  </main>
-
-  <!-- نافذة محادثة فردية للإدارة مع أي شخص -->
-  <div id="dmPersonModal">
-    <div class="dm-modal-box">
-      <div class="item-head" style="border-bottom:1px solid var(--border);padding-bottom:8px;">
-        <strong id="dmModalTitle" style="font-size:13px;">محادثة مع الإدارة</strong>
-        <button type="button" class="btn btn-red" onclick="closePersonModal()">إغلاق</button>
-      </div>
-      <div class="chat-box" id="dmModalLog" style="margin-top:8px;"></div>
-      <form id="dmModalForm" style="display:flex;gap:6px;">
-        <input id="dmModalInput" type="text" placeholder="اكتب رسالة من الإدارة..." style="margin:0;flex:1;" required />
-        <button type="submit" class="btn btn-blue">إرسال</button>
-      </form>
     </div>
   </div>
-
-  <script>
-    (function () {
-      const WORKER_URL = "https://demovdz.rabahhe337.workers.dev";
-      const DB_KEY = "demov_local_db_v3";
-      const CHATS_KEY = "demov_private_chats_by_person";
-      const ORDERS_KEY = "demov_move_orders";
-      const ADS_KEY = "demov_trip_ads_list";
-      const STAFF_KEY = "demov_staff_accounts";
-      const REC_KEY = "demov_password_recovery_requests";
-      const NOTIFS_KEY = "demov_admin_notifications";
-      const GPS_KEY = "demov_live_gps_coords";
-      const DRIVERS_GPS_KEY = "demov_drivers_live_gps";
-      const PHONE_KEY = "demov_active_user_phone";
-      const ADMIN_PASS_CODE = "rabah04191996";
-
-      const WILAYAS = [
-        "01 - أدرار", "02 - الشلف", "03 - الأغواط", "04 - أم البواقي", "05 - باتنة",
-        "06 - بجاية", "07 - بسكرة", "08 - بشار", "09 - البليدة", "10 - البويرة",
-        "11 - تمنراست", "12 - تبسة", "13 - تلمسان", "14 - تيارت", "15 - تيزي وزو",
-        "16 - الجزائر", "17 - الجلفة", "18 - جيجل", "19 - سطيف", "20 - سعيدة",
-        "21 - سكيكدة", "22 - سيدي بلعباس", "23 - عنابة", "24 - قالمة", "25 - قسنطينة",
-        "26 - المدية", "27 - مستغانم", "28 - المسيلة", "29 - معسكر", "30 - ورقلة",
-        "31 - وهران", "32 - البيض", "33 - إليزي", "34 - برج بوعريريج", "35 - بومرداس",
-        "36 - الطارف", "37 - تندوف", "38 - تيسمسيلت", "39 - الوادي", "40 - خنشلة",
-        "41 - سوق أهراس", "42 - تيبازة", "43 - ميلة", "44 - عين الدفلى", "45 - النعامة",
-        "46 - عين تموشنت", "47 - غرداية", "48 - غيليزان", "49 - تيميمون", "50 - برج باجي مختار",
-        "51 - أولاد جلال", "52 - بني عباس", "53 - إن صالح", "54 - إن قزام", "55 - تقرت",
-        "56 - جانت", "57 - المغير", "58 - المنيعة"
-      ];
-
-      let currentSection = "ads";
-      let adminUnlocked = false;
-      let loggedStaffPhone = "";
-      let clientModeActive = false;
-      let modalTargetPhone = "";
-      let isPulling = false;
-      let watchId = null;
-      let lastNotifCount = 0;
-
-      const maps = { client: null, staff: null, admin: null };
-      const layers = { client: null, staff: null, admin: null };
-
-      function parseJson(raw, fb) {
-        try {
-          const v = JSON.parse(raw);
-          return v !== null && v !== undefined ? v : fb;
-        } catch (e) {
-          return fb;
-        }
-      }
-
-      function isTyping() {
-        const el = document.activeElement;
-        if (!el) return false;
-        return ["INPUT", "TEXTAREA", "SELECT"].includes(el.tagName) || el.isContentEditable;
-      }
-
-      function cleanPhone(v) {
-        return String(v || "").replace(/\D+/g, "");
-      }
-
-      function nowTime() {
-        return new Date().toLocaleTimeString("ar-DZ", { hour: "2-digit", minute: "2-digit" });
-      }
-
-      function toast(msg) {
-        const el = document.getElementById("dmToast");
-        if (!el) return;
-        el.textContent = msg;
-        el.style.display = "block";
-        clearTimeout(window._dmToastT);
-        window._dmToastT = setTimeout(() => { el.style.display = "none"; }, 2200);
-      }
-
-      function playAlertTone() {
-        try {
-          const Ctx = window.AudioContext || window.webkitAudioContext;
-          if (!Ctx) return;
-          const ctx = new Ctx();
-          const osc = ctx.createOscillator();
-          const gain = ctx.createGain();
-          osc.type = "sine";
-          osc.frequency.setValueAtTime(880, ctx.currentTime);
-          gain.gain.setValueAtTime(0.08, ctx.currentTime);
-          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.18);
-          osc.connect(gain);
-          gain.connect(ctx.destination);
-          osc.start();
-          osc.stop(ctx.currentTime + 0.19);
-        } catch (e) {}
-      }
-
-      function getDb() {
-        return parseJson(localStorage.getItem(DB_KEY), {}) || {};
-      }
-
-      function setDbLocal(obj) {
-        isPulling = true;
-        localStorage.setItem(DB_KEY, JSON.stringify(obj));
-        isPulling = false;
-      }
-
-      function pushCloudBackground(payload) {
-        fetch(`${WORKER_URL}?key=${encodeURIComponent(DB_KEY)}`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(payload)
-        }).catch(() => {});
-      }
-
-      function saveDbFast(obj) {
-        const payload = { ...obj, _ts: Date.now() };
-        setDbLocal(payload);
-        pushCloudBackground(payload);
-      }
-
-      function addAdminNotification(db, text) {
-        const list = Array.isArray(db[NOTIFS_KEY]) ? db[NOTIFS_KEY] : [];
-        list.unshift({
-          id: "ntf_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
-          text,
-          time: nowTime()
-        });
-        db[NOTIFS_KEY] = list.slice(0, 30);
-      }
-
-      function renderBubble(m) {
-        const isAdmin = m.sender === "الإدارة" || m.isAdmin === true;
-        return `
-          <div class="${isAdmin ? "msg-admin" : "msg-sender"}">
-            <div class="msg-meta">${m.sender || "رسالة"} • ${m.time || ""}</div>
-            <div>${m.text}</div>
-          </div>`;
-      }
-
-      function ensureMap(key, elId, centerCoords) {
-        if (!window.L) return null;
-        const el = document.getElementById(elId);
-        if (!el || el.offsetParent === null) return null;
-        if (!maps[key]) {
-          maps[key] = L.map(elId, { zoomControl: true }).setView(centerCoords || [36.7538, 3.0588], 12);
-          L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-            maxZoom: 19,
-            attribution: "&copy; OSM"
-          }).addTo(maps[key]);
-          layers[key] = L.layerGroup().addTo(maps[key]);
-        }
-        setTimeout(() => {
-          if (maps[key]) maps[key].invalidateSize();
-        }, 120);
-        return maps[key];
-      }
-
-      function updateMapsFromDb(db) {
-        const myGps = parseJson(localStorage.getItem(GPS_KEY), null);
-        const defaultCenter = myGps && myGps.lat && myGps.lng ? [myGps.lat, myGps.lng] : [36.7538, 3.0588];
-        const gpsMap = db[DRIVERS_GPS_KEY] && typeof db[DRIVERS_GPS_KEY] === "object" ? db[DRIVERS_GPS_KEY] : {};
-        const staff = Array.isArray(db[STAFF_KEY]) ? db[STAFF_KEY] : [];
-        const orders = Array.isArray(db[ORDERS_KEY]) ? db[ORDERS_KEY] : [];
-
-        // خريطة الزبون
-        if (currentSection === "client" && clientModeActive) {
-          const m = ensureMap("client", "clientMap", defaultCenter);
-          if (m && layers.client) {
-            layers.client.clearLayers();
-            if (myGps && myGps.lat && myGps.lng) {
-              L.marker([myGps.lat, myGps.lng]).addTo(layers.client).bindPopup("📍 موقعي الحالي (الزبون)");
-            }
-            const activeP = cleanPhone(localStorage.getItem(PHONE_KEY));
-            const myOrd = orders.find((o) => cleanPhone(o.phone) === activeP);
-            if (myOrd && myOrd.assignedDriverPhone) {
-              const drv = staff.find((s) => cleanPhone(s.phone) === cleanPhone(myOrd.assignedDriverPhone));
-              const dLoc = gpsMap[cleanPhone(myOrd.assignedDriverPhone)];
-              if (dLoc && dLoc.lat && dLoc.lng) {
-                L.marker([dLoc.lat, dLoc.lng]).addTo(layers.client)
-                  .bindPopup(`🚚 السائق: ${drv ? drv.name : myOrd.assignedDriverPhone}`).openPopup();
-                m.setView([dLoc.lat, dLoc.lng], 13);
-              }
-            } else if (myGps && myGps.lat && myGps.lng) {
-              m.setView([myGps.lat, myGps.lng], 13);
-            }
-          }
-        }
-
-        // خريطة السائق أو العامل
-        if (currentSection === "staff" && loggedStaffPhone) {
-          const m = ensureMap("staff", "staffMap", defaultCenter);
-          if (m && layers.staff) {
-            layers.staff.clearLayers();
-            const dLoc = gpsMap[loggedStaffPhone] || myGps;
-            if (dLoc && dLoc.lat && dLoc.lng) {
-              L.marker([dLoc.lat, dLoc.lng]).addTo(layers.staff).bindPopup("🚚 موقعي المباشر").openPopup();
-              m.setView([dLoc.lat, dLoc.lng], 13);
-            }
-          }
-        }
-
-        // خريطة مراقبة الإدارة لجميع السائقين والعمال
-        if (currentSection === "admin" && adminUnlocked) {
-          const m = ensureMap("admin", "adminLiveMap", defaultCenter);
-          if (m && layers.admin) {
-            layers.admin.clearLayers();
-            const bounds = [];
-            if (myGps && myGps.lat && myGps.lng) {
-              L.marker([myGps.lat, myGps.lng]).addTo(layers.admin).bindPopup("🛡️ موقع الإدارة / الجهاز");
-              bounds.push([myGps.lat, myGps.lng]);
-            }
-            Object.keys(gpsMap).forEach((p) => {
-              const loc = gpsMap[p];
-              if (loc && typeof loc.lat === "number" && typeof loc.lng === "number") {
-                const person = staff.find((s) => cleanPhone(s.phone) === cleanPhone(p));
-                const label = person
-                  ? `${person.role === "driver" ? "🚚 سائق" : "👷 عامل"}: ${person.name} (${person.phone})`
-                  : `📍 عضو: ${p}`;
-                L.marker([loc.lat, loc.lng]).addTo(layers.admin).bindPopup(label);
-                bounds.push([loc.lat, loc.lng]);
-              }
-            });
-            if (bounds.length > 1) m.fitBounds(bounds, { padding: [25, 25] });
-            else if (bounds.length === 1) m.setView(bounds[0], 13);
-          }
-        }
-      }
-
-      window.clearAdminNotifs = function () {
-        if (!adminUnlocked) return;
-        const db = getDb();
-        db[NOTIFS_KEY] = [];
-        lastNotifCount = 0;
-        saveDbFast(db);
-        renderAll();
-        toast("تم تصفير الإشعارات.");
-      };
-
-      function syncAdminGate() {
-        document.getElementById("adminLockBox").style.display = adminUnlocked ? "none" : "block";
-        document.getElementById("adminDashboardContent").style.display = adminUnlocked ? "block" : "none";
-      }
-
-      window.lockAdminPanel = function () {
-        adminUnlocked = false;
-        const inp = document.getElementById("adminPassInput");
-        if (inp) inp.value = "";
-        syncAdminGate();
-        toast("تم قفل لوحة الإدارة.");
-      };
-
-      window.enterFromWelcome = function () {
-        document.getElementById("welcomeScreen").style.display = "none";
-      };
-
-      window.openWelcome = function () {
-        document.getElementById("welcomeScreen").style.display = "flex";
-      };
-
-      window.setSection = function (sec) {
-        currentSection = sec;
-        document.getElementById("secAds").style.display = sec === "ads" ? "block" : "none";
-        document.getElementById("secClient").style.display = sec === "client" ? "block" : "none";
-        document.getElementById("secStaff").style.display = sec === "staff" ? "block" : "none";
-        document.getElementById("secAdmin").style.display = sec === "admin" ? "block" : "none";
-
-        document.getElementById("navAds").classList.toggle("active", sec === "ads");
-        document.getElementById("navClient").classList.toggle("active", sec === "client");
-        document.getElementById("navStaff").classList.toggle("active", sec === "staff");
-        document.getElementById("navAdmin").classList.toggle("active", sec === "admin");
-
-        if (sec === "admin") syncAdminGate();
-        renderAll();
-      };
-
-      window.setStaffSubTab = function (tab) {
-        document.getElementById("staffLoginPanel").style.display = tab === "login" ? "block" : "none";
-        document.getElementById("staffRegisterPanel").style.display = tab === "register" ? "block" : "none";
-        document.getElementById("staffRecoverPanel").style.display = tab === "recover" ? "block" : "none";
-        document.getElementById("subTabLogin").classList.toggle("active", tab === "login");
-        document.getElementById("subTabRegister").classList.toggle("active", tab === "register");
-        document.getElementById("subTabRecover").classList.toggle("active", tab === "recover");
-      };
-
-      window.setAdminTab = function (tab) {
-        if (!adminUnlocked) return;
-        document.getElementById("admPanelMap").style.display = tab === "map" ? "block" : "none";
-        document.getElementById("admPanelStaff").style.display = tab === "staff" ? "block" : "none";
-        document.getElementById("admPanelOrders").style.display = tab === "orders" ? "block" : "none";
-        document.getElementById("admPanelRecovery").style.display = tab === "recovery" ? "block" : "none";
-
-        document.getElementById("admTabMap").classList.toggle("active", tab === "map");
-        document.getElementById("admTabStaff").classList.toggle("active", tab === "staff");
-        document.getElementById("admTabOrders").classList.toggle("active", tab === "orders");
-        document.getElementById("admTabRecovery").classList.toggle("active", tab === "recovery");
-        renderAll();
-      };
-
-      window.publishTripAd = function () {
-        const authorName = document.getElementById("adAuthorName").value.trim();
-        const authorPhone = cleanPhone(document.getElementById("adAuthorPhone").value);
-        const fromPlace = document.getElementById("adFrom").value.trim();
-        const toPlace = document.getElementById("adTo").value.trim();
-        const needType = document.getElementById("adNeedType").value;
-        const budget = document.getElementById("adBudget").value.trim();
-        const details = document.getElementById("adDetails").value.trim();
-
-        if (!authorName || !authorPhone || !fromPlace || !toPlace || !details) {
-          toast("يرجى ملء الاسم ورقم الهاتف ومن وإلى وتفاصيل الإعلان.");
-          return;
-        }
-
-        const db = getDb();
-        const ads = Array.isArray(db[ADS_KEY]) ? db[ADS_KEY] : [];
-        ads.unshift({
-          id: "ad_" + Date.now(),
-          authorName,
-          authorPhone,
-          fromPlace,
-          toPlace,
-          needType,
-          budget,
-          details,
-          time: nowTime(),
-          comments: []
-        });
-        db[ADS_KEY] = ads;
-        addAdminNotification(db, `إعلان جديد من ${authorName}: من ${fromPlace} إلى ${toPlace}`);
-        localStorage.setItem(PHONE_KEY, authorPhone);
-        document.getElementById("adDetails").value = "";
-
-        saveDbFast(db);
-        renderAll();
-        toast("تم نشر الإعلان وفتح التعليقات للسائقين والعمال.");
-      };
-
-      window.addAdComment = function (adId) {
-        const inp = document.getElementById("cmtInp_" + adId);
-        const authorInp = document.getElementById("cmtName_" + adId);
-        if (!inp) return;
-        const text = inp.value.trim();
-        if (!text) return;
-
-        const db = getDb();
-        const staff = Array.isArray(db[STAFF_KEY]) ? db[STAFF_KEY] : [];
-        const me = loggedStaffPhone ? staff.find((s) => cleanPhone(s.phone) === loggedStaffPhone) : null;
-        const commenter = me
-          ? `${me.name} (${me.role === "driver" ? "سائق" : "عامل"})`
-          : (authorInp && authorInp.value.trim()) || "سائق / عامل";
-
-        const ads = Array.isArray(db[ADS_KEY]) ? db[ADS_KEY] : [];
-        const ad = ads.find((x) => x.id === adId);
-        if (ad) {
-          ad.comments = Array.isArray(ad.comments) ? ad.comments : [];
-          ad.comments.push({
-            id: "cmt_" + Date.now(),
-            author: commenter,
-            text,
-            time: nowTime()
-          });
-          addAdminNotification(db, `تعليق جديد على إعلان (${ad.fromPlace} ← ${ad.toPlace}) من ${commenter}`);
-        }
-        db[ADS_KEY] = ads;
-        inp.value = "";
-        saveDbFast(db);
-        renderAll();
-        toast("تم إضافة تعليقك على الإعلان.");
-      };
-
-      window.submitOrder = function () {
-        const name = document.getElementById("cName").value.trim();
-        const phone = cleanPhone(document.getElementById("cPhone").value);
-        const wilaya = document.getElementById("cWilaya").value;
-        const vehicle = document.getElementById("cVehicle").value;
-        const pickup = document.getElementById("cPickup").value.trim();
-        const dropoff = document.getElementById("cDropoff").value.trim();
-        const notes = document.getElementById("cNotes").value.trim();
-
-        if (!name || !phone || !pickup || !dropoff) {
-          toast("يرجى ملء الاسم ورقم الهاتف ونقطتي الانطلاق والوصول.");
-          return;
-        }
-
-        const db = getDb();
-        const orders = Array.isArray(db[ORDERS_KEY]) ? db[ORDERS_KEY] : [];
-        orders.unshift({
-          id: "ord_" + Date.now(),
-          name, phone, wilaya, vehicle, pickup, dropoff, notes,
-          status: "قيد متابعة الإدارة",
-          assignedDriverPhone: "",
-          time: nowTime()
-        });
-        db[ORDERS_KEY] = orders;
-
-        const chats = db[CHATS_KEY] && typeof db[CHATS_KEY] === "object" ? db[CHATS_KEY] : {};
-        chats[phone] = Array.isArray(chats[phone]) ? chats[phone] : [];
-        chats[phone].push({
-          id: "m_" + Date.now(),
-          sender: name,
-          isAdmin: false,
-          text: `طلب ترحيل (${vehicle}) من ${pickup} إلى ${dropoff}`,
-          time: nowTime()
-        });
-        db[CHATS_KEY] = chats;
-
-        addAdminNotification(db, `طلب ترحيل جديد من ${name} (${phone})`);
-        localStorage.setItem(PHONE_KEY, phone);
-        clientModeActive = true;
-
-        saveDbFast(db);
-        renderAll();
-        refreshGps(false);
-        toast("تم إرسال الطلب، يمكنك متابعته والتواصل مع الإدارة.");
-      };
-
-      window.resetClientView = function () {
-        clientModeActive = false;
-        renderAll();
-      };
-
-      window.staffRegisterAction = function () {
-        const name = document.getElementById("regName").value.trim();
-        const phone = cleanPhone(document.getElementById("regPhone").value);
-        const role = document.getElementById("regRole").value;
-        const wilaya = document.getElementById("regWilaya").value;
-        const vehicle = document.getElementById("regVehicle").value.trim();
-        const password = document.getElementById("regPass").value;
-
-        if (!name || !phone || !password) {
-          toast("يرجى إدخال الاسم ورقم الهاتف وكلمة السر.");
-          return;
-        }
-
-        const db = getDb();
-        const staff = Array.isArray(db[STAFF_KEY]) ? db[STAFF_KEY] : [];
-        const account = {
-          id: "st_" + Date.now(),
-          name, phone, role, wilaya, vehicle, password,
-          status: "نشط - بالانتظار",
-          createdAt: nowTime()
-        };
-
-        const idx = staff.findIndex((x) => cleanPhone(x.phone) === phone);
-        if (idx >= 0) staff[idx] = { ...staff[idx], ...account };
-        else staff.unshift(account);
-        db[STAFF_KEY] = staff;
-
-        addAdminNotification(db, `تسجيل ${role === "driver" ? "سائق" : "عامل"}: ${name} (${phone})`);
-        loggedStaffPhone = phone;
-        document.getElementById("regPass").value = "";
-        localStorage.setItem(PHONE_KEY, phone);
-
-        saveDbFast(db);
-        renderAll();
-        refreshGps(true);
-        toast("تم إنشاء الحساب ونقلك إلى واجهة الانتظار والخريطة.");
-      };
-
-      window.staffLoginAction = function () {
-        const phone = cleanPhone(document.getElementById("loginPhone").value);
-        const pass = document.getElementById("loginPass").value;
-        if (!phone || !pass) {
-          toast("أدخل رقم الهاتف وكلمة السر.");
-          return;
-        }
-
-        const db = getDb();
-        const staff = Array.isArray(db[STAFF_KEY]) ? db[STAFF_KEY] : [];
-        const found = staff.find((x) => cleanPhone(x.phone) === phone);
-
-        if (!found) {
-          toast("هذا الرقم غير مسجل بعد، يمكنك إنشاء حساب جديد.");
-          return;
-        }
-        if (found.password !== pass) {
-          toast("كلمة السر غير صحيحة.");
-          return;
-        }
-
-        loggedStaffPhone = phone;
-        document.getElementById("loginPass").value = "";
-        localStorage.setItem(PHONE_KEY, phone);
-        renderAll();
-        refreshGps(true);
-        toast("تم الدخول بنجاح إلى واجهة الانتظار.");
-      };
-
-      window.staffLogoutAction = function () {
-        loggedStaffPhone = "";
-        renderAll();
-        toast("تم تسجيل الخروج.");
-      };
-
-      window.sendPasswordRecoveryRequest = function () {
-        const phone = cleanPhone(document.getElementById("recPhone").value);
-        const note = document.getElementById("recNote").value.trim();
-        if (!phone) {
-          toast("أدخل رقم الهاتف أولاً.");
-          return;
-        }
-
-        const db = getDb();
-        const reqs = Array.isArray(db[REC_KEY]) ? db[REC_KEY] : [];
-        reqs.unshift({
-          id: "rec_" + Date.now(),
-          phone,
-          note: note || "طلب استرجاع كلمة السر",
-          status: "بانتظار الإدارة",
-          adminReply: "",
-          time: nowTime()
-        });
-        db[REC_KEY] = reqs;
-        addAdminNotification(db, `طلب استرجاع كلمة سر للرقم ${phone}`);
-        saveDbFast(db);
-        renderAll();
-        toast("تم إرسال طلب الاسترجاع للإدارة.");
-      };
-
-      window.assignDriverToOrder = function (orderId) {
-        if (!adminUnlocked) return;
-        const sel = document.getElementById("assignSel_" + orderId);
-        if (!sel || !sel.value) {
-          toast("اختر سائقاً أو عاملاً للربط.");
-          return;
-        }
-        const db = getDb();
-        const orders = Array.isArray(db[ORDERS_KEY]) ? db[ORDERS_KEY] : [];
-        const ord = orders.find((o) => o.id === orderId);
-        if (ord) {
-          ord.assignedDriverPhone = cleanPhone(sel.value);
-          ord.status = "مرتبط بسائق عبر الإدارة";
-          const chats = db[CHATS_KEY] && typeof db[CHATS_KEY] === "object" ? db[CHATS_KEY] : {};
-          const p = cleanPhone(ord.phone);
-          chats[p] = Array.isArray(chats[p]) ? chats[p] : [];
-          chats[p].push({
-            id: "m_" + Date.now(),
-            sender: "الإدارة",
-            isAdmin: true,
-            text: `تم ربط طلبك بالسائق رقم ${ord.assignedDriverPhone} ومتابعة الخريطة من الإدارة.`,
-            time: nowTime()
-          });
-          db[CHATS_KEY] = chats;
-        }
-        db[ORDERS_KEY] = orders;
-        saveDbFast(db);
-        renderAll();
-        toast("تم ربط الطلب وتحديث الخريطة.");
-      };
-
-      window.openPersonModal = function (phone, label) {
-        modalTargetPhone = cleanPhone(phone) || phone;
-        document.getElementById("dmModalTitle").textContent = `محادثة الإدارة مع: ${label || modalTargetPhone}`;
-        document.getElementById("dmPersonModal").classList.add("open");
-        renderPersonModalLog();
-      };
-
-      window.closePersonModal = function () {
-        document.getElementById("dmPersonModal").classList.remove("open");
-      };
-
-      function renderPersonModalLog() {
-        const log = document.getElementById("dmModalLog");
-        if (!log || !modalTargetPhone) return;
-        const db = getDb();
-        const chats = db[CHATS_KEY] && typeof db[CHATS_KEY] === "object" ? db[CHATS_KEY] : {};
-        const list = Array.isArray(chats[modalTargetPhone]) ? chats[modalTargetPhone] : [];
-        log.innerHTML = list.length
-          ? list.map(renderBubble).join("")
-          : `<div style="font-size:12px;color:#64748b;">لا توجد رسائل بعد.</div>`;
-        log.scrollTop = log.scrollHeight;
-      }
-
-      window.replyRecoveryByAdmin = function (recId) {
-        if (!adminUnlocked) return;
-        const reply = prompt("اكتب رد الإدارة لهذا الطلب:");
-        if (!reply || !reply.trim()) return;
-        const db = getDb();
-        const reqs = Array.isArray(db[REC_KEY]) ? db[REC_KEY] : [];
-        const target = reqs.find((r) => r.id === recId);
-        if (target) {
-          target.status = "تم الرد";
-          target.adminReply = reply.trim();
-          const chats = db[CHATS_KEY] && typeof db[CHATS_KEY] === "object" ? db[CHATS_KEY] : {};
-          const p = cleanPhone(target.phone);
-          chats[p] = Array.isArray(chats[p]) ? chats[p] : [];
-          chats[p].push({
-            id: "m_" + Date.now(),
-            sender: "الإدارة",
-            isAdmin: true,
-            text: `رد الإدارة: ${reply.trim()}`,
-            time: nowTime()
-          });
-          db[CHATS_KEY] = chats;
-        }
-        db[REC_KEY] = reqs;
-        saveDbFast(db);
-        renderAll();
-      };
-
-      window.deleteStaffAccount = function (phone) {
-        if (!adminUnlocked) return;
-        const p = cleanPhone(phone);
-        const db = getDb();
-        db[STAFF_KEY] = (Array.isArray(db[STAFF_KEY]) ? db[STAFF_KEY] : []).filter((x) => cleanPhone(x.phone) !== p);
-        saveDbFast(db);
-        renderAll();
-      };
-
-      function renderAll() {
-        if (isTyping()) return;
-        const db = getDb();
-        const orders = Array.isArray(db[ORDERS_KEY]) ? db[ORDERS_KEY] : [];
-        const ads = Array.isArray(db[ADS_KEY]) ? db[ADS_KEY] : [];
-        const staff = Array.isArray(db[STAFF_KEY]) ? db[STAFF_KEY] : [];
-        const chats = db[CHATS_KEY] && typeof db[CHATS_KEY] === "object" ? db[CHATS_KEY] : {};
-        const notifs = Array.isArray(db[NOTIFS_KEY]) ? db[NOTIFS_KEY] : [];
-
-        // إشعارات الإدارة
-        const badgeEl = document.getElementById("adminNotifBadge");
-        if (badgeEl) {
-          if (notifs.length > 0) {
-            badgeEl.style.display = "inline-block";
-            badgeEl.textContent = String(notifs.length);
-          } else {
-            badgeEl.style.display = "none";
-          }
-        }
-        if (notifs.length > lastNotifCount) {
-          lastNotifCount = notifs.length;
-          playAlertTone();
-          if (adminUnlocked) toast(notifs[0].text);
-        }
-
-        // عرض الإعلانات وتعليقات السواق والعمال
-        const adsFeed = document.getElementById("tripAdsFeed");
-        if (adsFeed) {
-          adsFeed.innerHTML = ads.length
-            ? ads.map((ad) => {
-                const cmts = Array.isArray(ad.comments) ? ad.comments : [];
-                return `
-                  <div class="ad-card">
-                    <div class="item-head">
-                      <div>
-                        <strong>${ad.authorName}</strong> • <span style="color:#64748b;font-size:12px;">${ad.authorPhone}</span>
-                      </div>
-                      <span class="badge badge-wait">${ad.needType || "بحث عن سائق"}</span>
-                    </div>
-                    <div class="ad-route">🚚 من: ${ad.fromPlace} ⬅️ إلى: ${ad.toPlace}${ad.budget ? " • الميزانية: " + ad.budget : ""}</div>
-                    <div style="font-size:13px;">${ad.details}</div>
-                    <div style="font-size:11px;color:#64748b;margin-top:4px;">نُشر: ${ad.time || ""} • المعاملة تتم عبر الإدارة</div>
-
-                    <div class="comments-wrap">
-                      <div style="font-weight:800;font-size:12px;margin-bottom:6px;">تعليقات السائقين والعمال (${cmts.length})</div>
-                      ${
-                        cmts.length
-                          ? cmts.map((c) => `<div class="comment-item"><div class="comment-author">${c.author} • ${c.time || ""}</div><div>${c.text}</div></div>`).join("")
-                          : `<div style="font-size:12px;color:#64748b;margin-bottom:6px;">لا توجد تعليقات بعد، اترك تعليقك إذا كنت سائقاً أو عاملاً.</div>`
-                      }
-                      <div class="grid-2" style="margin-top:6px;">
-                        <input id="cmtName_${ad.id}" type="text" placeholder="اسمك أو صفتك (مثال: سائق هاربين)" style="margin:0;" />
-                        <div style="display:flex;gap:6px;">
-                          <input id="cmtInp_${ad.id}" type="text" placeholder="اكتب عرضك أو تعليقك..." style="margin:0;flex:1;" />
-                          <button type="button" class="btn btn-blue" onclick="addAdComment('${ad.id}')">تعليق</button>
-                        </div>
-                      </div>
-                    </div>
-                  </div>`;
-              }).join("")
-            : `<div class="list-item" style="text-align:center;color:#64748b;">لا توجد إعلانات منشورة حالياً. ابدأ بنشر أول إعلان رحلة.</div>`;
-        }
-
-        // واجهة الزبون بعد إرسال الطلب
-        const activeClientPhone = cleanPhone(localStorage.getItem(PHONE_KEY));
-        const myOrder = orders.find((o) => cleanPhone(o.phone) === activeClientPhone);
-        const showClientWs = clientModeActive || Boolean(myOrder);
-
-        document.getElementById("clientRequestFormWrap").style.display = showClientWs ? "none" : "block";
-        document.getElementById("clientActiveWorkspace").style.display = showClientWs ? "block" : "none";
-
-        if (showClientWs) {
-          document.getElementById("clientActiveTitle").textContent = myOrder
-            ? `طلبك (${myOrder.fromPlace || myOrder.pickup} ← ${myOrder.toPlace || myOrder.dropoff})`
-            : `الرقم: ${activeClientPhone}`;
-          document.getElementById("clientActiveSub").textContent = myOrder
-            ? `الحالة: ${myOrder.status} • المعاملة بينك وبين الإدارة`
-            : "المتابعة والمراسلة الخاصة مع الإدارة";
-
-          const cBox = document.getElementById("clientAdminChatBox");
-          const cList = Array.isArray(chats[activeClientPhone]) ? chats[activeClientPhone] : [];
-          cBox.innerHTML = cList.length
-            ? cList.map(renderBubble).join("")
-            : `<div style="font-size:12px;color:#64748b;">ابدأ مراسلة الإدارة بخصوص طلبك.</div>`;
-          cBox.scrollTop = cBox.scrollHeight;
-        }
-
-        // واجهة السائق أو العامل بعد تسجيل الدخول أو إنشاء الحساب
-        const meStaff = loggedStaffPhone ? staff.find((s) => cleanPhone(s.phone) === loggedStaffPhone) : null;
-        document.getElementById("staffAuthFormsWrap").style.display = meStaff ? "none" : "block";
-        document.getElementById("staffActiveWorkspace").style.display = meStaff ? "block" : "none";
-
-        if (meStaff) {
-          document.getElementById("staffActiveName").textContent = `${meStaff.name} (${meStaff.role === "driver" ? "سائق" : "عامل"})`;
-          document.getElementById("staffActiveMeta").textContent = `الهاتف: ${meStaff.phone} • الولاية: ${meStaff.wilaya || "-"} • ${meStaff.vehicle || ""}`;
-          const sBox = document.getElementById("staffAdminChatBox");
-          const sList = Array.isArray(chats[loggedStaffPhone]) ? chats[loggedStaffPhone] : [];
-          sBox.innerHTML = sList.length
-            ? sList.map(renderBubble).join("")
-            : `<div style="font-size:12px;color:#64748b;">تواصل مباشرة مع الإدارة هنا.</div>`;
-          sBox.scrollTop = sBox.scrollHeight;
-        }
-
-        const reqs = Array.isArray(db[REC_KEY]) ? db[REC_KEY] : [];
-        const recBox = document.getElementById("recStatusBox");
-        const recP = cleanPhone(document.getElementById("recPhone")?.value || activeClientPhone);
-        const myReqs = reqs.filter((r) => cleanPhone(r.phone) === recP);
-        if (recBox && recP && myReqs.length) {
-          recBox.innerHTML = myReqs.map((r) => `<div class="comment-item"><div class="comment-author">${r.status} • ${r.time || ""}</div><div>${r.note}${r.adminReply ? " — رد الإدارة: " + r.adminReply : ""}</div></div>`).join("");
-        }
-
-        // لوحة الإدارة
-        if (adminUnlocked) {
-          const alertsEl = document.getElementById("adminAlertsBox");
-          if (alertsEl) {
-            alertsEl.innerHTML = notifs.length
-              ? notifs.slice(0, 2).map((n) => `<div class="msg-admin"><div class="msg-meta">🔔 إشعار الإدارة • ${n.time}</div><div>${n.text}</div></div>`).join("")
-              : "";
-          }
-
-          const admStaffEl = document.getElementById("adminStaffList");
-          if (admStaffEl) {
-            admStaffEl.innerHTML = staff.length
-              ? staff.map((s) => `
-                  <div class="list-item">
-                    <div class="item-head">
-                      <div>
-                        <strong>${s.name}</strong> (${s.role === "driver" ? "سائق" : "عامل"}) • ${s.phone}
-                        <div style="color:#64748b;">الولاية: ${s.wilaya || "-"} • ${s.vehicle || ""}</div>
-                      </div>
-                      <span class="badge badge-ok">${s.status || "نشط"}</span>
-                    </div>
-                    <div class="item-actions">
-                      <button type="button" class="btn btn-blue" onclick="openPersonModal('${cleanPhone(s.phone)}', '${s.name.replace(/'/g, "")}')">مراسلة</button>
-                      <button type="button" class="btn btn-red" onclick="deleteStaffAccount('${cleanPhone(s.phone)}')">حذف</button>
-                    </div>
-                  </div>`).join("")
-              : `<div style="font-size:12px;color:#64748b;">لا يوجد سائقون أو عمال مسجلون حالياً.</div>`;
-          }
-
-          const admOrdersEl = document.getElementById("adminOrdersList");
-          if (admOrdersEl) {
-            const driverOpts = staff.map((s) => `<option value="${cleanPhone(s.phone)}">${s.name} (${s.role === "driver" ? "سائق" : "عامل"} - ${s.phone})</option>`).join("");
-            admOrdersEl.innerHTML = orders.length
-              ? orders.map((o) => `
-                  <div class="list-item">
-                    <div class="item-head">
-                      <strong>${o.name}</strong> • ${o.phone}
-                      <span class="badge badge-wait">${o.status || "قيد المراجعة"}</span>
-                    </div>
-                    <div style="color:#64748b;margin-top:3px;">${o.wilaya || ""} • من: ${o.pickup} إلى: ${o.dropoff}</div>
-                    <div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
-                      <select id="assignSel_${o.id}" style="margin:0;flex:1;min-width:170px;">
-                        <option value="">اختر سائقاً أو عاملاً للربط...</option>
-                        ${driverOpts}
-                      </select>
-                      <button type="button" class="btn btn-green" onclick="assignDriverToOrder('${o.id}')">ربط بالخريطة</button>
-                      <button type="button" class="btn btn-blue" onclick="openPersonModal('${cleanPhone(o.phone)}', '${o.name.replace(/'/g, "")}')">مراسلة الزبون</button>
-                    </div>
-                  </div>`).join("")
-              : `<div style="font-size:12px;color:#64748b;">لا توجد طلبات ترحيل حالياً.</div>`;
-          }
-
-          const admRecEl = document.getElementById("adminRecoveryList");
-          if (admRecEl) {
-            admRecEl.innerHTML = reqs.length
-              ? reqs.map((r) => `
-                  <div class="list-item">
-                    <div class="item-head">
-                      <strong>الرقم: ${r.phone}</strong>
-                      <span class="badge badge-wait">${r.status}</span>
-                    </div>
-                    <div style="color:#64748b;margin-top:3px;">${r.note || ""}${r.adminReply ? " • الرد: " + r.adminReply : ""}</div>
-                    <div class="item-actions">
-                      <button type="button" class="btn btn-green" onclick="replyRecoveryByAdmin('${r.id}')">رد الإدارة</button>
-                    </div>
-                  </div>`).join("")
-              : `<div style="font-size:12px;color:#64748b;">لا توجد طلبات استرجاع كلمة سر حالياً.</div>`;
-          }
-
-          const gpsMap = db[DRIVERS_GPS_KEY] && typeof db[DRIVERS_GPS_KEY] === "object" ? db[DRIVERS_GPS_KEY] : {};
-          const drvGpsList = document.getElementById("adminDriversGpsList");
-          if (drvGpsList) {
-            const members = staff.length ? staff : Object.keys(gpsMap).map((p) => ({ name: p, phone: p, role: "driver" }));
-            drvGpsList.innerHTML = members.length
-              ? members.map((m) => {
-                  const p = cleanPhone(m.phone);
-                  const loc = gpsMap[p];
-                  const ok = loc && typeof loc.lat === "number" && typeof loc.lng === "number";
-                  return `
-                    <div class="list-item">
-                      <div class="item-head">
-                        <strong>${m.role === "driver" ? "🚚 سائق" : "👷 عضو"} • ${m.name} (${m.phone})</strong>
-                        <span class="badge ${ok ? "badge-ok" : "badge-wait"}">${ok ? "GPS نشط" : "بانتظار GPS"}</span>
-                      </div>
-                      <div style="margin-top:4px;">${ok ? `الإحداثيات: <strong>${loc.lat.toFixed(6)}, ${loc.lng.toFixed(6)}</strong> • ${loc.time || ""}` : "لم يتم إرسال إحداثيات بعد."}</div>
-                      <div class="item-actions">
-                        ${ok ? `<a class="btn btn-blue" href="https://maps.google.com/?q=${loc.lat},${loc.lng}" target="_blank" rel="noopener noreferrer">خريطة Google</a>` : ""}
-                        <button type="button" class="btn btn-soft" onclick="openPersonModal('${p}', '${m.name.replace(/'/g, "")}')">مراسلة</button>
-                      </div>
-                    </div>`;
-                }).join("")
-              : "";
-          }
-        }
-
-        updateMapsFromDb(db);
-        renderPersonModalLog();
-      }
-
-      window.pullFromCloud = async function () {
-        if (isPulling || isTyping()) return;
-        isPulling = true;
-        try {
-          const res = await fetch(`${WORKER_URL}?key=${encodeURIComponent(DB_KEY)}&t=${Date.now()}`, { cache: "no-store" });
-          if (!res.ok) return;
-          const remote = parseJson(await res.text(), null);
-          if (!remote) return;
-
-          const local = getDb();
-          const merged = {
-            ...remote,
-            ...local,
-            [CHATS_KEY]: { ...(remote[CHATS_KEY] || {}), ...(local[CHATS_KEY] || {}) },
-            [DRIVERS_GPS_KEY]: { ...(remote[DRIVERS_GPS_KEY] || {}), ...(local[DRIVERS_GPS_KEY] || {}) }
-          };
-
-          localStorage.setItem(DB_KEY, JSON.stringify(merged));
-          if (!isTyping()) renderAll();
-        } catch (e) {
-        } finally {
-          isPulling = false;
-        }
-      };
-
-      window.refreshGps = function (pushCoords) {
-        if (!navigator.geolocation) return;
-        const onOk = (pos) => {
-          const info = {
-            lat: pos.coords.latitude,
-            lng: pos.coords.longitude,
-            accuracy: pos.coords.accuracy,
-            time: nowTime()
-          };
-          localStorage.setItem(GPS_KEY, JSON.stringify(info));
-          const p = cleanPhone(loggedStaffPhone || localStorage.getItem(PHONE_KEY));
-          if (p || pushCoords) {
-            const db = getDb();
-            db[DRIVERS_GPS_KEY] = db[DRIVERS_GPS_KEY] && typeof db[DRIVERS_GPS_KEY] === "object" ? db[DRIVERS_GPS_KEY] : {};
-            if (p) db[DRIVERS_GPS_KEY][p] = info;
-            saveDbFast(db);
-          }
-          renderAll();
-        };
-        navigator.geolocation.getCurrentPosition(onOk, () => {}, { enableHighAccuracy: true, timeout: 10000, maximumAge: 2000 });
-        if (watchId !== null) navigator.geolocation.clearWatch(watchId);
-        watchId = navigator.geolocation.watchPosition(onOk, () => {}, { enableHighAccuracy: true, timeout: 12000, maximumAge: 3000 });
-      };
-
-      function sendPrivateMsg(targetPhone, senderLabel, text, isAdmin) {
-        const p = cleanPhone(targetPhone);
-        if (!p || !text) return;
-        const db = getDb();
-        db[CHATS_KEY] = db[CHATS_KEY] && typeof db[CHATS_KEY] === "object" ? db[CHATS_KEY] : {};
-        db[CHATS_KEY][p] = Array.isArray(db[CHATS_KEY][p]) ? db[CHATS_KEY][p] : [];
-        db[CHATS_KEY][p].push({
-          id: "m_" + Date.now() + "_" + Math.random().toString(36).slice(2, 5),
-          sender: senderLabel,
-          isAdmin: Boolean(isAdmin),
-          text,
-          time: nowTime()
-        });
-        if (!isAdmin) {
-          addAdminNotification(db, `رسالة جديدة من ${senderLabel}: ${text}`);
-        }
-        saveDbFast(db);
-        renderAll();
-      }
-
-      document.addEventListener("DOMContentLoaded", () => {
-        const wOpts = WILAYAS.map((w) => `<option value="${w}">${w}</option>`).join("");
-        document.getElementById("cWilaya").innerHTML = wOpts;
-        document.getElementById("regWilaya").innerHTML = wOpts;
-
-        const savedPhone = cleanPhone(localStorage.getItem(PHONE_KEY));
-        if (savedPhone) {
-          document.getElementById("adAuthorPhone").value = savedPhone;
-          document.getElementById("recPhone").value = savedPhone;
-        }
-
-        document.getElementById("adminAuthForm").addEventListener("submit", (e) => {
-          e.preventDefault();
-          const inp = document.getElementById("adminPassInput");
-          if (inp.value === ADMIN_PASS_CODE) {
-            adminUnlocked = true;
-            inp.value = "";
-            syncAdminGate();
-            renderAll();
-            pullFromCloud();
-            toast("تم فتح لوحة الإدارة.");
-          } else {
-            inp.value = "";
-            toast("كلمة سر الإدارة غير صحيحة.");
-          }
-        });
-
-        document.getElementById("clientAdminChatForm").addEventListener("submit", (e) => {
-          e.preventDefault();
-          const inp = document.getElementById("clientAdminChatInput");
-          const txt = inp.value.trim();
-          const p = cleanPhone(localStorage.getItem(PHONE_KEY));
-          if (!txt || !p) return;
-          inp.value = "";
-          sendPrivateMsg(p, `زبون ${p}`, txt, false);
-        });
-
-        document.getElementById("staffAdminChatForm").addEventListener("submit", (e) => {
-          e.preventDefault();
-          const inp = document.getElementById("staffAdminChatInput");
-          const txt = inp.value.trim();
-          const p = cleanPhone(loggedStaffPhone || localStorage.getItem(PHONE_KEY));
-          if (!txt || !p) return;
-          inp.value = "";
-          sendPrivateMsg(p, `طاقم ${p}`, txt, false);
-        });
-
-        document.getElementById("dmModalForm").addEventListener("submit", (e) => {
-          e.preventDefault();
-          const inp = document.getElementById("dmModalInput");
-          const txt = inp.value.trim();
-          if (!txt || !modalTargetPhone) return;
-          inp.value = "";
-          sendPrivateMsg(modalTargetPhone, "الإدارة", txt, true);
-        });
-
-        syncAdminGate();
-        renderAll();
-        refreshGps(false);
-        pullFromCloud();
-        setInterval(() => {
-          if (!isPulling && !isTyping()) pullFromCloud();
-        }, 1800);
-      });
-    })();
-  </script>
-</body>
-</html>
