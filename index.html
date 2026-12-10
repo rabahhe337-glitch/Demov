@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#ea580c" />
-  <meta name="description" content="Demov - تطبيق الترحيل ونقل الأثاث والتفاوض المباشر عبر 58 ولاية." />
+  <meta name="description" content="Demov - تطبيق الترحيل ونقل الأثاث والتفاوض المباشر عبر الولايات." />
   <title>Demov | الترحيل ونقل الأثاث</title>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
@@ -24,7 +24,7 @@
       --red: #dc2626;
       --amber: #d97706;
       --border: #e2e8f0;
-      --shadow-sheet: 0 -10px 30px rgba(15, 23, 42, 0.2);
+      --shadow-sheet: 0 -10px 30px rgba(15, 23, 42, 0.22);
     }
 
     * {
@@ -43,7 +43,6 @@
       background: var(--bg);
     }
 
-    /* شاشة البداية الكبيرة لمدة ثانيتين */
     #splashOverlay {
       position: fixed;
       inset: 0;
@@ -56,7 +55,7 @@
       justify-content: center;
       text-align: center;
       padding: 24px;
-      transition: opacity 0.4s ease, visibility 0.4s ease;
+      transition: opacity 0.35s ease, visibility 0.35s ease;
     }
 
     #splashOverlay.hide {
@@ -78,7 +77,7 @@
       justify-content: center;
       box-shadow: 0 18px 40px rgba(234, 88, 12, 0.45);
       margin-bottom: 18px;
-      animation: splashPulse 1.2s ease-in-out infinite;
+      animation: splashPulse 1.1s ease-in-out infinite;
     }
 
     @keyframes splashPulse {
@@ -89,7 +88,6 @@
     .splash-title {
       font-size: 46px;
       font-weight: 900;
-      letter-spacing: 1px;
       line-height: 1.1;
       margin: 0 0 8px;
     }
@@ -101,7 +99,6 @@
       margin: 0;
     }
 
-    /* خريطة ملء الشاشة */
     #fullMap {
       position: fixed;
       inset: 0;
@@ -111,7 +108,6 @@
       background: #cbd5e1;
     }
 
-    /* شريط علوي عائم */
     .floating-topbar {
       position: fixed;
       top: 12px;
@@ -143,7 +139,6 @@
       justify-content: center;
       box-shadow: 0 6px 18px rgba(15, 23, 42, 0.16);
       cursor: pointer;
-      position: relative;
     }
 
     .top-status-pill {
@@ -179,7 +174,7 @@
     .gps-recenter-btn {
       position: fixed;
       left: 14px;
-      bottom: 430px;
+      bottom: 435px;
       z-index: 28;
       width: 44px;
       height: 44px;
@@ -193,7 +188,6 @@
       cursor: pointer;
     }
 
-    /* القائمة الجانبية المنزلقة */
     .drawer-backdrop {
       position: fixed;
       inset: 0;
@@ -278,7 +272,6 @@
       color: var(--primary-dark);
     }
 
-    /* البطاقة السفلية القابلة للسحب */
     .bottom-sheet {
       position: fixed;
       left: 0;
@@ -289,11 +282,11 @@
       border-top-left-radius: 24px;
       border-top-right-radius: 24px;
       box-shadow: var(--shadow-sheet);
-      height: 62dvh;
+      height: 64dvh;
       max-height: 86dvh;
       display: flex;
       flex-direction: column;
-      transition: height 0.22s ease, transform 0.22s ease;
+      transition: height 0.22s ease;
     }
 
     .bottom-sheet.collapsed {
@@ -334,7 +327,7 @@
       border: 1px solid var(--border);
       border-radius: 15px;
       padding: 10px 12px;
-      margin-bottom: 10px;
+      margin-bottom: 8px;
     }
 
     .route-row {
@@ -359,11 +352,27 @@
       flex-shrink: 0;
     }
 
+    .distance-bar {
+      background: var(--primary-soft);
+      border: 1px solid #fed7aa;
+      border-radius: 12px;
+      padding: 7px 11px;
+      margin-bottom: 8px;
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--primary-dark);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
     .vehicle-strip {
       display: grid;
       grid-template-columns: repeat(3, minmax(0, 1fr));
       gap: 8px;
-      margin-bottom: 10px;
+      margin-bottom: 8px;
     }
 
     .veh-pill {
@@ -388,7 +397,7 @@
       border: 1.5px solid var(--border);
       border-radius: 16px;
       padding: 10px 14px;
-      margin-bottom: 10px;
+      margin-bottom: 8px;
     }
 
     .fare-controls {
@@ -435,7 +444,7 @@
       border: 1px solid var(--border);
       border-radius: 13px;
       padding: 9px 12px;
-      margin-bottom: 10px;
+      margin-bottom: 8px;
       font-size: 12px;
       font-weight: 800;
       gap: 8px;
@@ -551,7 +560,7 @@
       border: 1px solid var(--border);
       border-radius: 14px;
       padding: 10px;
-      max-height: 185px;
+      max-height: 170px;
       overflow-y: auto;
       display: flex;
       flex-direction: column;
@@ -588,60 +597,45 @@
       z-index: 120;
       background: var(--ink);
       color: #fff;
-      padding: 8px 16px;
+      padding: 9px 16px;
       border-radius: 999px;
       font-size: 12px;
       font-weight: 800;
       display: none;
-      box-shadow: 0 10px 24px rgba(15, 23, 42, 0.3);
+      box-shadow: 0 10px 24px rgba(15, 23, 42, 0.32);
       max-width: 92vw;
       text-align: center;
-    }
-
-    .badge-count {
-      background: var(--red);
-      color: #fff;
-      border-radius: 999px;
-      padding: 1px 7px;
-      font-size: 10px;
-      font-weight: 900;
     }
   </style>
 </head>
 <body>
-  <!-- شاشة بداية كبيرة لمدة ثانيتين -->
-  <div id="splashOverlay" onclick="dismissSplash()">
+  <div id="splashOverlay">
     <div class="splash-mark">D</div>
     <h1 class="splash-title">Demov</h1>
-    <p class="splash-sub">الترحيل ونقل الأثاث • 58 ولاية</p>
+    <p class="splash-sub">الترحيل ونقل الأثاث • بين الولايات</p>
   </div>
 
   <div id="fullMap"></div>
   <div id="toastBanner" class="toast-banner"></div>
 
-  <!-- شريط علوي عائم -->
   <div class="floating-topbar">
     <button type="button" class="icon-fab" id="btnOpenDrawer" aria-label="القائمة">☰</button>
-
     <div class="top-status-pill">
       <span class="live-dot" id="gpsStatusDot"></span>
       <span id="gpsStatusLabel">جاري تحديد موقع GPS...</span>
     </div>
-
     <button type="button" class="icon-fab" id="btnTopAds" title="الإعلانات">📢</button>
   </div>
 
-  <!-- زر إعادة تمركز GPS -->
   <button type="button" class="gps-recenter-btn" id="btnRecenterGps" title="تحديث موقعي GPS">⌖</button>
 
-  <!-- قائمة جانبية -->
   <div class="drawer-backdrop" id="drawerBackdrop"></div>
   <aside class="drawer-panel" id="drawerPanel">
     <div class="drawer-brand">
       <div class="logo-box">D</div>
       <div>
         <div style="font-size:16px;font-weight:900;">Demov</div>
-        <div style="font-size:11px;color:var(--green);font-weight:800;">خريطة حية • تفاوض • إدارة</div>
+        <div style="font-size:11px;color:var(--green);font-weight:800;">خريطة • مسافة بالكلم • تفاوض</div>
       </div>
     </div>
 
@@ -657,16 +651,14 @@
       </button>
       <button type="button" class="drawer-item" data-page="admin">
         <span>🛡️ لوحة الإدارة</span>
-        <span class="badge-count" id="adminBadge" style="display:none;">0</span>
       </button>
     </div>
 
     <div style="border-top:1px solid var(--border);padding-top:10px;">
-      <button type="button" class="btn btn-soft" style="width:100%;" id="btnToggleSound">🔊 التنبيه الصوتي: مفعّل</button>
+      <button type="button" class="btn btn-soft" style="width:100%;" id="btnToggleSound">🔔 الرنين والإشعارات: مفعّل</button>
     </div>
   </aside>
 
-  <!-- البطاقة السفلية القابلة للسحب -->
   <div class="bottom-sheet" id="bottomSheet">
     <div class="sheet-handle-area" id="sheetHandle">
       <div class="sheet-handle-bar"></div>
@@ -677,19 +669,34 @@
     </div>
 
     <div class="sheet-body">
-      <!-- صفحة 1: الرحلة والتفاوض -->
+      <!-- 1. الرحلة والتفاوض -->
       <div class="sub-page active" id="pageRide">
         <div id="stageSetup">
+          <div class="grid-2">
+            <select id="pickupWilayaSelect" style="margin:0;">
+              <option value="">ولاية الانطلاق (اختياري)</option>
+            </select>
+            <select id="dropoffWilayaSelect" style="margin:0;">
+              <option value="">ولاية الوصول (بين الولايات)</option>
+            </select>
+          </div>
+          <div style="height:7px;"></div>
+
           <div class="route-card">
             <div class="route-row">
               <span class="route-dot-start"></span>
-              <input type="text" id="pickupInput" placeholder="نقطة الانطلاق (أو اضغط GPS)" style="margin:0;background:#fff;" />
+              <input type="text" id="pickupInput" placeholder="نقطة الانطلاق (حي، بلدية أو ولاية)" style="margin:0;background:#fff;" />
             </div>
             <div style="height:8px;"></div>
             <div class="route-row">
               <span class="route-dot-end"></span>
-              <input type="text" id="dropoffInput" placeholder="الوجهة المطلوبة (مثال: البليدة / وهران)" style="margin:0;background:#fff;" />
+              <input type="text" id="dropoffInput" placeholder="نقطة الوصول (مثال: وهران، سطيف، البليدة)" style="margin:0;background:#fff;" />
             </div>
+          </div>
+
+          <div class="distance-bar">
+            <span>📏 المسافة التقديرية: <strong id="distanceKmLabel">0 كم</strong></span>
+            <span>تعرفة الكلم: <strong id="ratePerKmLabel">65 دج/كم</strong></span>
           </div>
 
           <div class="vehicle-strip">
@@ -709,7 +716,7 @@
               <button type="button" class="step-btn" id="btnFareMinus">−</button>
               <div>
                 <div class="fare-amount"><span id="fareDisplay">5000</span> دج</div>
-                <div class="fare-hint">سعر مقترح: <span id="suggestedDisplay">5000</span> دج • نقداً</div>
+                <div class="fare-hint">المقترح بالكلم: <span id="suggestedDisplay">5000</span> دج</div>
               </div>
               <button type="button" class="step-btn" id="btnFarePlus">+</button>
             </div>
@@ -736,16 +743,6 @@
             </div>
           </div>
 
-          <div class="list-card">
-            <div style="font-weight:800;margin-bottom:6px;">إضافة عرض سائق / عامل</div>
-            <div class="grid-2">
-              <input type="text" id="offerNameInput" placeholder="اسم السائق / العامل" style="margin:0;" />
-              <input type="number" id="offerPriceInput" placeholder="السعر المقترح (دج)" style="margin:0;" />
-            </div>
-            <div style="height:6px;"></div>
-            <button type="button" class="btn btn-blue" style="width:100%;padding:8px;" id="btnSendOffer">إرسال العرض</button>
-          </div>
-
           <div id="offersList"></div>
         </div>
 
@@ -766,7 +763,7 @@
         </div>
       </div>
 
-      <!-- صفحة 2: الإعلانات -->
+      <!-- 2. الإعلانات -->
       <div class="sub-page" id="pageAds">
         <div class="grid-2">
           <input type="text" id="adFromInput" placeholder="من (الولاية / المكان) *" style="margin:0;" />
@@ -783,7 +780,7 @@
         <div id="adsFeed"></div>
       </div>
 
-      <!-- صفحة 3: السائق / العامل -->
+      <!-- 3. السائق / العامل -->
       <div class="sub-page" id="pageStaff">
         <div class="toggle-row">
           <span>حالة التوفر لاستقبال الطلبات</span>
@@ -799,26 +796,29 @@
           <option value="عامل رفع وتنزيل">عامل رفع وتنزيل</option>
         </select>
         <button type="button" class="btn btn-blue" style="width:100%;" id="btnSaveStaff">حفظ بياناتي وتحديث موقعي</button>
-        <div id="staffTripsBox"></div>
+
+        <div style="margin-top:10px;font-weight:900;font-size:13px;">الطلبات المتاحة للتفاوض والقبول</div>
+        <div id="staffIncomingBox"></div>
       </div>
 
-      <!-- صفحة 4: الإدارة -->
+      <!-- 4. الإدارة -->
       <div class="sub-page" id="pageAdmin">
         <div id="adminLoginBox">
-          <input type="password" id="adminPasswordInput" placeholder="كلمة سر الإدارة (admin123)" autocomplete="off" />
+          <input type="password" id="adminPasswordInput" placeholder="أدخل كلمة سر الإدارة" autocomplete="off" />
           <button type="button" class="btn btn-primary" id="btnAdminLogin">دخول لوحة الإدارة</button>
         </div>
         <div id="adminDashboardBox" style="display:none;">
           <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-            <strong style="font-size:13px;">متابعة الطلبات والرسائل</strong>
+            <strong style="font-size:13px;">السواق والطلبات والرسائل</strong>
             <button type="button" class="btn btn-soft" style="padding:5px 10px;font-size:11px;" id="btnAdminSync">تحديث</button>
           </div>
-          <div class="chat-stream" id="adminChatBox"></div>
+          <div id="adminDriversBox"></div>
+          <div id="adminTripsBox"></div>
+          <div class="chat-stream" id="adminChatBox" style="margin-top:8px;"></div>
           <form id="adminChatForm" style="display:flex;gap:6px;">
-            <input type="text" id="adminChatInput" placeholder="اكتب رسالة للإدارة / الزبون..." style="margin:0;flex:1;" required />
+            <input type="text" id="adminChatInput" placeholder="رسالة الإدارة للسائق أو الزبون..." style="margin:0;flex:1;" required />
             <button type="submit" class="btn btn-blue" style="padding:8px 12px;">إرسال</button>
           </form>
-          <div id="adminTripsBox"></div>
         </div>
       </div>
     </div>
@@ -827,17 +827,86 @@
   <script>
     (function () {
       const WORKER_URL = "https://demovdz.rabahhe337.workers.dev";
-      const STORAGE_KEY = "demov_app_state_v1";
-      const ADMIN_PASS = "admin123";
+      const STORAGE_KEY = "demov_app_state_v2";
+      const ADMIN_PASS = "demov2026";
+
+      const WILAYAS_COORDS = {
+        "الجزائر": [36.7538, 3.0588],
+        "البليدة": [36.4700, 2.8300],
+        "وهران": [35.6971, -0.6308],
+        "قسنطينة": [36.3650, 6.6147],
+        "سطيف": [36.1911, 5.4137],
+        "عنابة": [36.9000, 7.7667],
+        "تيزي وزو": [36.7169, 4.0497],
+        "بجاية": [36.7509, 5.0567],
+        "تلمسان": [34.8783, -1.3150],
+        "باتنة": [35.5550, 6.1742],
+        "بسكرة": [34.8449, 5.7248],
+        "ورقلة": [31.9500, 5.3333],
+        "الجلفة": [34.6728, 3.2630],
+        "مستغانم": [35.9311, 0.0892],
+        "معسكر": [35.3967, 0.1400],
+        "سيدي بلعباس": [35.1975, -0.6300],
+        "تيارت": [35.3711, 1.3170],
+        "الشلف": [36.1653, 1.3345],
+        "برج بوعريريج": [36.0731, 4.7617],
+        "ميلة": [36.4503, 6.2644],
+        "سكيكدة": [36.8667, 6.9000],
+        "جيجل": [36.8200, 5.7667],
+        "بومرداس": [36.7664, 3.4772],
+        "تيبازة": [36.5892, 2.4475],
+        "الأغواط": [33.8000, 2.8833],
+        "غرداية": [32.4900, 3.6736],
+        "بشار": [31.6167, -2.2167],
+        "أدرار": [27.8742, -0.2939],
+        "تمنراست": [22.7850, 5.5228],
+        "الوادي": [33.3566, 6.8632],
+        "تندوف": [27.6711, -8.1474],
+        "المدية": [36.2642, 2.7539],
+        "المسيلة": [35.7058, 4.5419],
+        "أم البواقي": [35.8756, 7.1136],
+        "خنشلة": [35.4358, 7.1433],
+        "سوق أهراس": [36.2864, 7.9511],
+        "الطارف": [36.7672, 8.3139],
+        "عين الدفلى": [36.2642, 1.9667],
+        "غليزان": [35.7373, 0.5559],
+        "عين تيموشنت": [35.2975, -1.1400],
+        "النعامة": [33.2667, -0.3167],
+        "البيض": [33.6833, 1.0167],
+        "إليزي": [26.4833, 8.4667],
+        "توقرت": [33.1000, 6.0667],
+        "المنيعة": [30.5792, 2.8792],
+        "تيميمون": [29.2639, 0.2310],
+        "أولاد جلال": [34.4333, 5.0667],
+        "بني عباس": [30.1333, -2.1667],
+        "إن صالح": [27.2167, 2.4667],
+        "إن قزام": [19.5722, 5.7694],
+        "المغير": [33.9500, 5.9167]
+      };
+
+      const RATE_PER_KM = {
+        Harbin: 65,
+        Fourgon: 90,
+        Camion: 135
+      };
+
+      const BASE_FARE = {
+        Harbin: 2500,
+        Fourgon: 3500,
+        Camion: 5500
+      };
 
       const state = {
         fare: 5000,
         suggestedFare: 5000,
+        distanceKm: 0,
         vehicle: "Harbin",
         soundEnabled: true,
         adminUnlocked: false,
         staffOnline: true,
         gps: { lat: 36.7538, lng: 3.0588, accuracy: null, ready: false },
+        pickupCoord: null,
+        dropoffCoord: null,
         activeTrip: null,
         offers: [],
         ads: [],
@@ -850,8 +919,8 @@
       let map = null;
       let userMarker = null;
       let accuracyCircle = null;
-      let routeLine = null;
       let destMarker = null;
+      let routePolyline = null;
 
       function $(id) { return document.getElementById(id); }
 
@@ -860,22 +929,26 @@
         el.textContent = msg;
         el.style.display = "block";
         clearTimeout(showToast._t);
-        showToast._t = setTimeout(() => { el.style.display = "none"; }, 2600);
+        showToast._t = setTimeout(() => { el.style.display = "none"; }, 2800);
       }
 
-      function playAlertTone() {
+      function playRingTone() {
         if (!state.soundEnabled) return;
         try {
           const ctx = new (window.AudioContext || window.webkitAudioContext)();
-          const osc = ctx.createOscillator();
-          const gain = ctx.createGain();
-          osc.type = "triangle";
-          osc.frequency.setValueAtTime(740, ctx.currentTime);
-          gain.gain.setValueAtTime(0.08, ctx.currentTime);
-          osc.connect(gain);
-          gain.connect(ctx.destination);
-          osc.start();
-          osc.stop(ctx.currentTime + 0.16);
+          const notes = [660, 880, 660, 990];
+          notes.forEach((freq, idx) => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = "sine";
+            const start = ctx.currentTime + idx * 0.14;
+            osc.frequency.setValueAtTime(freq, start);
+            gain.gain.setValueAtTime(0.12, start);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(start);
+            osc.stop(start + 0.11);
+          });
         } catch (_) {}
       }
 
@@ -935,16 +1008,82 @@
         } catch (_) {}
       }
 
-      // شاشة البداية لمدة ثانيتين
-      function dismissSplash() {
-        const splash = $("splashOverlay");
-        if (splash) splash.classList.add("hide");
-        if (map) {
-          setTimeout(() => map.invalidateSize(), 200);
-        }
+      function populateWilayas() {
+        const names = Object.keys(WILAYAS_COORDS);
+        ["pickupWilayaSelect", "dropoffWilayaSelect"].forEach((id) => {
+          const sel = $(id);
+          if (!sel) return;
+          names.forEach((w) => {
+            const opt = document.createElement("option");
+            opt.value = w;
+            opt.textContent = w;
+            sel.appendChild(opt);
+          });
+        });
       }
 
-      // الخريطة و GPS
+      function haversineKm(c1, c2) {
+        if (!c1 || !c2) return 0;
+        const R = 6371;
+        const toRad = (v) => (v * Math.PI) / 180;
+        const dLat = toRad(c2[0] - c1[0]);
+        const dLon = toRad(c2[1] - c1[1]);
+        const a =
+          Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+          Math.cos(toRad(c1[0])) * Math.cos(toRad(c2[0])) *
+          Math.sin(dLon / 2) * Math.sin(dLon / 2);
+        const roadFactor = 1.22;
+        return Math.max(2, Math.round(R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)) * roadFactor));
+      }
+
+      function findWilayaCoord(text) {
+        if (!text) return null;
+        for (const [name, coord] of Object.entries(WILAYAS_COORDS)) {
+          if (text.includes(name)) return coord;
+        }
+        return null;
+      }
+
+      function recalculateRouteAndFare(autoSetFare) {
+        const pCoord = state.pickupCoord || findWilayaCoord($("pickupInput").value) || [state.gps.lat, state.gps.lng];
+        const dCoord = findWilayaCoord($("dropoffInput").value) || state.dropoffCoord;
+
+        if (map && pCoord && dCoord) {
+          if (routePolyline) map.removeLayer(routePolyline);
+          if (destMarker) map.removeLayer(destMarker);
+          routePolyline = L.polyline([pCoord, dCoord], {
+            color: "#ea580c",
+            weight: 4,
+            dashArray: "8, 6"
+          }).addTo(map);
+          destMarker = L.circleMarker(dCoord, {
+            radius: 8,
+            color: "#ffffff",
+            weight: 2,
+            fillColor: "#2563eb",
+            fillOpacity: 1
+          }).addTo(map).bindPopup("نقطة الوصول");
+          map.fitBounds(L.latLngBounds([pCoord, dCoord]).pad(0.25));
+        }
+
+        const km = dCoord ? haversineKm(pCoord, dCoord) : 0;
+        state.distanceKm = km;
+        const rate = RATE_PER_KM[state.vehicle] || 65;
+        const base = BASE_FARE[state.vehicle] || 2500;
+        const calculated = km > 0 ? Math.round((base + km * rate) / 100) * 100 : 5000;
+
+        state.suggestedFare = calculated;
+        $("distanceKmLabel").textContent = km > 0 ? `${km} كم` : "0 كم";
+        $("ratePerKmLabel").textContent = `${rate} دج/كم`;
+        $("suggestedDisplay").textContent = state.suggestedFare;
+
+        if (autoSetFare) {
+          state.fare = state.suggestedFare;
+          $("fareDisplay").textContent = state.fare;
+        }
+        saveLocal();
+      }
+
       function initMap() {
         if (!window.L) {
           $("gpsStatusLabel").textContent = "تعذر تحميل الخريطة";
@@ -965,7 +1104,7 @@
         }).addTo(map).bindPopup("موقعك الحالي");
 
         accuracyCircle = L.circle([state.gps.lat, state.gps.lng], {
-          radius: 80,
+          radius: 70,
           color: "#ea580c",
           fillColor: "#fb923c",
           fillOpacity: 0.14,
@@ -975,12 +1114,24 @@
         startGpsWatch();
       }
 
-      function updateMapLocation(lat, lng, accuracy, shouldPan) {
+      async function resolveReadablePlace(lat, lng) {
+        try {
+          const url = `https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}&accept-language=ar`;
+          const res = await fetch(url, { headers: { Accept: "application/json" } });
+          if (!res.ok) return null;
+          const data = await res.json();
+          const addr = data.address || {};
+          return addr.suburb || addr.city || addr.town || addr.state || null;
+        } catch (_) {
+          return null;
+        }
+      }
+
+      async function updateMapLocation(lat, lng, accuracy, shouldPan) {
         state.gps = { lat, lng, accuracy: accuracy || null, ready: true };
+        state.pickupCoord = [lat, lng];
         $("gpsStatusDot").classList.add("active");
-        $("gpsStatusLabel").textContent = accuracy
-          ? `GPS نشط (±${Math.round(accuracy)}م)`
-          : "GPS نشط";
+        $("gpsStatusLabel").textContent = accuracy ? `GPS نشط (±${Math.round(accuracy)}م)` : "GPS نشط";
 
         if (userMarker) userMarker.setLatLng([lat, lng]);
         if (accuracyCircle) {
@@ -990,24 +1141,24 @@
         if (map && shouldPan) {
           map.setView([lat, lng], 15, { animate: true });
         }
+
         if (!$("pickupInput").value.trim()) {
-          $("pickupInput").value = `${lat.toFixed(4)}, ${lng.toFixed(4)}`;
+          const place = await resolveReadablePlace(lat, lng);
+          $("pickupInput").value = place ? `${place} (${lat.toFixed(3)}, ${lng.toFixed(3)})` : `${lat.toFixed(4)}, ${lng.toFixed(4)}`;
         }
+        recalculateRouteAndFare(false);
       }
 
       function startGpsWatch() {
         if (!navigator.geolocation) {
-          $("gpsStatusLabel").textContent = "GPS غير مدعوم في الجهاز";
+          $("gpsStatusLabel").textContent = "GPS غير مدعوم";
           return;
         }
         navigator.geolocation.getCurrentPosition(
           (pos) => updateMapLocation(pos.coords.latitude, pos.coords.longitude, pos.coords.accuracy, true),
-          () => {
-            $("gpsStatusLabel").textContent = "فعّل GPS للموقع الدقيق";
-          },
+          () => { $("gpsStatusLabel").textContent = "فعّل GPS للموقع الدقيق"; },
           { enableHighAccuracy: true, timeout: 10000, maximumAge: 5000 }
         );
-
         navigator.geolocation.watchPosition(
           (pos) => updateMapLocation(pos.coords.latitude, pos.coords.longitude, pos.coords.accuracy, false),
           () => {},
@@ -1026,12 +1177,11 @@
             updateMapLocation(pos.coords.latitude, pos.coords.longitude, pos.coords.accuracy, true);
             showToast("تم تحديث موقعك على الخريطة");
           },
-          () => showToast("تعذر جلب الموقع — تحقق من صلاحية GPS"),
+          () => showToast("تعذر جلب الموقع"),
           { enableHighAccuracy: true, timeout: 10000 }
         );
       }
 
-      // القائمة الجانبية والبطاقة السفلية
       function setDrawer(open) {
         $("drawerBackdrop").classList.toggle("open", open);
         $("drawerPanel").classList.toggle("open", open);
@@ -1054,6 +1204,13 @@
         $("btnBackToRide").style.display = cfg.back ? "inline-flex" : "none";
         $("bottomSheet").classList.remove("collapsed");
         setDrawer(false);
+
+        if (pageKey === "staff") renderStaffIncomingOrders();
+        if (pageKey === "admin" && state.adminUnlocked) {
+          renderAdminDrivers();
+          renderAdminTrips();
+          renderAdminMessages();
+        }
       }
 
       function initSheetDrag() {
@@ -1084,34 +1241,22 @@
         handle.addEventListener("touchend", () => { dragging = false; });
 
         handle.addEventListener("click", () => {
-          if (sheet.classList.contains("collapsed")) {
-            sheet.classList.remove("collapsed");
-          } else {
-            sheet.classList.toggle("expanded");
-          }
+          if (sheet.classList.contains("collapsed")) sheet.classList.remove("collapsed");
+          else sheet.classList.toggle("expanded");
         });
-      }
-
-      // التسعير والتفاوض والعروض
-      function updateFareUI() {
-        $("fareDisplay").textContent = state.fare;
-        $("suggestedDisplay").textContent = state.suggestedFare;
-        saveLocal();
       }
 
       function changeFare(delta) {
         state.fare = Math.max(1000, state.fare + delta);
-        updateFareUI();
+        $("fareDisplay").textContent = state.fare;
+        saveLocal();
       }
 
       function selectVehicle(el) {
         document.querySelectorAll(".veh-pill").forEach((p) => p.classList.remove("active"));
         el.classList.add("active");
         state.vehicle = el.getAttribute("data-veh") || "Harbin";
-        const baseMap = { Harbin: 4500, Fourgon: 6500, Camion: 9500 };
-        state.suggestedFare = baseMap[state.vehicle] || 5000;
-        state.fare = state.suggestedFare;
-        updateFareUI();
+        recalculateRouteAndFare(true);
       }
 
       function renderTripStages() {
@@ -1128,8 +1273,9 @@
         if (state.activeTrip.status === "bidding") {
           $("stageBidding").style.display = "block";
           $("sheetTitle").textContent = "استقبال العروض والتفاوض";
+          const distText = state.activeTrip.distanceKm ? ` (${state.activeTrip.distanceKm} كم)` : "";
           $("biddingInfoLabel").textContent =
-            `${state.activeTrip.pickup} ← ${state.activeTrip.dropoff} | ${state.activeTrip.vehicle} | ${state.activeTrip.fare} دج`;
+            `${state.activeTrip.pickup} ← ${state.activeTrip.dropoff}${distText} | ${state.activeTrip.vehicle} | ${state.activeTrip.fare} دج`;
           renderOffers();
         } else if (state.activeTrip.status === "accepted") {
           $("stageActive").style.display = "block";
@@ -1148,43 +1294,45 @@
           const m = String(Math.floor(Math.max(0, state.secondsLeft) / 60)).padStart(2, "0");
           const s = String(Math.max(0, state.secondsLeft) % 60).padStart(2, "0");
           $("biddingTimerLabel").textContent = `${m}:${s}`;
-          if (state.secondsLeft <= 0) {
-            clearInterval(state.timerId);
-          }
+          if (state.secondsLeft <= 0) clearInterval(state.timerId);
         }, 1000);
       }
 
       function startBiddingRequest() {
-        const pickup = $("pickupInput").value.trim() || "موقعي الحالي (GPS)";
-        const dropoff = $("dropoffInput").value.trim();
+        const pickup = $("pickupInput").value.trim() || $("pickupWilayaSelect").value || "موقعي الحالي (GPS)";
+        const dropoff = $("dropoffInput").value.trim() || $("dropoffWilayaSelect").value;
         const name = $("clientNameInput").value.trim() || "زبون Demov";
         const phone = $("clientPhoneInput").value.trim() || "غير محدد";
 
         if (!dropoff) {
-          showToast("أدخل الوجهة المطلوبة أولاً");
+          showToast("اختر أو اكتب ولاية/نقطة الوصول أولاً");
           $("dropoffInput").focus();
           return;
         }
+
+        recalculateRouteAndFare(false);
 
         state.activeTrip = {
           id: "trip_" + Date.now(),
           pickup,
           dropoff,
+          distanceKm: state.distanceKm,
           vehicle: state.vehicle,
           fare: state.fare,
           clientName: name,
           clientPhone: phone,
           autoAccept: $("autoAcceptInput").checked,
           status: "bidding",
-          createdAt: new Date().toLocaleTimeString("ar-DZ", { hour: "2-digit", minute: "2-digit" })
+          assignedDriver: null
         };
         state.offers = [];
         saveLocal();
         pushEventToCloud("trip_created", state.activeTrip);
-        playAlertTone();
-        showToast("تم إرسال طلبك — بانتظار العروض");
+        playRingTone();
+        showToast("تم إرسال الطلب — السواق المتصلون يمكنهم استقباله");
         startTimer();
         renderTripStages();
+        renderStaffIncomingOrders();
         renderAdminTrips();
       }
 
@@ -1192,54 +1340,32 @@
         if (!state.activeTrip || state.activeTrip.status !== "bidding") return;
         state.activeTrip.fare += delta;
         state.fare = state.activeTrip.fare;
-        updateFareUI();
+        $("fareDisplay").textContent = state.fare;
+        saveLocal();
         renderTripStages();
+        renderStaffIncomingOrders();
         showToast(`تم رفع السعر إلى ${state.activeTrip.fare} دج`);
       }
 
-      function submitCounterOffer() {
-        if (!state.activeTrip || state.activeTrip.status !== "bidding") {
-          showToast("أرسل طلب رحلة أولاً لاستقبال العروض");
-          return;
-        }
-        const providerName = $("offerNameInput").value.trim() || "سائق / عامل Demov";
-        const price = Number($("offerPriceInput").value) || state.activeTrip.fare;
-
-        if (state.activeTrip.autoAccept && price <= state.activeTrip.fare) {
-          acceptOfferDirect(providerName, price);
-          return;
-        }
-
-        state.offers.unshift({
-          id: "off_" + Date.now(),
-          providerName,
-          price
-        });
-        $("offerNameInput").value = "";
-        $("offerPriceInput").value = "";
-        saveLocal();
-        playAlertTone();
-        renderOffers();
-        showToast(`وصل عرض جديد من ${providerName} بسعر ${price} دج`);
-      }
-
       function acceptOfferDirect(providerName, price) {
+        if (!state.activeTrip) return;
         clearInterval(state.timerId);
         state.activeTrip.status = "accepted";
         state.activeTrip.providerName = providerName;
         state.activeTrip.acceptedPrice = price;
         saveLocal();
         pushEventToCloud("trip_accepted", state.activeTrip);
-        playAlertTone();
-        showToast(`تم قبول عرض ${providerName} (${price} دج)`);
+        playRingTone();
+        showToast(`تم تأكيد الرحلة مع ${providerName} بسعر ${price} دج`);
         renderTripStages();
+        renderStaffIncomingOrders();
         renderAdminTrips();
       }
 
       function renderOffers() {
         const box = $("offersList");
         if (!state.offers.length) {
-          box.innerHTML = `<div class="list-card" style="text-align:center;color:var(--muted);">لا توجد عروض بعد — أضف عرضاً أو انتظر السائقين</div>`;
+          box.innerHTML = `<div class="list-card" style="text-align:center;color:var(--muted);">بانتظار عروض السائقين أو العمال من تبويب «حساب السائق / العامل»</div>`;
           return;
         }
         box.innerHTML = state.offers.map((o) => `
@@ -1247,7 +1373,7 @@
             <div class="offer-head">
               <div>
                 <div style="font-weight:900;font-size:13px;">${o.providerName}</div>
-                <div style="font-size:11px;color:var(--green);font-weight:700;">عرض متاح • ${state.activeTrip.vehicle}</div>
+                <div style="font-size:11px;color:var(--green);font-weight:700;">${o.note || "عرض متاح للتفاوض"}</div>
               </div>
               <div class="offer-price">${o.price} دج</div>
             </div>
@@ -1276,8 +1402,11 @@
         clearInterval(state.timerId);
         state.activeTrip = null;
         state.offers = [];
+        if (routePolyline && map) { map.removeLayer(routePolyline); routePolyline = null; }
+        if (destMarker && map) { map.removeLayer(destMarker); destMarker = null; }
         saveLocal();
         renderTripStages();
+        renderStaffIncomingOrders();
         renderAdminTrips();
         showToast("تم إلغاء / إنهاء الرحلة");
       }
@@ -1293,7 +1422,6 @@
         }
       }
 
-      // الإعلانات
       function publishAd() {
         const from = $("adFromInput").value.trim();
         const to = $("adToInput").value.trim();
@@ -1306,15 +1434,7 @@
           return;
         }
 
-        const item = {
-          id: "ad_" + Date.now(),
-          from,
-          to,
-          author,
-          phone,
-          note,
-          comments: []
-        };
+        const item = { id: "ad_" + Date.now(), from, to, author, phone, note, comments: [] };
         state.ads.unshift(item);
         $("adFromInput").value = "";
         $("adToInput").value = "";
@@ -1323,15 +1443,15 @@
         $("adNoteInput").value = "";
         saveLocal();
         pushEventToCloud("ad_created", item);
-        playAlertTone();
+        playRingTone();
         renderAds();
-        showToast("تم نشر الإعلان بنجاح");
+        showToast("تم نشر الإعلان");
       }
 
       function renderAds() {
         const box = $("adsFeed");
         if (!state.ads.length) {
-          box.innerHTML = `<div class="list-card" style="text-align:center;color:var(--muted);">لا توجد إعلانات منشورة حالياً</div>`;
+          box.innerHTML = `<div class="list-card" style="text-align:center;color:var(--muted);">لا توجد إعلانات حالياً</div>`;
           return;
         }
         box.innerHTML = state.ads.map((ad) => `
@@ -1357,33 +1477,80 @@
         if (!txt) return;
         const ad = state.ads.find((x) => x.id === adId);
         if (!ad) return;
-        const authorName = state.staffProfile.name || "عضو Demov";
-        ad.comments.push({ name: authorName, text: txt });
+        ad.comments.push({ name: state.staffProfile.name || "عضو Demov", text: txt });
         inp.value = "";
         saveLocal();
-        playAlertTone();
+        playRingTone();
         renderAds();
         showToast("تمت إضافة التعليق");
       };
 
-      // السائق / العامل
+      // السائق / العامل واستقبال الطلبات
       function toggleStaffOnline() {
         state.staffOnline = !state.staffOnline;
         $("btnStaffOnline").textContent = state.staffOnline ? "متصل" : "غير متصل";
         $("btnStaffOnline").className = state.staffOnline ? "btn btn-green" : "btn btn-soft";
         saveLocal();
-        showToast(state.staffOnline ? "أنت الآن متصل لاستقبال الطلبات" : "تم إيقاف التوفر مؤقتاً");
+        renderStaffIncomingOrders();
+        renderAdminDrivers();
+        showToast(state.staffOnline ? "أنت متصل الآن وتستقبل الطلبات" : "تم إيقاف التوفر");
       }
 
       function saveStaffProfile() {
         state.staffProfile = {
-          name: $("staffNameInput").value.trim() || "سائق / عامل",
+          name: $("staffNameInput").value.trim() || "سائق Demov",
           phone: $("staffPhoneInput").value.trim(),
           role: $("staffRoleSelect").value
         };
         saveLocal();
         recenterGps();
-        showToast("تم حفظ بياناتك وتحديث موقعك");
+        renderAdminDrivers();
+        showToast("تم حفظ بيانات السائق/العامل");
+      }
+
+      function renderStaffIncomingOrders() {
+        const box = $("staffIncomingBox");
+        if (!box) return;
+        if (!state.staffOnline) {
+          box.innerHTML = `<div class="list-card" style="color:var(--muted);">فعّل وضع «متصل» لاستقبال طلبات الزبائن</div>`;
+          return;
+        }
+        if (!state.activeTrip || state.activeTrip.status !== "bidding") {
+          box.innerHTML = `<div class="list-card" style="color:var(--muted);">لا توجد طلبات قيد البث حالياً</div>`;
+          return;
+        }
+        const t = state.activeTrip;
+        box.innerHTML = `
+          <div class="list-card" style="background:#fff;border-color:#fdba74;">
+            <div style="font-weight:900;font-size:13px;">${t.pickup} ← ${t.dropoff}</div>
+            <div style="font-size:11px;color:var(--muted);margin:3px 0;">الزبون: ${t.clientName} • المركبة: ${t.vehicle} • المسافة: ${t.distanceKm || 0} كم</div>
+            <div style="font-weight:900;color:var(--primary-dark);margin-bottom:6px;">سعر الزبون: ${t.fare} دج</div>
+            <input type="number" id="driverCounterInput" placeholder="سعر عرضك (اتركه فارغاً لقبول سعر الزبون)" style="margin-bottom:6px;" />
+            <div class="offer-actions" style="margin-top:0;">
+              <button type="button" class="btn btn-green" id="btnDriverAcceptTrip">قبول الطلب</button>
+              <button type="button" class="btn btn-blue" id="btnDriverSendCounter">إرسال عرضي</button>
+            </div>
+          </div>
+        `;
+        $("btnDriverAcceptTrip").addEventListener("click", () => {
+          const driverLabel = state.staffProfile.name || "سائق متصل";
+          acceptOfferDirect(driverLabel, t.fare);
+        });
+        $("btnDriverSendCounter").addEventListener("click", () => {
+          const customPrice = Number($("driverCounterInput").value) || t.fare;
+          const driverLabel = state.staffProfile.name || "سائق متصل";
+          state.offers.unshift({
+            id: "off_" + Date.now(),
+            providerName: `${driverLabel} (${state.staffProfile.role || "سائق"})`,
+            price: customPrice,
+            note: `عرض عبر حساب السائق • ${t.vehicle}`
+          });
+          saveLocal();
+          playRingTone();
+          renderOffers();
+          showToast(`تم إرسال عرضك (${customPrice} دج) إلى الزبون`);
+          openPage("ride");
+        });
       }
 
       // الإدارة
@@ -1396,16 +1563,44 @@
         state.adminUnlocked = true;
         $("adminLoginBox").style.display = "none";
         $("adminDashboardBox").style.display = "block";
-        renderAdminMessages();
+        renderAdminDrivers();
         renderAdminTrips();
+        renderAdminMessages();
         showToast("تم فتح لوحة الإدارة");
+      }
+
+      function renderAdminDrivers() {
+        const box = $("adminDriversBox");
+        if (!box) return;
+        const name = state.staffProfile.name || "سائق غير مسجل بعد";
+        const role = state.staffProfile.role || "سائق مركبة";
+        const statusText = state.staffOnline ? "متصل (Online)" : "غير متصل";
+        box.innerHTML = `
+          <div class="list-card">
+            <div style="font-weight:900;">🚛 ${name} — ${role}</div>
+            <div style="font-size:11px;color:${state.staffOnline ? "var(--green)" : "var(--muted)"};font-weight:800;">الحالة: ${statusText}</div>
+            <div style="margin-top:6px;display:flex;gap:6px;">
+              <button type="button" class="btn btn-blue" style="padding:5px 10px;font-size:11px;" id="btnAdminAssignTrip">إسناد الرحلة الحالية للسائق</button>
+            </div>
+          </div>
+        `;
+        const assignBtn = $("btnAdminAssignTrip");
+        if (assignBtn) {
+          assignBtn.addEventListener("click", () => {
+            if (!state.activeTrip) {
+              showToast("لا توجد رحلة نشطة لإسنادها");
+              return;
+            }
+            acceptOfferDirect(`${name} (بإشراف الإدارة)`, state.activeTrip.fare);
+          });
+        }
       }
 
       function renderAdminMessages() {
         const box = $("adminChatBox");
         if (!box) return;
         if (!state.messages.length) {
-          box.innerHTML = `<div style="text-align:center;color:var(--muted);font-size:11px;">لا توجد رسائل بعد</div>`;
+          box.innerHTML = `<div style="text-align:center;color:var(--muted);font-size:11px;">لا توجد رسائل إدارية بعد</div>`;
           return;
         }
         box.innerHTML = state.messages.map((m) => `
@@ -1424,16 +1619,16 @@
           box.innerHTML = `<div class="list-card" style="color:var(--muted);">لا توجد رحلة نشطة حالياً</div>`;
           return;
         }
+        const t = state.activeTrip;
         box.innerHTML = `
           <div class="list-card">
-            <div style="font-weight:900;">${state.activeTrip.clientName} (${state.activeTrip.clientPhone})</div>
-            <div>${state.activeTrip.pickup} ← ${state.activeTrip.dropoff}</div>
-            <div>المركبة: ${state.activeTrip.vehicle} | السعر: ${state.activeTrip.fare} دج | الحالة: ${state.activeTrip.status}</div>
+            <div style="font-weight:900;">${t.clientName} (${t.clientPhone})</div>
+            <div>${t.pickup} ← ${t.dropoff} (${t.distanceKm || 0} كم)</div>
+            <div>${t.vehicle} | السعر: ${t.fare} دج | الحالة: ${t.status}</div>
           </div>
         `;
       }
 
-      // ربط جميع الأزرار والأحداث
       function bindEvents() {
         $("btnOpenDrawer").addEventListener("click", () => setDrawer(true));
         $("drawerBackdrop").addEventListener("click", () => setDrawer(false));
@@ -1447,8 +1642,32 @@
 
         $("btnToggleSound").addEventListener("click", () => {
           state.soundEnabled = !state.soundEnabled;
-          $("btnToggleSound").textContent = state.soundEnabled ? "🔊 التنبيه الصوتي: مفعّل" : "🔇 التنبيه الصوتي: مكتوم";
+          $("btnToggleSound").textContent = state.soundEnabled ? "🔔 الرنين والإشعارات: مفعّل" : "🔕 الرنين والإشعارات: مكتوم";
           saveLocal();
+        });
+
+        $("pickupWilayaSelect").addEventListener("change", (e) => {
+          const w = e.target.value;
+          if (w && WILAYAS_COORDS[w]) {
+            state.pickupCoord = WILAYAS_COORDS[w];
+            $("pickupInput").value = w;
+            recalculateRouteAndFare(true);
+          }
+        });
+
+        $("dropoffWilayaSelect").addEventListener("change", (e) => {
+          const w = e.target.value;
+          if (w && WILAYAS_COORDS[w]) {
+            state.dropoffCoord = WILAYAS_COORDS[w];
+            $("dropoffInput").value = w;
+            recalculateRouteAndFare(true);
+          }
+        });
+
+        $("pickupInput").addEventListener("change", () => recalculateRouteAndFare(true));
+        $("dropoffInput").addEventListener("change", () => {
+          state.dropoffCoord = findWilayaCoord($("dropoffInput").value);
+          recalculateRouteAndFare(true);
         });
 
         document.querySelectorAll(".veh-pill").forEach((pill) => {
@@ -1460,7 +1679,6 @@
         $("btnStartBidding").addEventListener("click", startBiddingRequest);
         $("btnBumpFare").addEventListener("click", () => bumpLiveFare(500));
         $("btnCancelBidding").addEventListener("click", cancelActiveTrip);
-        $("btnSendOffer").addEventListener("click", submitCounterOffer);
         $("btnShareLocation").addEventListener("click", shareLiveTrip);
         $("btnEndTrip").addEventListener("click", cancelActiveTrip);
 
@@ -1479,23 +1697,30 @@
           $("adminChatInput").value = "";
           saveLocal();
           pushEventToCloud("message", msg);
+          playRingTone();
           renderAdminMessages();
         });
       }
 
       document.addEventListener("DOMContentLoaded", () => {
         loadLocal();
+        populateWilayas();
         bindEvents();
         initSheetDrag();
         initMap();
-        updateFareUI();
+        $("fareDisplay").textContent = state.fare;
+        $("suggestedDisplay").textContent = state.suggestedFare;
         renderTripStages();
         renderAds();
+        renderStaffIncomingOrders();
         renderAdminTrips();
         syncFromCloud();
 
-        // إخفاء شاشة البداية تلقائياً بعد ثانيتين
-        setTimeout(dismissSplash, 2000);
+        setTimeout(() => {
+          const splash = $("splashOverlay");
+          if (splash) splash.classList.add("hide");
+          if (map) setTimeout(() => map.invalidateSize(), 200);
+        }, 2000);
       });
     })();
   </script>
