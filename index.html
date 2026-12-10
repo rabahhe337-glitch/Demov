@@ -1038,7 +1038,7 @@
     (function () {
       const WORKER_URL = "https://demovdz.rabahhe337.workers.dev";
       const BARIDIMOB_ACCOUNT = "002075403088";
-      const STORAGE_KEY = "demov_app_state_v6";
+      const STORAGE_KEY = "demov_app_state_v7";
       const ADMIN_PASS = "demov2026";
       const WORKER_UNIT_PRICE = 1000;
 
@@ -1139,6 +1139,10 @@
       let routePolyline = null;
 
       function $(id) { return document.getElementById(id); }
+
+      function normalizePhone(p) {
+        return String(p || "").replace(/\s+/g, "").trim();
+      }
 
       function showToast(msg) {
         const el = $("toastBanner");
@@ -1627,6 +1631,16 @@
         return false;
       }
 
+      function isCurrentUserClientOfTrip(trip) {
+        if (!trip) return false;
+        const typedPhone = normalizePhone($("clientPhoneInput").value);
+        const ownerPhone = normalizePhone(trip.targetClientPhone || trip.clientPhone);
+        if (!ownerPhone) return true;
+        if (typedPhone && typedPhone === ownerPhone) return true;
+        if (!state.driverLoggedIn && !typedPhone) return true;
+        return false;
+      }
+
       function renderTripStages() {
         $("stageSetup").style.display = "none";
         $("stageBidding").style.display = "none";
@@ -1646,6 +1660,18 @@
             `${state.activeTrip.pickup} ← ${state.activeTrip.dropoff} (${state.activeTrip.distanceKm || 0} كم) | ${state.activeTrip.vehicle}${workersInfo} | ${state.activeTrip.fare} دج`;
           renderOffers();
         } else if (state.activeTrip.status === "accepted") {
+          if (!isCurrentUserClientOfTrip(state.activeTrip)) {
+            $("stageSetup").style.display = "block";
+            $("sheetTitle").textContent = "حدد وجهتك وسعرك";
+            return;
+          }
+
+          if (state.activeTrip.clientNotification && !state.activeTrip.clientNotification.seen) {
+            showToast(state.activeTrip.clientNotification.message);
+            state.activeTrip.clientNotification.seen = true;
+            saveLocal();
+          }
+
           $("stageActive").style.display = "block";
           $("sheetTitle").textContent = "تم قبول الطلب — تواصل مع السائق";
           $("activePriceLabel").textContent = `${state.activeTrip.acceptedPrice} دج`;
@@ -1674,7 +1700,7 @@
         const pickup = $("pickupInput").value.trim() || $("pickupWilayaSelect").value || "موقعي الحالي";
         const dropoff = $("dropoffInput").value.trim() || $("dropoffWilayaSelect").value;
         const name = $("clientNameInput").value.trim() || "زبون Demov";
-        const phone = $("clientPhoneInput").value.trim();
+        const phone = normalizePhone($("clientPhoneInput").value);
 
         if (!dropoff) {
           showToast("اختر أو اكتب ولاية/نقطة الوصول أولاً");
@@ -1698,6 +1724,9 @@
           fare: state.fare,
           clientName: name,
           clientPhone: phone,
+          targetClientPhone: phone,
+          assignedDriverPhone: "",
+          clientNotification: null,
           autoAccept: $("autoAcceptInput").checked,
           status: "bidding"
         };
@@ -1725,12 +1754,27 @@
       }
 
       function acceptOfferDirect(providerName, providerPhone, price) {
-        if (!state.activeTrip) return;
+        if (!state.activeTrip || state.activeTrip.status !== "bidding") return;
         clearInterval(state.timerId);
+
+        const cleanDriverPhone = normalizePhone(providerPhone || state.staffProfile.phone);
+        const cleanClientPhone = normalizePhone(state.activeTrip.clientPhone);
+
         state.activeTrip.status = "accepted";
         state.activeTrip.providerName = providerName;
-        state.activeTrip.providerPhone = providerPhone || state.staffProfile.phone || "غير متوفر";
+        state.activeTrip.providerPhone = cleanDriverPhone || "غير متوفر";
+        state.activeTrip.assignedDriverPhone = cleanDriverPhone;
+        state.activeTrip.targetClientPhone = cleanClientPhone;
         state.activeTrip.acceptedPrice = price;
+        state.activeTrip.clientNotification = {
+          forClientPhone: cleanClientPhone,
+          message: `تم قبول طلبك من طرف السائق ${providerName} بسعر ${price} دج`,
+          seen: false,
+          createdAt: Date.now()
+        };
+
+        // إزالة العروض المفتوحة حتى يختفي الطلب من البث العام وعن السواق الآخرين
+        state.offers = [];
 
         const tripPointsCost = getPerTripDeduction();
         if (state.driverBalance > 0 && tripPointsCost > 0) {
@@ -1740,7 +1784,6 @@
 
         persistAndSync("trip_accepted");
         playRingTone();
-        showToast("تم قبول الطلب وإرسال أرقام الهاتف للتواصل");
         renderTripStages();
         renderDriverScreen();
         if (state.adminUnlocked) renderAdminPanel();
@@ -1748,7 +1791,7 @@
 
       function renderOffers() {
         const box = $("offersList");
-        if (!state.offers.length) {
+        if (!state.activeTrip || state.activeTrip.status !== "bidding" || !state.offers.length) {
           box.innerHTML = `<div class="list-card" style="text-align:center;color:var(--muted);">بانتظار عروض السائقين المفعّلين من الإدارة</div>`;
           return;
         }
@@ -1819,7 +1862,7 @@
         const from = $("adFromInput").value.trim();
         const to = $("adToInput").value.trim();
         const author = $("adAuthorInput").value.trim();
-        const phone = $("adPhoneInput").value.trim();
+        const phone = normalizePhone($("adPhoneInput").value);
         const note = $("adNoteInput").value.trim() || "رحلة ترحيل / نقل أثاث";
 
         if (!from || !to || !author || !phone) {
@@ -1879,7 +1922,7 @@
 
       async function handleDriverLogin() {
         const name = $("driverAuthName").value.trim();
-        const phone = $("driverAuthPhone").value.trim();
+        const phone = normalizePhone($("driverAuthPhone").value);
         const pass = $("driverAuthPass").value.trim();
         const role = $("driverAuthRole").value;
 
@@ -1891,7 +1934,7 @@
         const secretHash = await hashSecret(pass);
 
         if (state.staffProfile.phone && state.staffProfile.passwordHash) {
-          if (state.staffProfile.phone !== phone || state.staffProfile.passwordHash !== secretHash) {
+          if (normalizePhone(state.staffProfile.phone) !== phone || state.staffProfile.passwordHash !== secretHash) {
             showToast("رقم الهاتف أو كلمة السر الخاصة بالسائق غير صحيحة");
             return;
           }
@@ -2027,7 +2070,15 @@
         const box = $("staffIncomingBox");
         const chatBox = $("driverTripChatBox");
 
-        if (state.activeTrip && state.activeTrip.status === "accepted") {
+        const currentDriverPhone = normalizePhone(state.staffProfile.phone);
+        const assignedDriverPhone = normalizePhone(state.activeTrip && state.activeTrip.assignedDriverPhone);
+
+        if (
+          state.activeTrip &&
+          state.activeTrip.status === "accepted" &&
+          assignedDriverPhone &&
+          currentDriverPhone === assignedDriverPhone
+        ) {
           chatBox.classList.add("open");
           $("driverAcceptedClientPhone").textContent =
             `📞 هاتف الزبون (${state.activeTrip.clientName}): ${state.activeTrip.clientPhone}`;
@@ -2046,8 +2097,13 @@
           return;
         }
 
-        if (!state.activeTrip || state.activeTrip.status !== "bidding") {
-          box.innerHTML = `<div class="list-card" style="color:var(--muted);">لا توجد طلبات قيد البث حالياً</div>`;
+        const isOpenForThisDriver =
+          state.activeTrip &&
+          state.activeTrip.status === "bidding" &&
+          (!assignedDriverPhone || assignedDriverPhone === currentDriverPhone);
+
+        if (!isOpenForThisDriver) {
+          box.innerHTML = `<div class="list-card" style="color:var(--muted);">تم إغلاق هذا الطلب أو قبوله — لا توجد طلبات متاحة حالياً</div>`;
           return;
         }
 
