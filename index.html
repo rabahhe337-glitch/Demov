@@ -815,8 +815,9 @@
       </button>
     </div>
 
-    <div style="border-top:1px solid var(--border);padding-top:10px;">
-      <button type="button" class="btn btn-soft" style="width:100%;" id="btnToggleSound">🔔 الرنين والإشعارات: مفعّل</button>
+    <div style="border-top:1px solid var(--border);padding-top:10px;display:flex;flex-direction:column;gap:6px;">
+      <button type="button" class="btn btn-blue" style="width:100%;" id="btnEnableNotifications">📲 تفعيل إشعارات الهاتف</button>
+      <button type="button" class="btn btn-soft" style="width:100%;" id="btnToggleSound">🔔 الرنين والصوت: مفعّل</button>
     </div>
   </aside>
 
@@ -1115,7 +1116,7 @@
       const APP_ICON_URL = "https://raw.githubusercontent.com/rabahhe337-glitch/Demov/main/demov_icon_512.png";
       const WORKER_URL = "https://demovdz.rabahhe337.workers.dev";
       const BARIDIMOB_ACCOUNT = "002075403088";
-      const STORAGE_KEY = "demov_app_state_v9";
+      const STORAGE_KEY = "demov_app_state_v10";
       const ADMIN_PASS = "demov2026";
       const WORKER_UNIT_PRICE = 1500;
 
@@ -1175,6 +1176,8 @@
 
       const RATE_PER_KM = { Harbin: 70, Fourgon: 95, Camion: 150 };
       const BASE_FARE = { Harbin: 3000, Fourgon: 4500, Camion: 7000 };
+
+      const notifiedEventIds = new Set();
 
       const state = {
         updatedAt: 0,
@@ -1263,6 +1266,82 @@
         el.style.display = "block";
         clearTimeout(showToast._t);
         showToast._t = setTimeout(() => { el.style.display = "none"; }, 3200);
+      }
+
+      function updateNotificationButtonUI() {
+        const btn = $("btnEnableNotifications");
+        if (!btn) return;
+        if (!("Notification" in window)) {
+          btn.textContent = "📲 الإشعارات: غير مدعومة في هذا المتصفح";
+          btn.className = "btn btn-soft";
+          return;
+        }
+        if (Notification.permission === "granted") {
+          btn.textContent = "📲 إشعارات الهاتف: مفعّلة ✅";
+          btn.className = "btn btn-green";
+        } else if (Notification.permission === "denied") {
+          btn.textContent = "📲 الإشعارات: مرفوضة من إعدادات المتصفح";
+          btn.className = "btn btn-red";
+        } else {
+          btn.textContent = "📲 تفعيل إشعارات الهاتف";
+          btn.className = "btn btn-blue";
+        }
+      }
+
+      async function requestNotificationPermission(silent) {
+        if (!("Notification" in window)) {
+          if (!silent) showToast("هذا المتصفح لا يدعم إشعارات النظام");
+          return false;
+        }
+        if (Notification.permission === "granted") {
+          updateNotificationButtonUI();
+          return true;
+        }
+        if (Notification.permission === "denied") {
+          updateNotificationButtonUI();
+          if (!silent) showToast("الإشعارات محظورة — فعّلها من إعدادات الموقع في المتصفح");
+          return false;
+        }
+        try {
+          const result = await Notification.requestPermission();
+          updateNotificationButtonUI();
+          if (result === "granted") {
+            if (!silent) showToast("تم تفعيل إشعارات الهاتف بنجاح ✅");
+            return true;
+          }
+        } catch (_) {}
+        return false;
+      }
+
+      function sendSystemNotification(eventKey, title, body, targetPage) {
+        if (eventKey && notifiedEventIds.has(eventKey)) return;
+        if (eventKey) notifiedEventIds.add(eventKey);
+
+        playRingTone();
+        showToast(`${title}: ${body}`);
+
+        try {
+          if (navigator.vibrate) navigator.vibrate([220, 100, 220]);
+        } catch (_) {}
+
+        if ("Notification" in window && Notification.permission === "granted") {
+          try {
+            const notif = new Notification(title, {
+              body,
+              icon: APP_ICON_URL,
+              badge: APP_ICON_URL,
+              tag: eventKey || ("demov_" + Date.now()),
+              renotify: true
+            });
+            notif.onclick = function () {
+              try {
+                window.focus();
+                if (targetPage) openPage(targetPage);
+                notif.close();
+              } catch (_) {}
+            };
+          } catch (_) {}
+        }
       }
 
       function readFileAsDataUrl(file) {
@@ -1393,6 +1472,105 @@
         }
       }
 
+      function evaluateIncomingNotifications(prevTrip, prevOffersLen, prevMsgsLen, prevBalance) {
+        const t = state.activeTrip;
+
+        // 1. إشعار للسائق بوصول طلب رحلة جديد أو تغيير سعره
+        if (state.driverLoggedIn && canDriverReceiveOrders() && t && t.status === "bidding") {
+          if (!prevTrip || prevTrip.id !== t.id) {
+            sendSystemNotification(
+              `trip_new_${t.id}`,
+              "🚛 طلب ترحيل جديد على Demov",
+              `${t.pickup} ← ${t.dropoff} | المركبة: ${t.vehicle} | السعر: ${t.fare} دج`,
+              "staff"
+            );
+          } else if (prevTrip.id === t.id && prevTrip.fare !== t.fare) {
+            sendSystemNotification(
+              `trip_fare_${t.id}_${t.fare}`,
+              "💰 الزبون عدّل سعر الطلب",
+              `السعر الجديد: ${t.fare} دج (${t.pickup} ← ${t.dropoff})`,
+              "staff"
+            );
+          }
+        }
+
+        // 2. إشعار للزبون بوصول عرض سعر جديد من سائق
+        if (t && t.status === "bidding" && isCurrentUserClientOfTrip(t) && state.offers.length > prevOffersLen) {
+          const latestOffer = state.offers[0];
+          if (latestOffer) {
+            sendSystemNotification(
+              `offer_${latestOffer.id}`,
+              "📩 عرض سعر جديد من سائق",
+              `${latestOffer.providerName}: ${latestOffer.price} دج`,
+              "ride"
+            );
+          }
+        }
+
+        // 3. إشعار بقبول الرحلة أو بدئها
+        if (t && t.status === "accepted" && (!prevTrip || prevTrip.status !== "accepted")) {
+          if (state.driverLoggedIn && normalizePhone(t.assignedDriverPhone) === normalizePhone(state.staffProfile.phone)) {
+            sendSystemNotification(
+              `accepted_driver_${t.id}`,
+              "✅ تم تأكيد قبول الرحلة",
+              `الزبون: ${t.clientName} (${t.clientPhone}) — تواصل للتفاهم ثم اضغط بدء الرحلة`,
+              "staff"
+            );
+          } else if (isCurrentUserClientOfTrip(t)) {
+            sendSystemNotification(
+              `accepted_client_${t.id}`,
+              "✅ تم قبول طلبك من سائق",
+              `السائق ${t.providerName} قبل طلبك بسعر ${t.acceptedPrice} دج`,
+              "ride"
+            );
+          }
+        }
+
+        if (t && t.status === "started" && (!prevTrip || prevTrip.status !== "started")) {
+          if (isCurrentUserClientOfTrip(t)) {
+            sendSystemNotification(
+              `started_client_${t.id}`,
+              "🚀 بدأت رحلتك الآن",
+              `السائق ${t.providerName} انطلق في الرحلة بعد التفاهم`,
+              "ride"
+            );
+          }
+        }
+
+        // 4. إشعار برسالة محادثة جديدة
+        if (state.tripMessages.length > prevMsgsLen) {
+          const lastMsg = state.tripMessages[state.tripMessages.length - 1];
+          if (lastMsg) {
+            const isDriverViewing = state.driverLoggedIn;
+            if (isDriverViewing && lastMsg.sender === "client") {
+              sendSystemNotification(
+                `msg_${lastMsg.time}`,
+                "💬 رسالة جديدة من الزبون",
+                lastMsg.text,
+                "staff"
+              );
+            } else if (!isDriverViewing && lastMsg.sender === "driver") {
+              sendSystemNotification(
+                `msg_${lastMsg.time}`,
+                "💬 رسالة جديدة من السائق",
+                lastMsg.text,
+                "ride"
+              );
+            }
+          }
+        }
+
+        // 5. إشعار للسائق عند تأكيد شحن الرصيد من الإدارة
+        if (state.driverLoggedIn && state.driverBalance > prevBalance) {
+          sendSystemNotification(
+            `balance_${state.driverBalance}_${state.approvedTopupsCount}`,
+            "💳 تم شحن رصيد النقاط",
+            `رصيدك الحالي أصبح ${state.driverBalance} دج`,
+            "staff"
+          );
+        }
+      }
+
       async function pushStateToCloud(eventType) {
         try {
           const badge = $("cloudSyncBadge");
@@ -1428,6 +1606,11 @@
           const remoteState = data.state || (data.data && data.data.state) || null;
           if (remoteState && typeof remoteState.updatedAt === "number") {
             if (remoteState.updatedAt > (state.updatedAt || 0)) {
+              const prevTrip = state.activeTrip ? { ...state.activeTrip } : null;
+              const prevOffersLen = state.offers.length;
+              const prevMsgsLen = state.tripMessages.length;
+              const prevBalance = state.driverBalance;
+
               applySnapshot(remoteState, false);
               try {
                 localStorage.setItem(STORAGE_KEY, JSON.stringify({
@@ -1440,6 +1623,8 @@
                   driverLoggedIn: state.driverLoggedIn
                 }));
               } catch (_) {}
+
+              evaluateIncomingNotifications(prevTrip, prevOffersLen, prevMsgsLen, prevBalance);
             } else if ((state.updatedAt || 0) > remoteState.updatedAt) {
               await pushStateToCloud("local_to_cloud");
             }
@@ -1675,6 +1860,7 @@
 
       function setDrawer(open) {
         ensureAppIconIntegrity();
+        updateNotificationButtonUI();
         $("drawerBackdrop").classList.toggle("open", open);
         $("drawerPanel").classList.toggle("open", open);
       }
@@ -1800,7 +1986,12 @@
           }
 
           if (state.activeTrip.clientNotification && !state.activeTrip.clientNotification.seen) {
-            showToast(state.activeTrip.clientNotification.message);
+            sendSystemNotification(
+              `client_notif_${state.activeTrip.id}_${state.activeTrip.status}`,
+              "🔔 إشعار Demov",
+              state.activeTrip.clientNotification.message,
+              "ride"
+            );
             state.activeTrip.clientNotification.seen = true;
             saveLocal();
           }
@@ -1833,7 +2024,7 @@
         }, 1000);
       }
 
-      function startBiddingRequest() {
+      async function startBiddingRequest() {
         const pickup = $("pickupInput").value.trim() || $("pickupWilayaSelect").value || "موقعي الحالي";
         const dropoff = $("dropoffInput").value.trim() || $("dropoffWilayaSelect").value;
         const name = $("clientNameInput").value.trim() || "زبون Demov";
@@ -1849,6 +2040,8 @@
           $("clientPhoneInput").focus();
           return;
         }
+
+        await requestNotificationPermission(true);
 
         state.activeTrip = {
           id: "trip_" + Date.now(),
@@ -1893,7 +2086,6 @@
         showToast(`تم رفع السعر إلى ${state.activeTrip.fare} دج`);
       }
 
-      // القبول يربط الرحلة بالسائق ولا يخصم من الرصيد بعد؛ الخصم يتم عند بداية الرحلة وبعد التفاهم
       function acceptOfferDirect(providerName, providerPhone, price) {
         if (!state.activeTrip || state.activeTrip.status !== "bidding") return;
         clearInterval(state.timerId);
@@ -1917,8 +2109,12 @@
 
         state.offers = [];
         persistAndSync("trip_accepted");
-        playRingTone();
-        showToast("تم القبول — سيتم خصم النقاط عند بداية الرحلة وبعد التفاهم مع الزبون");
+        sendSystemNotification(
+          `local_accept_${state.activeTrip.id}`,
+          "✅ تم قبول الطلب",
+          `السائق ${providerName} • السعر ${price} دج — الخصم يتم عند بدء الرحلة بعد التفاهم`,
+          state.driverLoggedIn ? "staff" : "ride"
+        );
         renderTripStages();
         renderDriverScreen();
         if (state.adminUnlocked) renderAdminPanel();
@@ -1949,8 +2145,12 @@
         };
 
         persistAndSync("trip_started_deducted");
-        playRingTone();
-        showToast(tripPointsCost > 0 ? `بدأت الرحلة وتم خصم ${tripPointsCost} دج من الرصيد المشحون` : "بدأت الرحلة بنجاح");
+        sendSystemNotification(
+          `local_start_${state.activeTrip.id}`,
+          "🚀 بدأت الرحلة",
+          tripPointsCost > 0 ? `تم خصم ${tripPointsCost} دج من الرصيد المشحون` : "بدأت الرحلة التجريبية بنجاح",
+          "staff"
+        );
         renderTripStages();
         renderDriverScreen();
         if (state.adminUnlocked) renderAdminPanel();
@@ -2117,6 +2317,8 @@
             idCardName: state.staffProfile.idCardName || ""
           };
         }
+
+        await requestNotificationPermission(true);
 
         $("driverAuthPass").value = "";
         state.driverLoggedIn = true;
@@ -2519,9 +2721,13 @@
           btn.addEventListener("click", () => openPage(btn.getAttribute("data-page")));
         });
 
+        $("btnEnableNotifications").addEventListener("click", () => {
+          requestNotificationPermission(false);
+        });
+
         $("btnToggleSound").addEventListener("click", () => {
           state.soundEnabled = !state.soundEnabled;
-          $("btnToggleSound").textContent = state.soundEnabled ? "🔔 الرنين والإشعارات: مفعّل" : "🔕 الرنين والإشعارات: مكتوم";
+          $("btnToggleSound").textContent = state.soundEnabled ? "🔔 الرنين والصوت: مفعّل" : "🔕 الرنين والصوت: مكتوم";
           saveLocal();
         });
 
@@ -2688,6 +2894,7 @@
         loadLocal();
         populateWilayas();
         bindEvents();
+        updateNotificationButtonUI();
         initSheetDrag();
         initMap();
         $("needWorkersCheck").checked = state.needWorkers;
