@@ -1475,7 +1475,6 @@
       function evaluateIncomingNotifications(prevTrip, prevOffersLen, prevMsgsLen, prevBalance) {
         const t = state.activeTrip;
 
-        // 1. إشعار للسائق بوصول طلب رحلة جديد أو تغيير سعره
         if (state.driverLoggedIn && canDriverReceiveOrders() && t && t.status === "bidding") {
           if (!prevTrip || prevTrip.id !== t.id) {
             sendSystemNotification(
@@ -1494,7 +1493,6 @@
           }
         }
 
-        // 2. إشعار للزبون بوصول عرض سعر جديد من سائق
         if (t && t.status === "bidding" && isCurrentUserClientOfTrip(t) && state.offers.length > prevOffersLen) {
           const latestOffer = state.offers[0];
           if (latestOffer) {
@@ -1507,7 +1505,6 @@
           }
         }
 
-        // 3. إشعار بقبول الرحلة أو بدئها
         if (t && t.status === "accepted" && (!prevTrip || prevTrip.status !== "accepted")) {
           if (state.driverLoggedIn && normalizePhone(t.assignedDriverPhone) === normalizePhone(state.staffProfile.phone)) {
             sendSystemNotification(
@@ -1537,7 +1534,6 @@
           }
         }
 
-        // 4. إشعار برسالة محادثة جديدة
         if (state.tripMessages.length > prevMsgsLen) {
           const lastMsg = state.tripMessages[state.tripMessages.length - 1];
           if (lastMsg) {
@@ -1560,7 +1556,6 @@
           }
         }
 
-        // 5. إشعار للسائق عند تأكيد شحن الرصيد من الإدارة
         if (state.driverLoggedIn && state.driverBalance > prevBalance) {
           sendSystemNotification(
             `balance_${state.driverBalance}_${state.approvedTopupsCount}`,
