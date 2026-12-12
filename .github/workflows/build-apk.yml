@@ -21,7 +21,7 @@ jobs:
         uses: actions/setup-java@v4
         with:
           distribution: 'temurin'
-          java-version: '17'
+          java-version: '21'
 
       - name: Setup Android SDK
         uses: android-actions/setup-android@v3
@@ -65,21 +65,21 @@ jobs:
           def keystoreProps = new Properties()
           if (keystoreFile.exists()) {
               keystoreProps.load(new FileInputStream(keystoreFile))
-              android {
-                  signingConfigs {
-                      release {
-                          storeFile file(keystoreProps["storeFile"])
-                          storePassword keystoreProps["storePassword"]
-                          keyAlias keystoreProps["keyAlias"]
-                          keyPassword keystoreProps["keyPassword"]
-                      }
-                  }
-                  buildTypes {
-                      release {
-                          signingConfig signingConfigs.release
-                      }
+          android {
+              signingConfigs {
+                  release {
+                      storeFile file(keystoreProps["storeFile"])
+                      storePassword keystoreProps["storePassword"]
+                      keyAlias keystoreProps["keyAlias"]
+                      keyPassword keystoreProps["keyPassword"]
                   }
               }
+              buildTypes {
+                  release {
+                      signingConfig signingConfigs.release
+                  }
+              }
+          }
           }
           """
               open(p, "w", encoding="utf-8").write(s + addon)
