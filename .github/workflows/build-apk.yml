@@ -46,53 +46,41 @@ jobs:
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
-          echo "$KEYSTORE_BASE64" | base64 --decode > android/app/demov-release.keystore
+          echo "$KEYSTORE_BASE64" | tr -d '[:space:]' | base64 --decode > android/app/demov-release.keystore
 
-          cat << 'EOF' > android/keystore.properties
+          cat <<EOF > android/keystore.properties
           storeFile=demov-release.keystore
-          storePassword=${{ secrets.KEYSTORE_PASSWORD }}
-          keyAlias=${{ secrets.KEY_ALIAS }}
-          keyPassword=${{ secrets.KEY_PASSWORD }}
+          storePassword=$KEYSTORE_PASSWORD
+          keyAlias=$KEY_ALIAS
+          keyPassword=$KEY_PASSWORD
           EOF
 
-          node -e '
-            const fs = require("fs");
-            const gradlePath = "android/app/build.gradle";
-            let content = fs.readFileSync(gradlePath, "utf8");
-
-            if (!content.includes("keystore.properties")) {
-              const signingBlock = `
-def keystorePropertiesFile = rootProject.file("keystore.properties")
-def keystoreProperties = new Properties()
-if (keystorePropertiesFile.exists()) {
-    keystoreProperties.load(new FileInputStream(keystorePropertiesFile))
-}
-`;
-              content = signingBlock + content;
-
-              content = content.replace(
-                /buildTypes\s*\{/,
-                `signingConfigs {
-        release {
-            if (keystorePropertiesFile.exists()) {
-                storeFile file(keystoreProperties["storeFile"])
-                storePassword keystoreProperties["storePassword"]
-                keyAlias keystoreProperties["keyAlias"]
-                keyPassword keystoreProperties["keyPassword"]
-            }
-        }
-    }
-    buildTypes {`
-              );
-
-              content = content.replace(
-                /release\s*\{/,
-                `release {
-            signingConfig signingConfigs.release`
-              );
-
-              fs.writeFileSync(gradlePath, content, "utf8");
-            }
+          python3 -c '
+          p = "android/app/build.gradle"
+          s = open(p, encoding="utf-8").read()
+          if "keystore.properties" not in s:
+              top = """
+          def keystorePropertiesFile = rootProject.file("keystore.properties")
+          def keystoreProperties = new Properties()
+          if (keystorePropertiesFile.exists()) {
+              keystoreProperties.load(new FileInputStream(keystorePropertiesFile))
+          }
+          """
+              s = top + s
+              s = s.replace("buildTypes {", """signingConfigs {
+                  release {
+                      if (keystorePropertiesFile.exists()) {
+                          storeFile file(keystoreProperties["storeFile"])
+                          storePassword keystoreProperties["storePassword"]
+                          keyAlias keystoreProperties["keyAlias"]
+                          keyPassword keystoreProperties["keyPassword"]
+                      }
+                  }
+              }
+              buildTypes {""", 1)
+              s = s.replace("release {", """release {
+                      signingConfig signingConfigs.release""", 1)
+              open(p, "w", encoding="utf-8").write(s)
           '
 
       - name: Build Signed Release AAB
