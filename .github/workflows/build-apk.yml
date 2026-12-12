@@ -1,15 +1,13 @@
-name: Build Demov APK
+name: Build Signed Android AAB for Demov
 
 on:
-  push:
-    branches:
-      - main
   workflow_dispatch:
+  push:
+    branches: [ main ]
 
 jobs:
   build:
     runs-on: ubuntu-latest
-
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -17,108 +15,93 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: "20"
+          node-version: '22'
 
       - name: Setup Java
         uses: actions/setup-java@v4
         with:
-          distribution: "temurin"
-          java-version: "21"
+          distribution: 'temurin'
+          java-version: '17'
+          cache: 'gradle'
 
       - name: Setup Android SDK
-        run: |
-          SDK_ROOT="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-/usr/local/lib/android/sdk}}"
-          mkdir -p "$SDK_ROOT"
-          echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
-          echo "ANDROID_SDK_ROOT=$SDK_ROOT" >> "$GITHUB_ENV"
-          echo "$SDK_ROOT/platform-tools:$SDK_ROOT/cmdline-tools/latest/bin:$SDK_ROOT/cmdline-tools/tools/bin" >> "$GITHUB_PATH"
-          yes | sdkmanager --licenses >/dev/null 2>&1 || true
-          sdkmanager --install "platform-tools" "platforms;android-34" "build-tools;34.0.0" || true
+        uses: android-actions/setup-android@v3
 
-      - name: Prepare web assets
+      - name: Prepare www directory with index.html
         run: |
           mkdir -p www
           cp index.html www/index.html
-          cp -f *.png *.jpg *.jpeg *.webp www/ 2>/dev/null || true
-          if [ -d assets ]; then cp -r assets www/assets; fi
-          if [ -f privacy-policy.html ]; then cp privacy-policy.html www/privacy-policy.html; fi
 
-      - name: Init Capacitor and build Android APK
+      - name: Install Capacitor CLI and Android platform
         run: |
           npm init -y
-          npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6
-          npx cap init Demov dz.demov.app --web-dir www
-          npx cap add android
-          python3 - <<'EOF'
-          import os, shutil
-          from pathlib import Path
+          npm install @capacitor/core @capacitor/cli @capacitor/android
+          npx cap add android || true
+          npx cap copy android
 
-          icon_src = None
-          for root, dirs, files in os.walk("."):
-              for f in files:
-                  if f.lower() == "demov_icon_512.png":
-                      icon_src = os.path.join(root, f)
-                      break
-              if icon_src:
-                  break
+      - name: Decode Keystore and Configure Release Signing
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          echo "$KEYSTORE_BASE64" | base64 --decode > android/app/demov-release.keystore
 
-          print("FOUND ICON:", icon_src)
-          res_dir = Path("android/app/src/main/res")
-          prepared_icon = Path("prepared_icon_1024.png")
-
-          if icon_src:
-              shutil.copyfile(icon_src, prepared_icon)
-              try:
-                  from PIL import Image, ImageOps
-                  im = Image.open(icon_src).convert("RGBA")
-                  canvas = Image.new("RGBA", (1024, 1024), (11, 18, 32, 255))
-                  fitted = ImageOps.contain(im, (768, 768))
-                  x = (1024 - fitted.width) // 2
-                  y = (1024 - fitted.height) // 2
-                  canvas.paste(fitted, (x, y), fitted)
-                  canvas.save(prepared_icon, "PNG")
-                  print("RESIZED ICON TO 1024x1024 WITH PILLOW")
-              except Exception as e:
-                  print("PIL FALLBACK:", e)
-
-          copied = 0
-          if prepared_icon.exists() and res_dir.exists():
-              for anydpi_dir in res_dir.glob("mipmap-anydpi*"):
-                  if anydpi_dir.is_dir():
-                      shutil.rmtree(anydpi_dir, ignore_errors=True)
-              for mipmap_dir in res_dir.glob("mipmap*"):
-                  if mipmap_dir.is_dir():
-                      for xml_file in mipmap_dir.glob("*.xml"):
-                          xml_file.unlink(missing_ok=True)
-                      for target_name in ["ic_launcher.png", "ic_launcher_round.png", "ic_launcher_foreground.png"]:
-                          shutil.copyfile(prepared_icon, mipmap_dir / target_name)
-                          copied += 1
-          print("COPIED ICON FILES:", copied)
-
-          p = "android/app/src/main/AndroidManifest.xml"
-          s = open(p, encoding="utf-8").read()
-          perms = [
-              '<uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />',
-              '<uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />',
-              '<uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />',
-              '<uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />',
-              '<uses-permission android:name="android.permission.CAMERA" />',
-          ]
-          for perm in perms:
-              if perm not in s:
-                  s = s.replace("<application", perm + "\n    <application", 1)
-          open(p, "w", encoding="utf-8").write(s)
+          cat << 'EOF' > android/keystore.properties
+          storeFile=demov-release.keystore
+          storePassword=${{ secrets.KEYSTORE_PASSWORD }}
+          keyAlias=${{ secrets.KEY_ALIAS }}
+          keyPassword=${{ secrets.KEY_PASSWORD }}
           EOF
-          npx cap sync android
-          cd android
-          if [ -f variables.gradle ]; then
-            sed -i 's/compileSdkVersion = [0-9]*/compileSdkVersion = 34/' variables.gradle
-            sed -i 's/targetSdkVersion = [0-9]*/targetSdkVersion = 34/' variables.gradle
-          fi
-          ./gradlew assembleDebug --no-daemon
 
-      - name: Upload APK artifact
+          node -e '
+            const fs = require("fs");
+            const gradlePath = "android/app/build.gradle";
+            let content = fs.readFileSync(gradlePath, "utf8");
+
+            if (!content.includes("keystore.properties")) {
+              const signingBlock = `
+def keystorePropertiesFile = rootProject.file("keystore.properties")
+def keystoreProperties = new Properties()
+if (keystorePropertiesFile.exists()) {
+    keystoreProperties.load(new FileInputStream(keystorePropertiesFile))
+}
+`;
+              content = signingBlock + content;
+
+              content = content.replace(
+                /buildTypes\s*\{/,
+                `signingConfigs {
+        release {
+            if (keystorePropertiesFile.exists()) {
+                storeFile file(keystoreProperties["storeFile"])
+                storePassword keystoreProperties["storePassword"]
+                keyAlias keystoreProperties["keyAlias"]
+                keyPassword keystoreProperties["keyPassword"]
+            }
+        }
+    }
+    buildTypes {`
+              );
+
+              content = content.replace(
+                /release\s*\{/,
+                `release {
+            signingConfig signingConfigs.release`
+              );
+
+              fs.writeFileSync(gradlePath, content, "utf8");
+            }
+          '
+
+      - name: Build Signed Release AAB
+        run: |
+          cd android
+          ./gradlew bundleRelease
+
+      - name: Upload Signed AAB Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: demov-debug-apk
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          name: demov-release-aab
+          path: android/app/build/outputs/bundle/release/app-release.aab
