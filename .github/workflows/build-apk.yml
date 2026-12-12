@@ -1,97 +1,10 @@
-name: Build Signed Android AAB for Demov
-
-on:
-  workflow_dispatch:
-  push:
-    branches: [ main ]
-
-jobs:
-  build:
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-
-      - name: Setup Java
-        uses: actions/setup-java@v4
-        with:
-          distribution: 'temurin'
-          java-version: '21'
-
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
-        continue-on-error: true
-
-      - name: Prepare www directory with index.html
-        run: |
-          mkdir -p www
-          cp index.html www/index.html
-
-      - name: Install Capacitor CLI and Android platform
-        run: |
-          npm init -y
-          npm install @capacitor/core @capacitor/cli @capacitor/android
-          npx cap add android || true
-          npx cap copy android
-
-      - name: Decode Keystore and Configure Release Signing
-        env:
-          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
-          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
-          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
-        run: |
-          echo "$KEYSTORE_BASE64" | tr -d '[:space:]' | base64 --decode > android/app/demov-release.keystore
-
-          cat <<EOF > android/keystore.properties
-          storeFile=demov-release.keystore
-          storePassword=$KEYSTORE_PASSWORD
-          keyAlias=$KEY_ALIAS
-          keyPassword=$KEY_PASSWORD
-          EOF
-
-          python3 -c '
-          p = "android/app/build.gradle"
-          s = open(p, encoding="utf-8").read()
-          if "demov-release.keystore" not in s:
-              addon = """
-
-          def keystoreFile = rootProject.file("keystore.properties")
-          def keystoreProps = new Properties()
-          if (keystoreFile.exists()) {
-              keystoreProps.load(new FileInputStream(keystoreFile))
-          android {
-              signingConfigs {
-                  release {
-                      storeFile file(keystoreProps["storeFile"])
-                      storePassword keystoreProps["storePassword"]
-                      keyAlias keystoreProps["keyAlias"]
-                      keyPassword keystoreProps["keyPassword"]
-                  }
-              }
-              buildTypes {
-                  release {
-                      signingConfig signingConfigs.release
-                  }
-              }
-          }
-          }
-          """
-              open(p, "w", encoding="utf-8").write(s + addon)
-          '
-
-      - name: Build Signed Release AAB
+- name: Build release APK
         run: |
           cd android
-          ./gradlew bundleRelease
+          ./gradlew assembleRelease
 
-      - name: Upload Signed AAB Artifact
+      - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: demov-release-aab
-          path: android/app/build/outputs/bundle/release/app-release.aab
+          name: Demov-Release-APK
+          path: "**/*.apk"
