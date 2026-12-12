@@ -25,6 +25,7 @@ jobs:
 
       - name: Setup Android SDK
         uses: android-actions/setup-android@v3
+        continue-on-error: true
 
       - name: Prepare www directory with index.html
         run: |
