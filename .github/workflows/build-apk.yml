@@ -23,7 +23,7 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
-      - name: Install dependencies and prepare Android platform
+      - name: Build, iconize, and sign release APK
         run: |
           npm install --no-audit --no-fund
           mkdir -p www
@@ -35,26 +35,23 @@ jobs:
             "webDir": "www"
           }
           EOF
+
           if [ ! -d "android" ]; then
             npx --yes @capacitor/cli add android
           fi
           npx --yes @capacitor/cli sync android
 
-      - name: Apply custom app icon from first image
-        run: |
-          SRC_ICON=""
-          for f in icon.png logo.png app-icon.png icon.jpg logo.jpg icon.webp logo.webp; do
-            if [ -f "$f" ]; then
-              SRC_ICON="$f"
-              break
-            fi
-          done
+          SRC_ICON="demov_icon_512.png"
+          if [ ! -f "$SRC_ICON" ]; then
+            SRC_ICON=$(find . -maxdepth 3 -type f \( -iname "*demov*icon*.png" -o -iname "*.png" -o -iname "*.jpg" -o -iname "*.jpeg" -o -iname "*.webp" \) ! -path "./node_modules/*" ! -path "./android/*" ! -path "./www/*" | head -n 1)
+          fi
 
           if [ -z "$SRC_ICON" ]; then
-            echo "لم يتم العثور على صورة الأيقونة في جذر المستودع (مثل icon.png)"
+            echo "لم يتم العثور على demov_icon_512.png في المستودع"
             exit 1
           fi
 
+          echo "جاري تطبيق وتكبير الأيقونة من: $SRC_ICON"
           rm -rf android/app/src/main/res/mipmap-anydpi-v26
 
           for dir in android/app/src/main/res/mipmap-*; do
@@ -67,9 +64,9 @@ jobs:
                 *xhdpi) size="96x96" ;;
                 *xxhdpi) size="144x144" ;;
                 *xxxhdpi) size="192x192" ;;
-                *) size="192x192" ;;
+                *) size="512x512" ;;
               esac
-              convert "$SRC_ICON" -resize "$size" -background none -gravity center -extent "$size" "$dir/ic_launcher.png"
+              convert "$SRC_ICON" -resize "${size}^" -gravity center -extent "$size" "$dir/ic_launcher.png"
               cp "$dir/ic_launcher.png" "$dir/ic_launcher_round.png"
               cp "$dir/ic_launcher.png" "$dir/ic_launcher_foreground.png"
             else
@@ -79,8 +76,6 @@ jobs:
             fi
           done
 
-      - name: Build and sign release APK
-        run: |
           cd android
           chmod +x gradlew || true
           ./gradlew assembleRelease
