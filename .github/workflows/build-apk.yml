@@ -1,4 +1,4 @@
-name: Build Demov AAB and APK
+name: Build Demov APK
 
 on:
   push:
@@ -23,20 +23,25 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
-      - name: Install dependencies and sync Capacitor
-        run: |
-          npm install
-          npx cap sync android
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
 
-      - name: Build release AAB and APK
+      - name: Install dependencies and prepare Android platform
+        run: |
+          npm install --no-audit --no-fund
+          if [ ! -d "android" ]; then
+            npx --yes @capacitor/cli add android
+          fi
+          npx --yes @capacitor/cli sync android
+
+      - name: Build release APK
         run: |
           cd android
-          ./gradlew bundleRelease assembleRelease
+          chmod +x gradlew || true
+          ./gradlew assembleRelease
 
-      - name: Upload AAB and APK artifacts
+      - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Demov-Release-AAB-APK
-          path: |
-            android/app/build/outputs/bundle/release/*.aab
-            android/app/build/outputs/apk/release/*.apk
+          name: Demov-APK
+          path: android/app/build/outputs/apk/release/*.apk
