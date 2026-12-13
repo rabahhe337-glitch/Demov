@@ -694,18 +694,6 @@
       line-height: 1.6;
     }
 
-    .pending-approval-card {
-      background: #fffbeb;
-      border: 1.5px solid #fcd34d;
-      border-radius: 14px;
-      padding: 12px;
-      margin-bottom: 10px;
-      font-size: 12px;
-      color: #92400e;
-      font-weight: 800;
-      line-height: 1.6;
-    }
-
     .wallet-card {
       background: #f0fdf4;
       border: 1.5px solid #86efac;
@@ -1050,6 +1038,10 @@
         </div>
 
         <div id="driverAuthenticatedBody" style="display:none;">
+          <div class="driver-notice-banner">
+            📢 تأخذ الشركة نسبة <strong>10% على كل رحلة من المبلغ المشحون في حسابك</strong> ويتم خصمها <strong>عند بداية الرحلة وبعد التفاهم مع الزبون</strong> (وليس عند مجرد القبول)، <strong>والسعر تحدده أنت بحرية</strong>.
+          </div>
+
           <div class="list-card" style="margin-top:0;margin-bottom:8px;">
             <div style="display:flex;justify-content:space-between;align-items:center;">
               <div>
@@ -1066,78 +1058,68 @@
             </div>
           </div>
 
-          <div id="driverPendingApprovalNotice" class="pending-approval-card" style="display:none;">
-            ⏳ ملفك قيد المراجعة لدى الإدارة حالياً. ستظهر تفاصيل التعامل مع السائقين، نسبة الـ 10%، وواجهة شحن الرصيد تلقائياً بمجرد قبول الإدارة لملفك.
+          <div class="toggle-row">
+            <span>حالة التوفر لاستقبال الطلبات</span>
+            <button type="button" class="btn btn-green" style="padding:6px 12px;" id="btnStaffOnline">متصل</button>
           </div>
 
-          <div id="driverApprovedDealingSection" style="display:none;">
-            <div class="driver-notice-banner">
-              📢 تأخذ الشركة نسبة <strong>10% على كل رحلة من المبلغ المشحون في حسابك</strong> ويتم خصمها <strong>عند بداية الرحلة وبعد التفاهم مع الزبون</strong> (وليس عند مجرد القبول)، <strong>والسعر تحدده أنت بحرية</strong>.
+          <div class="wallet-card">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+              <strong style="color:#166534;font-size:13px;">💳 رصيد النقاط المشحون</strong>
+              <span style="font-weight:900;font-size:16px;color:#166534;"><span id="driverBalanceLabel">0</span> دج</span>
             </div>
 
-            <div class="toggle-row">
-              <span>حالة التوفر لاستقبال الطلبات</span>
-              <button type="button" class="btn btn-green" style="padding:6px 12px;" id="btnStaffOnline">متصل</button>
+            <div class="ccp-baridi-box">
+              <div>
+                <div style="font-size:10px;color:var(--muted);font-weight:800;">الدفع عبر بريدي موب (BaridiMob)</div>
+                <div style="font-size:13px;font-weight:900;color:#0f172a;" dir="ltr">002075403088</div>
+              </div>
+              <button type="button" class="btn btn-soft" style="padding:5px 10px;font-size:11px;" id="btnCopyBaridiMob">نسخ الرقم</button>
             </div>
 
-            <div class="wallet-card">
-              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
-                <strong style="color:#166534;font-size:13px;">💳 رصيد النقاط المشحون</strong>
-                <span style="font-weight:900;font-size:16px;color:#166534;"><span id="driverBalanceLabel">0</span> دج</span>
-              </div>
-
-              <div class="ccp-baridi-box">
-                <div>
-                  <div style="font-size:10px;color:var(--muted);font-weight:800;">حساب الدفع (CCP / بريدي موب)</div>
-                  <div style="font-size:13px;font-weight:900;color:#0f172a;" dir="ltr" id="driverBaridiMobDisplay">002075403088</div>
-                </div>
-                <button type="button" class="btn btn-soft" style="padding:5px 10px;font-size:11px;" id="btnCopyBaridiMob">نسخ الرقم</button>
-              </div>
-
-              <div class="bonus-badge" id="firstTopupBonusBanner">
-                🎁 أول عملية شحن للرصيد تحصل على 20% مكافأة إضافية تلقائياً!
-              </div>
-
-              <div style="font-size:11px;color:#15803d;margin-bottom:6px;" id="driverPerTripDeductionInfo">
-                الخصم عند بداية الرحلة (10% من المبلغ المشحون): 0 دج / رحلة
-              </div>
-
-              <div style="display:flex;align-items:center;gap:6px;margin-bottom:6px;">
-                <button type="button" class="step-btn" style="width:36px;height:36px;font-size:18px;" id="btnTopupMinus">−</button>
-                <input type="number" id="topupAmountInput" value="1000" placeholder="كمية الشحن (دج)" style="margin:0;background:#fff;text-align:center;font-weight:900;" />
-                <button type="button" class="step-btn" style="width:36px;height:36px;font-size:18px;" id="btnTopupPlus">+</button>
-              </div>
-              <input type="text" id="topupRefInput" placeholder="رقم عملية الدفع في الحساب البريدي / بريدي موب" style="background:#fff;" id="topupRefInput" />
-              <div class="doc-upload-box" style="margin-top:0;margin-bottom:8px;">
-                <div style="font-weight:800;color:#0f172a;margin-bottom:4px;">🧾 تحميل وصل الدفع (إلزامي لتأكيد الشحن)</div>
-                <input type="file" id="topupReceiptInput" accept="image/*,.pdf" style="margin-bottom:4px;" />
-                <div id="topupReceiptStatus" style="color:var(--muted);">لم يتم اختيار وصل الدفع بعد</div>
-                <img id="topupReceiptPreview" class="doc-preview-img" alt="وصل الدفع" style="display:none;" />
-              </div>
-              <button type="button" class="btn btn-green" style="width:100%;padding:8px;" id="btnRequestTopup">إرسال طلب الشحن للإدارة</button>
-              <div id="driverTopupHistory" style="margin-top:8px;"></div>
+            <div class="bonus-badge" id="firstTopupBonusBanner">
+              🎁 أول عملية شحن للرصيد تحصل على 20% مكافأة إضافية تلقائياً!
             </div>
 
-            <div style="margin-top:10px;font-weight:900;font-size:13px;">الطلبات المتاحة للتفاوض والقبول</div>
-            <div id="staffIncomingBox"></div>
-
-            <div id="driverAcceptedControlCard" style="display:none;margin-top:8px;" class="list-card">
-              <div style="font-weight:900;font-size:12px;color:#166534;margin-bottom:6px;" id="driverTripPhaseStatus"></div>
-              <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
-                <button type="button" class="btn btn-green" id="btnDriverStartTrip">🚀 بدء الرحلة (بعد التفاهم)</button>
-                <button type="button" class="btn btn-soft" id="btnDriverCancelAccepted">إلغاء قبل البدء</button>
-              </div>
+            <div style="font-size:11px;color:#15803d;margin-bottom:6px;" id="driverPerTripDeductionInfo">
+              الخصم عند بداية الرحلة (10% من المبلغ المشحون): 0 دج / رحلة
             </div>
 
-            <div class="trip-chat-box" id="driverTripChatBox">
-              <div style="font-weight:900;font-size:12px;margin-bottom:4px;color:#166534;" id="driverAcceptedClientPhone"></div>
-              <div style="font-weight:900;font-size:12px;margin-bottom:6px;color:var(--primary-dark);">💬 محادثة مباشرة مع الزبون للتفاهم</div>
-              <div class="chat-stream" id="driverTripChatStream"></div>
-              <form id="driverTripChatForm" style="display:flex;gap:6px;">
-                <input type="text" id="driverTripChatInput" placeholder="اكتب رسالتك للزبون..." style="margin:0;flex:1;" required />
-                <button type="submit" class="btn btn-blue" style="padding:8px 14px;">إرسال</button>
-              </form>
+            <div style="display:flex;align-items:center;gap:6px;margin-bottom:6px;">
+              <button type="button" class="step-btn" style="width:36px;height:36px;font-size:18px;" id="btnTopupMinus">−</button>
+              <input type="number" id="topupAmountInput" value="1000" placeholder="كمية الشحن (دج)" style="margin:0;background:#fff;text-align:center;font-weight:900;" />
+              <button type="button" class="step-btn" style="width:36px;height:36px;font-size:18px;" id="btnTopupPlus">+</button>
             </div>
+            <input type="text" id="topupRefInput" placeholder="رقم عملية الدفع في بريدي موب (002075403088)" style="background:#fff;" />
+            <div class="doc-upload-box" style="margin-top:0;margin-bottom:8px;">
+              <div style="font-weight:800;color:#0f172a;margin-bottom:4px;">🧾 تحميل وصل الدفع (إلزامي لتأكيد الشحن)</div>
+              <input type="file" id="topupReceiptInput" accept="image/*" style="margin-bottom:4px;" />
+              <div id="topupReceiptStatus" style="color:var(--muted);">لم يتم اختيار وصل الدفع بعد</div>
+              <img id="topupReceiptPreview" class="doc-preview-img" alt="وصل الدفع" style="display:none;" />
+            </div>
+            <button type="button" class="btn btn-green" style="width:100%;padding:8px;" id="btnRequestTopup">إرسال طلب الشحن للإدارة</button>
+            <div id="driverTopupHistory" style="margin-top:8px;"></div>
+          </div>
+
+          <div style="margin-top:10px;font-weight:900;font-size:13px;">الطلبات المتاحة للتفاوض والقبول</div>
+          <div id="staffIncomingBox"></div>
+
+          <div id="driverAcceptedControlCard" style="display:none;margin-top:8px;" class="list-card">
+            <div style="font-weight:900;font-size:12px;color:#166534;margin-bottom:6px;" id="driverTripPhaseStatus"></div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
+              <button type="button" class="btn btn-green" id="btnDriverStartTrip">🚀 بدء الرحلة (بعد التفاهم)</button>
+              <button type="button" class="btn btn-soft" id="btnDriverCancelAccepted">إلغاء قبل البدء</button>
+            </div>
+          </div>
+
+          <div class="trip-chat-box" id="driverTripChatBox">
+            <div style="font-weight:900;font-size:12px;margin-bottom:4px;color:#166534;" id="driverAcceptedClientPhone"></div>
+            <div style="font-weight:900;font-size:12px;margin-bottom:6px;color:var(--primary-dark);">💬 محادثة مباشرة مع الزبون للتفاهم</div>
+            <div class="chat-stream" id="driverTripChatStream"></div>
+            <form id="driverTripChatForm" style="display:flex;gap:6px;">
+              <input type="text" id="driverTripChatInput" placeholder="اكتب رسالتك للزبون..." style="margin:0;flex:1;" required />
+              <button type="submit" class="btn btn-blue" style="padding:8px 14px;">إرسال</button>
+            </form>
           </div>
         </div>
       </div>
@@ -1153,16 +1135,7 @@
             <button type="button" class="btn btn-soft" style="padding:5px 10px;font-size:11px;" id="btnAdminSync">مزامنة الخادم</button>
           </div>
 
-          <div class="list-card" style="background:#f0fdf4;border-color:#86efac;margin-top:0;">
-            <div style="font-weight:900;color:#166534;margin-bottom:4px;">🏦 تعديل رقم الحساب البريدي / بريدي موب (CCP)</div>
-            <div style="font-size:11px;color:#15803d;margin-bottom:6px;">الرقم الحالي: <strong dir="ltr" id="adminCurrentCcpLabel">002075403088</strong></div>
-            <div style="display:flex;gap:6px;align-items:center;">
-              <input type="text" id="adminCcpInput" placeholder="أدخل رقم CCP أو بريدي موب الجديد" dir="ltr" style="margin:0;flex:1;background:#fff;" />
-              <button type="button" class="btn btn-green" style="padding:8px 12px;font-size:11px;" id="btnSaveAdminCcp">حفظ الرقم</button>
-            </div>
-          </div>
-
-          <div class="list-card" style="background:#eff6ff;border-color:#93c5fd;">
+          <div class="list-card" style="background:#eff6ff;border-color:#93c5fd;margin-top:0;">
             <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
               <div>
                 <div style="font-weight:900;color:#1e3a8a;">🧪 وضع الرحلة التجريبية (أول رحلة فقط)</div>
@@ -1184,8 +1157,8 @@
     (function () {
       const APP_ICON_URL = "https://raw.githubusercontent.com/rabahhe337-glitch/Demov/main/demov_icon_512.png";
       const WORKER_URL = "https://demovdz.rabahhe337.workers.dev";
-      const DEFAULT_CCP_ACCOUNT = "002075403088";
-      const STORAGE_KEY = "demov_app_state_v11";
+      const BARIDIMOB_ACCOUNT = "002075403088";
+      const STORAGE_KEY = "demov_app_state_v12";
       const ADMIN_PASS = "demov2026";
       const WORKER_UNIT_PRICE = 1500;
 
@@ -1267,7 +1240,6 @@
 
       const state = {
         updatedAt: 0,
-        ccpAccount: DEFAULT_CCP_ACCOUNT,
         fare: 5000,
         suggestedFare: 5000,
         distanceKm: 0,
@@ -1316,11 +1288,6 @@
 
       function normalizePhone(p) {
         return String(p || "").replace(/\s+/g, "").trim();
-      }
-
-      function getCcpAccount() {
-        const val = String(state.ccpAccount || "").trim();
-        return val || DEFAULT_CCP_ACCOUNT;
       }
 
       function getCurrentDriver() {
@@ -1479,6 +1446,48 @@
         });
       }
 
+      async function compressImageFile(file, maxDim, quality) {
+        const rawDataUrl = await readFileAsDataUrl(file);
+        if (!file.type || !file.type.startsWith("image/")) {
+          return rawDataUrl;
+        }
+        const limit = maxDim || 640;
+        const q = typeof quality === "number" ? quality : 0.68;
+
+        return new Promise((resolve) => {
+          const img = new Image();
+          img.onload = function () {
+            let w = img.width || limit;
+            let h = img.height || limit;
+            if (w > limit || h > limit) {
+              if (w >= h) {
+                h = Math.max(1, Math.round((h * limit) / w));
+                w = limit;
+              } else {
+                w = Math.max(1, Math.round((w * limit) / h));
+                h = limit;
+              }
+            }
+            const canvas = document.createElement("canvas");
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext("2d");
+            if (ctx) {
+              ctx.drawImage(img, 0, 0, w, h);
+              try {
+                resolve(canvas.toDataURL("image/jpeg", q));
+                return;
+              } catch (_) {}
+            }
+            resolve(rawDataUrl);
+          };
+          img.onerror = function () {
+            resolve(rawDataUrl);
+          };
+          img.src = rawDataUrl;
+        });
+      }
+
       async function hashSecret(text) {
         const clean = String(text || "");
         if (window.crypto && window.crypto.subtle) {
@@ -1515,7 +1524,6 @@
         const drv = getCurrentDriver();
         return {
           updatedAt: state.updatedAt || Date.now(),
-          ccpAccount: getCcpAccount(),
           currentDriverPhone: normalizePhone(state.currentDriverPhone || drv.phone),
           drivers: state.drivers.map((d) => makeDefaultDriverAccount(d)),
           staffOnline: drv.online,
@@ -1564,7 +1572,6 @@
       function applySnapshot(d, fromLocal) {
         if (!d || typeof d !== "object") return;
         if (typeof d.updatedAt === "number") state.updatedAt = d.updatedAt;
-        if (typeof d.ccpAccount === "string" && d.ccpAccount.trim()) state.ccpAccount = d.ccpAccount.trim();
         if (typeof d.fare === "number") state.fare = d.fare;
         if (d.vehicle) state.vehicle = d.vehicle;
         if (typeof d.needWorkers === "boolean") state.needWorkers = d.needWorkers;
@@ -2483,7 +2490,7 @@
         persistAndSync("driver_register");
         renderDriverScreen();
         if (state.adminUnlocked) renderAdminPanel();
-        showToast(`تم إنشاء حساب السائق (${created.name}) — بانتظار قبول الإدارة`);
+        showToast(`تم إنشاء حساب السائق (${created.name}) بنجاح`);
       }
 
       async function handleDriverLogin() {
@@ -2529,7 +2536,7 @@
       function toggleStaffOnline() {
         const drv = getCurrentDriver();
         if (!drv.approvedByAdmin) {
-          showToast("ملفك لم يُقبل من الإدارة بعد");
+          showToast("حسابك موقوف من الإدارة — لا يمكنك التشغيل حالياً");
           return;
         }
         drv.online = !drv.online;
@@ -2547,13 +2554,8 @@
 
       function requestDriverTopup() {
         const drv = getCurrentDriver();
-        if (!drv.approvedByAdmin) {
-          showToast("لا يمكنك شحن الرصيد قبل قبول الإدارة لملفك");
-          return;
-        }
-        const ccp = getCcpAccount();
         const amount = Number($("topupAmountInput").value);
-        const ref = $("topupRefInput").value.trim() || `CCP-${ccp}`;
+        const ref = $("topupRefInput").value.trim() || `BaridiMob-${BARIDIMOB_ACCOUNT}`;
         if (!amount || amount < 200) {
           showToast("أدخل كمية شحن صحيحة (200 دج على الأقل)");
           return;
@@ -2572,7 +2574,7 @@
           amount,
           bonus,
           totalCredit: amount + bonus,
-          account: ccp,
+          account: BARIDIMOB_ACCOUNT,
           ref,
           receiptData: state.draftReceiptData,
           receiptName: state.draftReceiptName || "وصل الدفع",
@@ -2654,28 +2656,14 @@
         }
 
         const drv = getCurrentDriver();
-        const isApproved = Boolean(drv.approvedByAdmin);
-        const ccp = getCcpAccount();
-
         authGate.style.display = "none";
         authBody.style.display = "block";
 
         $("loggedDriverInfo").textContent = `🚛 ${drv.name} • ${drv.phone}`;
         const permBadge = $("driverAdminPermBadge");
-        permBadge.textContent = isApproved ? "الإدارة: مقبول ومفعّل ✅" : "الإدارة: قيد انتظار القبول ⏳";
-        permBadge.style.color = isApproved ? "var(--green)" : "var(--amber)";
+        permBadge.textContent = drv.approvedByAdmin ? "الإدارة: مفعّل للعمل ✅" : "الإدارة: موقوف عن العمل ⛔";
+        permBadge.style.color = drv.approvedByAdmin ? "var(--green)" : "var(--red)";
 
-        // إخفاء معلومات التعامل مع السواق وواجهة الرصيد والشحن حتى قبول الإدارة
-        $("driverPendingApprovalNotice").style.display = isApproved ? "none" : "block";
-        $("driverApprovedDealingSection").style.display = isApproved ? "block" : "none";
-
-        if (!isApproved) {
-          $("driverTripChatBox").classList.remove("open");
-          $("driverAcceptedControlCard").style.display = "none";
-          return;
-        }
-
-        $("driverBaridiMobDisplay").textContent = ccp;
         $("btnStaffOnline").textContent = drv.online ? "متصل" : "غير متصل";
         $("btnStaffOnline").className = drv.online ? "btn btn-green" : "btn btn-soft";
 
@@ -2736,8 +2724,13 @@
           acceptedCard.style.display = "none";
         }
 
+        if (!drv.approvedByAdmin) {
+          box.innerHTML = `<div class="list-card" style="color:var(--red);font-weight:800;">⛔ حسابك موقوف عن العمل حالياً من طرف الإدارة.</div>`;
+          return;
+        }
+
         if (!canDriverReceiveOrders(drv)) {
-          box.innerHTML = `<div class="list-card" style="color:var(--amber);font-weight:800;">💳 رصيد النقاط المشحون غير كافٍ — يرجى شحن حسابك (${ccp}) لاستقبال الطلبات.</div>`;
+          box.innerHTML = `<div class="list-card" style="color:var(--amber);font-weight:800;">💳 رصيد النقاط المشحون غير كافٍ — يرجى شحن حسابك عبر بريدي موب ${BARIDIMOB_ACCOUNT} لاستقبال الطلبات.</div>`;
           return;
         }
 
@@ -2801,19 +2794,6 @@
         showToast("تم فتح لوحة الإدارة");
       }
 
-      function saveAdminCcpAccount() {
-        const newCcp = String($("adminCcpInput").value || "").trim();
-        if (!newCcp) {
-          showToast("أدخل رقم الحساب البريدي أو بريدي موب أولاً");
-          return;
-        }
-        state.ccpAccount = newCcp;
-        persistAndSync("admin_update_ccp");
-        renderDriverScreen();
-        renderAdminPanel();
-        showToast(`تم تحديث رقم الحساب إلى: ${newCcp}`);
-      }
-
       window.__adminToggleDriverByPhone = function (phone) {
         const clean = normalizePhone(phone);
         const drv = state.drivers.find((d) => normalizePhone(d.phone) === clean);
@@ -2824,7 +2804,7 @@
         persistAndSync("admin_toggle_driver");
         renderDriverScreen();
         renderAdminPanel();
-        showToast(drv.approvedByAdmin ? `تم قبول وتفعيل السائق ${drv.name}` : `تم إيقاف السائق ${drv.name} عن العمل`);
+        showToast(drv.approvedByAdmin ? `تم تشغيل السائق ${drv.name} للعمل` : `تم إيقاف السائق ${drv.name} عن العمل`);
       };
 
       window.__adminQuickTopupByPhone = function (phone) {
@@ -2846,10 +2826,6 @@
       };
 
       function renderAdminPanel() {
-        const ccp = getCcpAccount();
-        if ($("adminCurrentCcpLabel")) $("adminCurrentCcpLabel").textContent = ccp;
-        if ($("adminCcpInput") && !$("adminCcpInput").value) $("adminCcpInput").value = ccp;
-
         const trialBtn = $("btnToggleTrialMode");
         const trialDesc = $("trialStatusDesc");
         if (trialBtn && trialDesc) {
@@ -2875,13 +2851,13 @@
                 <div class="list-card">
                   <div style="font-weight:900;font-size:13px;">🚛 ${drv.name} (${drv.phone})</div>
                   <div style="font-size:11px;margin:4px 0;">
-                    الحالة: <strong style="color:${drv.approvedByAdmin ? "var(--green)" : "var(--amber)"};">${drv.approvedByAdmin ? "مقبول ومفعّل" : "بانتظار القبول"}</strong>
+                    الحالة: <strong style="color:${drv.approvedByAdmin ? "var(--green)" : "var(--red)"};">${drv.approvedByAdmin ? "مفعّل للعمل" : "موقوف عن العمل"}</strong>
                     • الرصيد: <strong>${drv.balance} دج</strong> (خصم عند بداية الرحلة: ${perTrip} دج)
                   </div>
                   ${idImgHtml}
                   <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;">
                     <button type="button" class="btn ${drv.approvedByAdmin ? "btn-red" : "btn-green"}" style="padding:6px 11px;font-size:11px;" onclick="window.__adminToggleDriverByPhone('${drv.phone}')">
-                      ${drv.approvedByAdmin ? "إيقاف عن العمل" : "قبول وتفعيل السائق"}
+                      ${drv.approvedByAdmin ? "إيقاف عن العمل" : "تشغيل للعمل"}
                     </button>
                     <button type="button" class="btn btn-blue" style="padding:6px 11px;font-size:11px;" onclick="window.__adminQuickTopupByPhone('${drv.phone}')">
                       شحن +1000 دج
@@ -2905,7 +2881,7 @@
               : `<div style="font-size:11px;color:#334155;margin-top:4px;">🧾 ملف الوصل: ${r.receiptName || "غير مرفق"}</div>`;
             return `
               <div class="list-card" style="background:#fefce8;border-color:#fde047;">
-                <div style="font-weight:900;">💳 طلب شحن (${r.account || ccp}): ${r.driverName} (${r.driverPhone})</div>
+                <div style="font-weight:900;">💳 طلب شحن بريدي موب (${BARIDIMOB_ACCOUNT}): ${r.driverName} (${r.driverPhone})</div>
                 <div>المبلغ: <strong>${r.amount} دج</strong>${previewBonus ? ` + مكافأة أول شحن 20% (<strong>${previewBonus} دج</strong>) = <strong>${totalToAdd} دج</strong>` : ""} | المرجع: ${r.ref}</div>
                 ${receiptHtml}
                 <div style="display:flex;gap:6px;margin-top:8px;">
@@ -3025,11 +3001,11 @@
           const file = e.target.files && e.target.files[0];
           if (!file) return;
           try {
-            state.workersIdCardData = await readFileAsDataUrl(file);
+            state.workersIdCardData = await compressImageFile(file, 640, 0.68);
             state.workersIdCardName = file.name;
             renderIdCardPreviews();
-            saveLocal();
-            showToast("تم تحميل بطاقة التعريف الخاصة بالعمّال");
+            persistAndSync("workers_id_uploaded");
+            showToast("تم تحميل وضغط بطاقة التعريف الخاصة بالعمّال");
           } catch (_) {
             showToast("تعذر قراءة ملف بطاقة العمّال");
           }
@@ -3038,7 +3014,7 @@
         async function handleDriverIdFile(file) {
           if (!file) return;
           try {
-            const dataUrl = await readFileAsDataUrl(file);
+            const dataUrl = await compressImageFile(file, 640, 0.68);
             const drv = getCurrentDriver();
             drv.idCardData = dataUrl;
             drv.idCardName = file.name;
@@ -3049,7 +3025,7 @@
             }
             renderIdCardPreviews();
             persistAndSync("driver_id_uploaded");
-            showToast("تم تحميل بطاقة التعريف الوطنية للسائق");
+            showToast("تم تحميل وضغط بطاقة التعريف الوطنية للسائق");
           } catch (_) {
             showToast("تعذر قراءة ملف بطاقة التعريف");
           }
@@ -3062,7 +3038,7 @@
           const file = e.target.files && e.target.files[0];
           if (!file) return;
           try {
-            state.draftReceiptData = await readFileAsDataUrl(file);
+            state.draftReceiptData = await compressImageFile(file, 720, 0.72);
             state.draftReceiptName = file.name;
             $("topupReceiptStatus").textContent = `تم إرفاق الوصل: ${file.name} ✅`;
             if ($("topupReceiptPreview") && state.draftReceiptData.startsWith("data:image/")) {
@@ -3125,16 +3101,14 @@
         $("btnTopupMinus").addEventListener("click", () => adjustTopupAmount(-200));
         $("btnTopupPlus").addEventListener("click", () => adjustTopupAmount(200));
         $("btnCopyBaridiMob").addEventListener("click", () => {
-          const ccp = getCcpAccount();
           if (navigator.clipboard) {
-            navigator.clipboard.writeText(ccp).then(() => showToast(`تم نسخ الرقم: ${ccp}`)).catch(() => showToast(ccp));
+            navigator.clipboard.writeText(BARIDIMOB_ACCOUNT).then(() => showToast(`تم نسخ رقم بريدي موب: ${BARIDIMOB_ACCOUNT}`)).catch(() => showToast(BARIDIMOB_ACCOUNT));
           } else {
-            showToast(ccp);
+            showToast(BARIDIMOB_ACCOUNT);
           }
         });
         $("btnRequestTopup").addEventListener("click", requestDriverTopup);
         $("btnAdminLogin").addEventListener("click", unlockAdmin);
-        $("btnSaveAdminCcp").addEventListener("click", saveAdminCcpAccount);
         $("btnAdminSync").addEventListener("click", () => {
           syncFromCloud();
           showToast("تمت المزامنة مع الخادم");
