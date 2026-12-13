@@ -2,12 +2,13 @@ name: Build Demov APK
 
 on:
   push:
-    branches: [ main ]
+    branches: [ main, master ]
   workflow_dispatch:
 
 jobs:
-  build:
+  build-android:
     runs-on: ubuntu-latest
+
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -17,90 +18,41 @@ jobs:
         with:
           node-version: '20'
 
-      - name: Setup Java
+      - name: Setup Java 17
         uses: actions/setup-java@v4
         with:
           distribution: 'temurin'
           java-version: '17'
 
-      - name: Build, iconize, and sign release APK
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Prepare web assets and Capacitor
         run: |
-          npm install --no-audit --no-fund
           mkdir -p www
-          cp index.html www/index.html
-          cat << 'EOF' > capacitor.config.json
-          {
-            "appId": "com.demov.app",
-            "appName": "Demov",
-            "webDir": "www"
-          }
-          EOF
-
+          if [ -f "index.html" ]; then
+            cp index.html www/index.html
+          fi
+          if [ ! -f "package.json" ]; then
+            npm init -y
+          fi
+          npm install @capacitor/core @capacitor/cli @capacitor/android
+          if [ ! -f "capacitor.config.json" ] && [ ! -f "capacitor.config.ts" ]; then
+            npx cap init "Demov" "com.demov.app" --web-dir=www
+          fi
           if [ ! -d "android" ]; then
-            npx --yes @capacitor/cli add android
+            npx cap add android
           fi
-          npx --yes @capacitor/cli sync android
+          npx cap copy android
 
-          SRC_ICON="demov_icon_512.png"
-          if [ ! -f "$SRC_ICON" ]; then
-            SRC_ICON=$(find . -maxdepth 3 -type f \( -iname "*demov*icon*.png" -o -iname "*.png" -o -iname "*.jpg" -o -iname "*.jpeg" -o -iname "*.webp" \) ! -path "./node_modules/*" ! -path "./android/*" ! -path "./www/*" | head -n 1)
-          fi
-
-          if [ -z "$SRC_ICON" ]; then
-            echo "لم يتم العثور على demov_icon_512.png في المستودع"
-            exit 1
-          fi
-
-          echo "جاري تطبيق وتكبير الأيقونة من: $SRC_ICON"
-          rm -rf android/app/src/main/res/mipmap-anydpi-v26
-
-          for dir in android/app/src/main/res/mipmap-*; do
-            [ -d "$dir" ] || continue
-            rm -f "$dir"/ic_launcher*.png "$dir"/ic_launcher*.webp
-            if command -v convert >/dev/null 2>&1; then
-              case "$dir" in
-                *mdpi) size="48x48" ;;
-                *hdpi) size="72x72" ;;
-                *xhdpi) size="96x96" ;;
-                *xxhdpi) size="144x144" ;;
-                *xxxhdpi) size="192x192" ;;
-                *) size="512x512" ;;
-              esac
-              convert "$SRC_ICON" -resize "${size}^" -gravity center -extent "$size" "$dir/ic_launcher.png"
-              cp "$dir/ic_launcher.png" "$dir/ic_launcher_round.png"
-              cp "$dir/ic_launcher.png" "$dir/ic_launcher_foreground.png"
-            else
-              cp "$SRC_ICON" "$dir/ic_launcher.png"
-              cp "$SRC_ICON" "$dir/ic_launcher_round.png"
-              cp "$SRC_ICON" "$dir/ic_launcher_foreground.png"
-            fi
-          done
-
+      - name: Build Debug APK
+        run: |
           cd android
-          chmod +x gradlew || true
-          ./gradlew assembleRelease
+          chmod +x gradlew
+          ./gradlew assembleDebug
 
-          BUILD_TOOLS=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -n 1)
-          ZIPALIGN="$BUILD_TOOLS/zipalign"
-          APKSIGNER="$BUILD_TOOLS/apksigner"
-
-          keytool -genkeypair -v \
-            -keystore demov-release.keystore \
-            -alias demov \
-            -keyalg RSA -keysize 2048 -validity 10000 \
-            -storepass demov123456 -keypass demov123456 \
-            -dname "CN=Demov, OU=App, O=Demov, L=Algiers, S=Algiers, C=DZ"
-
-          "$ZIPALIGN" -p -f 4 app/build/outputs/apk/release/app-release-unsigned.apk app/build/outputs/apk/release/app-release-aligned.apk
-          "$APKSIGNER" sign \
-            --ks demov-release.keystore \
-            --ks-pass pass:demov123456 \
-            --key-pass pass:demov123456 \
-            --out app/build/outputs/apk/release/Demov-signed.apk \
-            app/build/outputs/apk/release/app-release-aligned.apk
-
-      - name: Upload APK artifact
+      - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Demov-APK
-          path: android/app/build/outputs/apk/release/Demov-signed.apk
+          name: demov-app-debug
+          path: android/app/build/outputs/apk/debug/app-debug.apk
