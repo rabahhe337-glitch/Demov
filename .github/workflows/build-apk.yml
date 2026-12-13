@@ -1,4 +1,4 @@
-name: Build Demov APK
+name: Build Demov AAB and APK
 
 on:
   push:
@@ -28,13 +28,15 @@ jobs:
           npm install
           npx cap sync android
 
-      - name: Build release APK
+      - name: Build release AAB and APK
         run: |
           cd android
-          ./gradlew assembleRelease
+          ./gradlew bundleRelease assembleRelease
 
-      - name: Upload APK artifact
+      - name: Upload AAB and APK artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: Demov-Release-APK
-          path: "**/*.apk"
+          name: Demov-Release-AAB-APK
+          path: |
+            android/app/build/outputs/bundle/release/*.aab
+            android/app/build/outputs/apk/release/*.apk
