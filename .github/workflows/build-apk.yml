@@ -34,9 +34,13 @@ jobs:
             npm init -y
           fi
           npm install @capacitor/core @capacitor/cli @capacitor/android
-          if [ ! -f "capacitor.config.json" ] && [ ! -f "capacitor.config.ts" ]; then
-            npx cap init "Demov" "com.demov.app" --web-dir=www
-          fi
+          cat << 'EOF' > capacitor.config.json
+          {
+            "appId": "com.demov.app",
+            "appName": "Demov",
+            "webDir": "www"
+          }
+          EOF
           if [ ! -d "android" ]; then
             npx cap add android
           fi
