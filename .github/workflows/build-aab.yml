@@ -1,45 +1,134 @@
-   - name: Configure release signing in build.gradle
-     run: |
-       python3 - <<'EOF'
-       import re
-       from pathlib import Path
+name: Build Demov Signed AAB
 
-       p = Path("android/app/build.gradle")
-       txt = p.read_text(encoding="utf-8")
+on:
+  workflow_dispatch:
+    inputs:
+      version_code:
+        description: 'Version code'
+        required: false
+        default: '2'
+      version_name:
+        description: 'Version name'
+        required: false
+        default: '1.0.1'
 
-       props_block = """
-       def keystorePropertiesFile = rootProject.file("app/signing/keystore.properties")
-       def keystoreProperties = new Properties()
-       if (keystorePropertiesFile.exists()) {
-           keystoreProperties.load(new FileInputStream(keystorePropertiesFile))
-       }
-       """
-       if "keystorePropertiesFile" not in txt:
-           txt = props_block + "\n" + txt
+permissions:
+  contents: read
+  actions: write
 
-       signing_block = """
-           signingConfigs {
-               release {
-                   if (keystorePropertiesFile.exists()) {
-                       storeFile file(keystoreProperties['storeFile'])
-                       storePassword keystoreProperties['storePassword']
-                       keyAlias keystoreProperties['keyAlias']
-                       keyPassword keystoreProperties['keyPassword']
-                   }
-               }
-           }
-       """
-       if "signingConfigs {" not in txt:
-           txt = re.sub(r'(android\s*\{)', r'\1\n' + signing_block, txt, count=1)
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
 
-       if re.search(r'buildTypes\s*\{[\s\S]*?release\s*\{', txt):
-           txt = re.sub(
-               r'(buildTypes\s*\{[\s\S]*?release\s*\{)',
-               r'\1\n                signingConfig signingConfigs.release',
-               txt,
-               count=1,
-           )
+      - name: Setup Java 17
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
 
-       p.write_text(txt, encoding="utf-8")
-       print("Signing injected successfully.")
-       EOF
+      - name: Setup Node 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Prepare Capacitor & Android project
+        run: |
+          set -e
+          mkdir -p www
+          if [ -f index.html ]; then
+            cp index.html www/index.html
+          else
+            echo "<h1>Demov</h1>" > www/index.html
+          fi
+          cat > capacitor.config.json <<'EOF'
+          {
+            "appId": "dz.demov.app2",
+            "appName": "Demov",
+            "webDir": "www",
+            "server": {
+              "androidScheme": "https"
+            }
+          }
+          EOF
+          if [ ! -f package.json ]; then
+            cat > package.json <<'EOF'
+          {
+            "name": "demov",
+            "version": "1.0.0",
+            "private": true,
+            "dependencies": {
+              "@capacitor/core": "^6.0.0",
+              "@capacitor/cli": "^6.0.0",
+              "@capacitor/android": "^6.0.0"
+            }
+          }
+          EOF
+          fi
+          npm install --no-audit --no-fund
+          if [ ! -d android ]; then
+            npx cap add android
+          fi
+          npx cap sync android
+
+      - name: Decode Keystore from Secrets
+        env:
+          KS_B64: ${{ secrets.DEMOV_KEYSTORE_BASE64 }}
+          STORE_PASS: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          set -e
+          mkdir -p android/app/signing
+          KS_PATH="android/app/signing/release.jks"
+          if [ -n "$KS_B64" ] && [ -n "$STORE_PASS" ] && [ -n "$KEY_ALIAS" ] && [ -n "$KEY_PASS" ]; then
+            echo "$KS_B64" | tr -d '[:space:]' | base64 -d > "$KS_PATH"
+          else
+            keytool -genkeypair -v \
+              -keystore "$KS_PATH" \
+              -storepass "demov123456" \
+              -alias "demov" \
+              -keypass "demov123456" \
+              -keyalg RSA -keysize 2048 -validity 10000 \
+              -dname "CN=Demov, OU=App, O=DemovDZ, L=Tiaret, S=Tiaret, C=DZ"
+            STORE_PASS="demov123456"
+            KEY_ALIAS="demov"
+            KEY_PASS="demov123456"
+          fi
+          cat > android/app/signing/keystore.properties <<EOF
+          storeFile=signing/release.jks
+          storePassword=${STORE_PASS}
+          keyAlias=${KEY_ALIAS}
+          keyPassword=${KEY_PASS}
+          EOF
+
+      - name: Configure release signing in build.gradle
+        run: |
+          python3 - <<'EOF'
+          import re
+          from pathlib import Path
+          p = Path("android/app/build.gradle")
+          txt = p.read_text(encoding="utf-8")
+          if "keystorePropertiesFile" not in txt:
+              txt = 'def keystorePropertiesFile = rootProject.file("app/signing/keystore.properties")\ndef keystoreProperties = new Properties()\nif (keystorePropertiesFile.exists()) { keystoreProperties.load(new FileInputStream(keystorePropertiesFile)) }\n' + txt
+          if "signingConfigs {" not in txt:
+              txt = re.sub(r'(android\s*\{)', r'\1\n    signingConfigs {\n        release {\n            if (keystorePropertiesFile.exists()) {\n                storeFile file(keystoreProperties[\'storeFile\'])\n                storePassword keystoreProperties[\'storePassword\']\n                keyAlias keystoreProperties[\'keyAlias\']\n                keyPassword keystoreProperties[\'keyPassword\']\n            }\n        }\n    }', txt, count=1)
+          if re.search(r'buildTypes\s*\{[\s\S]*?release\s*\{', txt):
+              txt = re.sub(r'(buildTypes\s*\{[\s\S]*?release\s*\{)', r'\1\n            signingConfig signingConfigs.release', txt, count=1)
+          p.write_text(txt, encoding="utf-8")
+          EOF
+
+      - name: Build release AAB
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew bundleRelease --stacktrace
+
+      - name: Upload AAB Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: demov-release-aab
+          path: android/app/build/outputs/bundle/release/app-release.aab
+          if-no-files-found: error
