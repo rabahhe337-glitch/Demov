@@ -1,33 +1,45 @@
-name: Demov AAB
+   - name: Configure release signing in build.gradle
+     run: |
+       python3 - <<'EOF'
+       import re
+       from pathlib import Path
 
-on:
-  workflow_dispatch:
+       p = Path("android/app/build.gradle")
+       txt = p.read_text(encoding="utf-8")
 
-jobs:
-  aab:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '17'
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '20'
-      - run: |
-          mkdir -p www
-          [ -f index.html ] && cp index.html www/index.html || echo "Demov" > www/index.html
-          npm init -y
-          npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6
-          npx cap init Demov dz.demov.app2 --web-dir www
-          npx cap add android
-          npx cap sync android
-      - run: |
-          cd android
-          chmod +x gradlew
-          ./gradlew bundleRelease
-      - uses: actions/upload-artifact@v4
-        with:
-          name: demov-aab
-          path: android/app/build/outputs/bundle/release/app-release.aab
+       props_block = """
+       def keystorePropertiesFile = rootProject.file("app/signing/keystore.properties")
+       def keystoreProperties = new Properties()
+       if (keystorePropertiesFile.exists()) {
+           keystoreProperties.load(new FileInputStream(keystorePropertiesFile))
+       }
+       """
+       if "keystorePropertiesFile" not in txt:
+           txt = props_block + "\n" + txt
+
+       signing_block = """
+           signingConfigs {
+               release {
+                   if (keystorePropertiesFile.exists()) {
+                       storeFile file(keystoreProperties['storeFile'])
+                       storePassword keystoreProperties['storePassword']
+                       keyAlias keystoreProperties['keyAlias']
+                       keyPassword keystoreProperties['keyPassword']
+                   }
+               }
+           }
+       """
+       if "signingConfigs {" not in txt:
+           txt = re.sub(r'(android\s*\{)', r'\1\n' + signing_block, txt, count=1)
+
+       if re.search(r'buildTypes\s*\{[\s\S]*?release\s*\{', txt):
+           txt = re.sub(
+               r'(buildTypes\s*\{[\s\S]*?release\s*\{)',
+               r'\1\n                signingConfig signingConfigs.release',
+               txt,
+               count=1,
+           )
+
+       p.write_text(txt, encoding="utf-8")
+       print("Signing injected successfully.")
+       EOF
