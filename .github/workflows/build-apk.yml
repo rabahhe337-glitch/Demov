@@ -23,6 +23,7 @@ jobs:
 
       - name: Decode Keystore from GitHub Secrets
         run: |
+          mkdir -p android/app
           echo "${{ secrets.DEMOV_KEYSTORE_BASE64 }}" | base64 -d > android/app/demov-release.jks
 
       - name: Sync Capacitor
