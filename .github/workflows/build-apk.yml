@@ -1,183 +1,33 @@
-name: Build Demov Signed AAB
+name: Demov AAB
 
 on:
   workflow_dispatch:
-    inputs:
-      version_code:
-        description: 'Version code'
-        required: false
-        default: '1'
-      version_name:
-        description: 'Version name'
-        required: false
-        default: '1.0.0'
-
-permissions:
-  contents: read
-  actions: write
 
 jobs:
-  build:
+  aab:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Setup Java 17
-        uses: actions/setup-java@v4
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
-          cache: gradle
-
-      - name: Setup Node 20
-        uses: actions/setup-node@v4
+      - uses: actions/setup-node@v4
         with:
           node-version: '20'
-
-      - name: Prepare Capacitor & Android
-        run: |
-          set -e
-          if [ -f demov_full_project.zip ] && [ ! -d android ]; then
-            mkdir -p _unzipped
-            unzip -o demov_full_project.zip -d _unzipped || true
-            if [ -d _unzipped/android ]; then
-              cp -r _unzipped/android ./android
-            fi
-          fi
-
+      - run: |
           mkdir -p www
-          if [ -f index.html ]; then
-            cp index.html www/index.html
-          else
-            echo "<h1>Demov</h1>" > www/index.html
-          fi
-
-          cat > capacitor.config.json <<'EOF'
-          {
-            "appId": "dz.demov.app2",
-            "appName": "Demov",
-            "webDir": "www",
-            "server": {
-              "androidScheme": "https"
-            }
-          }
-          EOF
-
-          if [ ! -f package.json ]; then
-            cat > package.json <<'EOF'
-          {
-            "name": "demov",
-            "version": "1.0.0",
-            "private": true,
-            "dependencies": {
-              "@capacitor/core": "^6.0.0",
-              "@capacitor/cli": "^6.0.0",
-              "@capacitor/android": "^6.0.0"
-            }
-          }
-          EOF
-          fi
-
-          npm install --no-audit --no-fund
-          if [ ! -d android ]; then
-            npx cap add android
-          fi
+          [ -f index.html ] && cp index.html www/index.html || echo "Demov" > www/index.html
+          npm init -y
+          npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6
+          npx cap init Demov dz.demov.app2 --web-dir www
+          npx cap add android
           npx cap sync android
-
-      - name: Apply Icon
-        run: |
-          if [ -f demov_icon_512.png ]; then
-            for d in android/app/src/main/res/mipmap-*; do
-              if [ -d "$d" ]; then
-                cp demov_icon_512.png "$d/ic_launcher.png" || true
-                cp demov_icon_512.png "$d/ic_launcher_round.png" || true
-                cp demov_icon_512.png "$d/ic_launcher_foreground.png" || true
-              fi
-            done
-          fi
-
-      - name: Update Version
-        run: |
-          GRADLE_FILE="android/app/build.gradle"
-          if [ -f "$GRADLE_FILE" ]; then
-            sed -i "s/versionCode [0-9]\+/versionCode ${{ github.event.inputs.version_code }}/g" "$GRADLE_FILE"
-            sed -i "s/versionName \"[^\"]*\"/versionName \"${{ github.event.inputs.version_name }}\"/g" "$GRADLE_FILE"
-          fi
-
-      - name: Prepare Keystore
-        env:
-          KS_B64: ${{ secrets.DEMOV_KEYSTORE_BASE64 }}
-          STORE_PASS: ${{ secrets.KEYSTORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
-          KEY_PASS: ${{ secrets.KEY_PASSWORD }}
-        run: |
-          set -e
-          mkdir -p android/app/signing
-          KS_PATH="android/app/signing/release.jks"
-          if [ -n "$KS_B64" ] && [ -n "$STORE_PASS" ] && [ -n "$KEY_ALIAS" ] && [ -n "$KEY_PASS" ]; then
-            echo "$KS_B64" | tr -d '[:space:]' | base64 -d > "$KS_PATH"
-          else
-            keytool -genkeypair -v \
-              -keystore "$KS_PATH" \
-              -storepass "demov123456" \
-              -alias "demov" \
-              -keypass "demov123456" \
-              -keyalg RSA -keysize 2048 -validity 10000 \
-              -dname "CN=Demov, OU=App, O=DemovDZ, L=Tiaret, S=Tiaret, C=DZ"
-            STORE_PASS="demov123456"
-            KEY_ALIAS="demov"
-            KEY_PASS="demov123456"
-          fi
-
-          cat > android/app/signing/keystore.properties <<EOF
-          storeFile=signing/release.jks
-          storePassword=${STORE_PASS}
-          keyAlias=${KEY_ALIAS}
-          keyPassword=${KEY_PASS}
-          EOF
-
-      - name: Inject Signing Config
-        run: |
-          python3 - <<'EOF'
-          from pathlib import Path
-          p = Path("android/app/build.gradle")
-          txt = p.read_text(encoding="utf-8")
-          if "keystore.properties" not in txt:
-              loader = """
-          def propsFile = rootProject.file("app/signing/keystore.properties")
-          def props = new Properties()
-          if (propsFile.exists()) { props.load(new FileInputStream(propsFile)) }
-          """
-              txt = loader + "\n" + txt
-          if "signingConfigs" not in txt and "buildTypes {" in txt:
-              cfg = """
-              signingConfigs {
-                  release {
-                      if (propsFile.exists()) {
-                          storeFile file(props['storeFile'])
-                          storePassword props['storePassword']
-                          keyAlias props['keyAlias']
-                          keyPassword props['keyPassword']
-                      }
-                  }
-              }
-              """
-              txt = txt.replace("buildTypes {", cfg + "\n    buildTypes {", 1)
-          if "release {" in txt and "signingConfig signingConfigs.release" not in txt:
-              txt = txt.replace("release {", "release {\n                signingConfig signingConfigs.release", 1)
-          p.write_text(txt, encoding="utf-8")
-          EOF
-
-      - name: Build AAB
-        working-directory: android
-        run: |
+      - run: |
+          cd android
           chmod +x gradlew
-          ./gradlew bundleRelease --stacktrace
-
-      - name: Upload AAB
-        uses: actions/upload-artifact@v4
+          ./gradlew bundleRelease
+      - uses: actions/upload-artifact@v4
         with:
-          name: demov-release-aab
+          name: demov-aab
           path: android/app/build/outputs/bundle/release/app-release.aab
-          if-no-files-found: error
