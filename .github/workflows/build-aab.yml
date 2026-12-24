@@ -6,11 +6,11 @@ on:
       version_code:
         description: 'Version code'
         required: false
-        default: '2'
+        default: '3'
       version_name:
         description: 'Version name'
         required: false
-        default: '1.0.1'
+        default: '1.0.2'
 
 permissions:
   contents: read
@@ -37,12 +37,21 @@ jobs:
       - name: Prepare Capacitor & Android project
         run: |
           set -e
+          if [ -f demov_full_project.zip ] && [ ! -d android ]; then
+            mkdir -p _unzipped
+            unzip -o demov_full_project.zip -d _unzipped || true
+            if [ -d _unzipped/android ]; then
+              cp -r _unzipped/android ./android
+            fi
+          fi
+
           mkdir -p www
           if [ -f index.html ]; then
             cp index.html www/index.html
           else
             echo "<h1>Demov</h1>" > www/index.html
           fi
+
           cat > capacitor.config.json <<'EOF'
           {
             "appId": "dz.demov.app2",
@@ -53,6 +62,7 @@ jobs:
             }
           }
           EOF
+
           if [ ! -f package.json ]; then
             cat > package.json <<'EOF'
           {
@@ -67,11 +77,32 @@ jobs:
           }
           EOF
           fi
+
           npm install --no-audit --no-fund
           if [ ! -d android ]; then
             npx cap add android
           fi
           npx cap sync android
+
+      - name: Apply Icon
+        run: |
+          if [ -f demov_icon_512.png ]; then
+            for d in android/app/src/main/res/mipmap-*; do
+              if [ -d "$d" ]; then
+                cp demov_icon_512.png "$d/ic_launcher.png" || true
+                cp demov_icon_512.png "$d/ic_launcher_round.png" || true
+                cp demov_icon_512.png "$d/ic_launcher_foreground.png" || true
+              fi
+            done
+          fi
+
+      - name: Update Version
+        run: |
+          GRADLE_FILE="android/app/build.gradle"
+          if [ -f "$GRADLE_FILE" ]; then
+            sed -i "s/versionCode [0-9]\+/versionCode ${{ github.event.inputs.version_code }}/g" "$GRADLE_FILE"
+            sed -i "s/versionName \"[^\"]*\"/versionName \"${{ github.event.inputs.version_name }}\"/g" "$GRADLE_FILE"
+          fi
 
       - name: Decode Keystore from Secrets
         env:
@@ -97,6 +128,7 @@ jobs:
             KEY_ALIAS="demov"
             KEY_PASS="demov123456"
           fi
+
           cat > android/app/signing/keystore.properties <<EOF
           storeFile=signing/release.jks
           storePassword=${STORE_PASS}
@@ -109,15 +141,42 @@ jobs:
           python3 - <<'EOF'
           import re
           from pathlib import Path
+
           p = Path("android/app/build.gradle")
           txt = p.read_text(encoding="utf-8")
+
+          props_loader = (
+              'def keystorePropertiesFile = rootProject.file("app/signing/keystore.properties")\n'
+              'def keystoreProperties = new Properties()\n'
+              'if (keystorePropertiesFile.exists()) { keystorePropertiesFile.withInputStream { keystoreProperties.load(it) } }\n'
+          )
           if "keystorePropertiesFile" not in txt:
-              txt = 'def keystorePropertiesFile = rootProject.file("app/signing/keystore.properties")\ndef keystoreProperties = new Properties()\nif (keystorePropertiesFile.exists()) { keystoreProperties.load(new FileInputStream(keystorePropertiesFile)) }\n' + txt
-          if "signingConfigs {" not in txt:
-              txt = re.sub(r'(android\s*\{)', r'\1\n    signingConfigs {\n        release {\n            if (keystorePropertiesFile.exists()) {\n                storeFile file(keystoreProperties[\'storeFile\'])\n                storePassword keystoreProperties[\'storePassword\']\n                keyAlias keystoreProperties[\'keyAlias\']\n                keyPassword keystoreProperties[\'keyPassword\']\n            }\n        }\n    }', txt, count=1)
-          if re.search(r'buildTypes\s*\{[\s\S]*?release\s*\{', txt):
-              txt = re.sub(r'(buildTypes\s*\{[\s\S]*?release\s*\{)', r'\1\n            signingConfig signingConfigs.release', txt, count=1)
+              txt = props_loader + "\n" + txt
+
+          if "signingConfigs" not in txt:
+              signing_cfg = (
+                  "    signingConfigs {\n"
+                  "        release {\n"
+                  "            if (keystorePropertiesFile.exists()) {\n"
+                  "                storeFile file(keystoreProperties['storeFile'])\n"
+                  "                storePassword keystoreProperties['storePassword']\n"
+                  "                keyAlias keystoreProperties['keyAlias']\n"
+                  "                keyPassword keystoreProperties['keyPassword']\n"
+                  "            }\n"
+                  "        }\n"
+                  "    }\n"
+              )
+              txt = re.sub(r'(android\s*\{)', r'\1\n' + signing_cfg, txt, count=1)
+
+          txt = re.sub(
+              r'(buildTypes\s*\{[\s\S]*?release\s*\{)(?![\s\S]*?signingConfig\s+)',
+              r'\1\n            signingConfig signingConfigs.release',
+              txt,
+              count=1,
+          )
+
           p.write_text(txt, encoding="utf-8")
+          print("Signing injected successfully.")
           EOF
 
       - name: Build release AAB
@@ -125,6 +184,12 @@ jobs:
         run: |
           chmod +x gradlew
           ./gradlew bundleRelease --stacktrace
+
+      - name: Verify AAB signature
+        run: |
+          AAB="android/app/build/outputs/bundle/release/app-release.aab"
+          ls -lh "$AAB"
+          jarsigner -verify -verbose -certs "$AAB" | tail -n 20
 
       - name: Upload AAB Artifact
         uses: actions/upload-artifact@v4
