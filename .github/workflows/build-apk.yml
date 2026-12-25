@@ -1,47 +1,61 @@
-name: Build APK
+name: Build Demov Release
+
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
+  push:
+    branches: [ main ]
 
 jobs:
   build:
     runs-on: ubuntu-latest
+
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
         with:
-          node-version: 22
-      - uses: actions/setup-java@v5
+          node-version: '20'
+
+      - name: Setup Java 21
+        uses: actions/setup-java@v4
         with:
-          distribution: temurin
-          java-version: 21
-      - run: npm install
-      - run: |
-          mkdir -p www
-          cp index.html www/
-          cp privacy.html sw.js manifest.json *.png www/ 2>/dev/null || true
-          sed -i -E "s/(webDir[\"']?[[:space:]]*:[[:space:]]*[\"'])\.\/?([\"'])/\1www\2/" capacitor.config.*
-      - run: test -d android || npx cap add android
-      - run: npx cap sync android
-      - run: |
-          sed -i -E 's/(compileSdkVersion|targetSdkVersion) *= *[0-9]+/\1 = 36/' android/variables.gradle
-          sed -i -E 's/versionCode [0-9]+/versionCode 8/; s/versionName "[^"]*"/versionName "1.0.7"/' android/app/build.gradle
-      - run: |
-          echo "$KEY_B64" | base64 -d > "$RUNNER_TEMP/demov.jks"
-          chmod +x gradlew
-          ./gradlew assembleRelease bundleRelease \
-            -Pandroid.injected.signing.store.file="$RUNNER_TEMP/demov.jks" \
-            -Pandroid.injected.signing.store.password="$KEY_PASS" \
-            -Pandroid.injected.signing.key.alias=demov \
-            -Pandroid.injected.signing.key.password="$KEY_PASS"
-        working-directory: android
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Install dependencies & sync Capacitor
+        run: |
+          npm ci || npm install
+          npx cap sync android
+
+      - name: Decode Release Keystore
         env:
-          KEY_B64: ${{ secrets.KEYSTORE_B64 }}
-          KEY_PASS: ${{ secrets.KEY_PASS }}
-      - uses: actions/upload-artifact@v5
+          KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
+        run: |
+          mkdir -p android/app
+          echo "$KEYSTORE_B64" | tr -d '[:space:]' | base64 -d > android/app/demov-release.jks
+          ls -lh android/app/demov-release.jks
+
+      - name: Build Signed Release AAB & APK
+        env:
+          KEYSTORE_FILE: demov-release.jks
+          KEYSTORE_PASSWORD: ${{ secrets.KEY_PASS }}
+          KEY_ALIAS: demov
+          KEY_PASSWORD: ${{ secrets.KEY_PASS }}
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew bundleRelease assembleRelease \
+            -Pandroid.injected.signing.store.file=demov-release.jks \
+            -Pandroid.injected.signing.store.password="$KEYSTORE_PASSWORD" \
+            -Pandroid.injected.signing.key.alias="$KEY_ALIAS" \
+            -Pandroid.injected.signing.key.password="$KEY_PASSWORD"
+
+      - name: Upload Release Artifacts
+        uses: actions/upload-artifact@v4
         with:
-          name: demov-release
+          name: demov-release-artifacts
           path: |
-            android/app/build/outputs/apk/release/*.apk
-            android/app/build/outputs/bundle/release/*.aab
+            android/app/build/outputs/bundle/release/app-release.aab
+            android/app/build/outputs/apk/release/app-release.apk
