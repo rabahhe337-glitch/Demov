@@ -1,83 +1,24 @@
-name: Build Demov Release
-
-on:
-  workflow_dispatch:
-  push:
-    branches: [ main ]
-
-jobs:
-  build:
-    runs-on: ubuntu-latest
-
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: '20'
-
-      - name: Setup Java 21
-        uses: actions/setup-java@v4
-        with:
-          distribution: 'temurin'
-          java-version: '21'
-
-      - name: Prepare web assets & sync Capacitor
-        run: |
-          npm ci || npm install
-
-          mkdir -p www
-          for item in *; do
-            case "$item" in
-              android|node_modules|www) continue ;;
-              *) cp -r "$item" www/ 2>/dev/null || true ;;
-            esac
-          done
-
-          if [ ! -f "capacitor.config.json" ] && [ ! -f "capacitor.config.ts" ]; then
-            cat > capacitor.config.json <<'EOF'
-          {
-            "appId": "dz.demov.app",
-            "appName": "Demov",
-            "webDir": "www"
-          }
-          EOF
-          fi
-
-          if [ ! -d "android" ]; then
-            npx cap add android
-          fi
-          npx cap sync android
-
       - name: Decode Release Keystore
         env:
           KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
         run: |
           mkdir -p android/app
-          echo "$KEYSTORE_B64" | tr -d '[:space:]' | base64 -d > android/app/demov-release.jks
+          python3 - <<'EOF'
+          import base64, os, re
+
+          raw = os.environ.get("KEYSTORE_B64", "")
+          cleaned = re.sub(r"\s+", "", raw)
+          print("RAW_LEN:", len(raw), "CLEAN_LEN:", len(cleaned))
+          print("START:", cleaned[:20], "END:", cleaned[-20:])
+
+          # إصلاح padding إذا كان ناقصاً
+          missing = len(cleaned) % 4
+          if missing:
+              cleaned += "=" * (4 - missing)
+
+          data = base64.b64decode(cleaned, validate=False)
+          with open("android/app/demov-release.jks", "wb") as f:
+              f.write(data)
+          print("DECODED_BYTES:", len(data))
+          EOF
           ls -lh android/app/demov-release.jks
-
-      - name: Build Signed Release AAB & APK
-        env:
-          KEYSTORE_FILE: demov-release.jks
-          KEYSTORE_PASSWORD: ${{ secrets.KEY_PASS }}
-          KEY_ALIAS: demov
-          KEY_PASSWORD: ${{ secrets.KEY_PASS }}
-        run: |
-          cd android
-          chmod +x gradlew
-          ./gradlew bundleRelease assembleRelease \
-            -Pandroid.injected.signing.store.file=demov-release.jks \
-            -Pandroid.injected.signing.store.password="$KEYSTORE_PASSWORD" \
-            -Pandroid.injected.signing.key.alias="$KEY_ALIAS" \
-            -Pandroid.injected.signing.key.password="$KEY_PASSWORD"
-
-      - name: Upload Release Artifacts
-        uses: actions/upload-artifact@v4
-        with:
-          name: demov-release-artifacts
-          path: |
-            android/app/build/outputs/bundle/release/app-release.aab
-            android/app/build/outputs/apk/release/app-release.apk
