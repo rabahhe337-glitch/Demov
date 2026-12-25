@@ -1,0 +1,2338 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Demov • الترحيل ونقل الأثاث</title>
+  <link id="faviconLink" rel="icon" type="image/png" href="https://raw.githubusercontent.com/rabahhe337-glitch/Demov/main/demov_icon_512.png" />
+  <link id="appleIconLink" rel="apple-touch-icon" href="https://raw.githubusercontent.com/rabahhe337-glitch/Demov/main/demov_icon_512.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;700;800;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <style>
+    :root {
+      --primary: #ea580c;
+      --primary-dark: #c2410c;
+      --primary-soft: #fff7ed;
+      --ink: #0f172a;
+      --muted: #64748b;
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --soft: #f1f5f9;
+      --border: #e2e8f0;
+      --green: #16a34a;
+      --blue: #2563eb;
+      --red: #dc2626;
+      --amber: #d97706;
+      --dz-green: #006233;
+      --dz-red: #d21034;
+      --shadow-sheet: 0 -10px 30px rgba(15, 23, 42, 0.16);
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      font-family: "Cairo", system-ui, -apple-system, sans-serif;
+      color: var(--ink);
+      background: var(--bg);
+    }
+
+    #splashOverlay {
+      position: fixed;
+      inset: 0;
+      z-index: 200;
+      background: linear-gradient(155deg, #0f172a 0%, #1e293b 55%, #7c2d12 100%);
+      color: #ffffff;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 24px;
+      transition: opacity 0.35s ease, visibility 0.35s ease;
+    }
+
+    #splashOverlay.hide {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .splash-mark {
+      width: 108px;
+      height: 108px;
+      border-radius: 28px;
+      background: #0b1220;
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      box-shadow: 0 18px 40px rgba(234, 88, 12, 0.45);
+      margin-bottom: 18px;
+      animation: splashPulse 1.1s ease-in-out infinite;
+    }
+
+    .splash-mark img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    @keyframes splashPulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.06); }
+    }
+
+    .splash-title {
+      font-size: 46px;
+      font-weight: 900;
+      line-height: 1.1;
+      margin: 0 0 8px;
+    }
+
+    .splash-sub {
+      font-size: 14px;
+      color: #fed7aa;
+      font-weight: 700;
+      margin: 0;
+    }
+
+    #fullMap {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100dvh;
+      z-index: 1;
+      background: #cbd5e1;
+    }
+
+    .floating-topbar {
+      position: fixed;
+      top: 12px;
+      left: 12px;
+      right: 12px;
+      z-index: 30;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      pointer-events: none;
+    }
+
+    .floating-topbar > * {
+      pointer-events: auto;
+    }
+
+    .icon-fab {
+      width: 44px;
+      height: 44px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.96);
+      color: var(--ink);
+      font-size: 18px;
+      font-weight: 900;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 6px 18px rgba(15, 23, 42, 0.16);
+      cursor: pointer;
+    }
+
+    .dz-flag-fab {
+      width: 48px;
+      height: 44px;
+      border-radius: 14px;
+      border: 1.5px solid #cbd5e1;
+      background: linear-gradient(to right, var(--dz-green) 0%, var(--dz-green) 50%, #ffffff 50%, #ffffff 100%);
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 6px 18px rgba(15, 23, 42, 0.2);
+      cursor: pointer;
+      overflow: hidden;
+    }
+
+    .dz-flag-fab::before {
+      content: "☪";
+      color: var(--dz-red);
+      font-size: 19px;
+      font-weight: 900;
+      line-height: 1;
+      text-shadow: 0 0 2px rgba(255, 255, 255, 0.75);
+    }
+
+    .gps-recenter-btn {
+      position: fixed;
+      left: 14px;
+      bottom: 435px;
+      z-index: 28;
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--primary);
+      font-size: 20px;
+      font-weight: 900;
+      box-shadow: 0 6px 18px rgba(15, 23, 42, 0.2);
+      cursor: pointer;
+    }
+
+    .top-status-pill {
+      background: rgba(255, 255, 255, 0.96);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 7px 14px;
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--ink);
+      box-shadow: 0 6px 18px rgba(15, 23, 42, 0.14);
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      max-width: 66vw;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .live-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--amber);
+      flex-shrink: 0;
+    }
+
+    .live-dot.active {
+      background: var(--green);
+    }
+
+    .drawer-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 70;
+      background: rgba(15, 23, 42, 0.48);
+      display: none;
+    }
+
+    .drawer-backdrop.open {
+      display: block;
+    }
+
+    .drawer-panel {
+      position: fixed;
+      top: 0;
+      right: -310px;
+      width: 295px;
+      max-width: 82vw;
+      height: 100dvh;
+      z-index: 75;
+      background: var(--surface);
+      box-shadow: 8px 0 28px rgba(15, 23, 42, 0.24);
+      transition: right 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+      display: flex;
+      flex-direction: column;
+      padding: 16px 14px;
+    }
+
+    .drawer-panel.open {
+      right: 0;
+    }
+
+    .drawer-brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .logo-box {
+      width: 42px;
+      height: 42px;
+      border-radius: 13px;
+      background: #0b1220;
+      color: #fff;
+      font-size: 20px;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    .logo-box img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .drawer-nav {
+      margin-top: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      flex: 1;
+      overflow-y: auto;
+    }
+
+    .drawer-item {
+      width: 100%;
+      border: 1px solid transparent;
+      background: var(--soft);
+      color: var(--ink);
+      border-radius: 12px;
+      padding: 11px 12px;
+      font-size: 13px;
+      font-weight: 800;
+      text-align: right;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .drawer-item.active {
+      background: var(--primary-soft);
+      border-color: #fdba74;
+      color: var(--primary-dark);
+    }
+
+    .bottom-sheet {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 35;
+      background: var(--surface);
+      border-top-left-radius: 24px;
+      border-top-right-radius: 24px;
+      box-shadow: var(--shadow-sheet);
+      height: 65dvh;
+      max-height: 88dvh;
+      display: flex;
+      flex-direction: column;
+      transition: height 0.22s ease;
+    }
+
+    .bottom-sheet.collapsed {
+      height: 155px;
+    }
+
+    .bottom-sheet.expanded {
+      height: 84dvh;
+    }
+
+    .sheet-handle-area {
+      padding: 9px 16px 7px;
+      cursor: grab;
+      touch-action: none;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      border-bottom: 1px solid #f1f5f9;
+    }
+
+    .sheet-handle-bar {
+      width: 44px;
+      height: 5px;
+      border-radius: 999px;
+      background: #cbd5e1;
+      margin-bottom: 6px;
+    }
+
+    .sheet-body {
+      padding: 8px 15px 24px;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      flex: 1;
+    }
+
+    .route-card {
+      background: var(--soft);
+      border: 1px solid var(--border);
+      border-radius: 15px;
+      padding: 10px 12px;
+      margin-bottom: 8px;
+    }
+
+    .route-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .route-dot-start {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--blue);
+      flex-shrink: 0;
+    }
+
+    .route-dot-end {
+      width: 10px;
+      height: 10px;
+      border-radius: 3px;
+      background: var(--primary);
+      flex-shrink: 0;
+    }
+
+    .distance-bar {
+      background: var(--primary-soft);
+      border: 1px solid #fed7aa;
+      border-radius: 12px;
+      padding: 7px 11px;
+      margin-bottom: 8px;
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--primary-dark);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .vehicle-strip {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .veh-pill {
+      border: 1.5px solid var(--border);
+      background: var(--soft);
+      border-radius: 13px;
+      padding: 8px 6px;
+      text-align: center;
+      cursor: pointer;
+      font-weight: 800;
+      font-size: 12px;
+    }
+
+    .veh-pill.active {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+      color: var(--primary-dark);
+    }
+
+    .workers-box {
+      background: #f0f9ff;
+      border: 1px solid #bae6fd;
+      border-radius: 14px;
+      padding: 9px 12px;
+      margin-bottom: 8px;
+      font-size: 12px;
+    }
+
+    .doc-upload-box {
+      background: #ffffff;
+      border: 1px dashed #38bdf8;
+      border-radius: 12px;
+      padding: 8px 10px;
+      margin-top: 8px;
+      font-size: 11px;
+    }
+
+    .doc-preview-img {
+      width: 100%;
+      max-height: 130px;
+      object-fit: cover;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      margin-top: 6px;
+      display: block;
+    }
+
+    .fare-box {
+      background: var(--soft);
+      border: 1.5px solid var(--border);
+      border-radius: 16px;
+      padding: 10px 14px;
+      margin-bottom: 8px;
+    }
+
+    .fare-controls {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .step-btn {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      border: 1px solid #cbd5e1;
+      background: var(--surface);
+      color: var(--ink);
+      font-size: 22px;
+      font-weight: 900;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .fare-amount {
+      font-size: 22px;
+      font-weight: 900;
+      color: var(--ink);
+      text-align: center;
+    }
+
+    .fare-hint {
+      font-size: 11px;
+      color: var(--muted);
+      text-align: center;
+      font-weight: 700;
+    }
+
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--soft);
+      border: 1px solid var(--border);
+      border-radius: 13px;
+      padding: 9px 12px;
+      margin-bottom: 8px;
+      font-size: 12px;
+      font-weight: 800;
+      gap: 8px;
+    }
+
+    .btn {
+      border: none;
+      border-radius: 13px;
+      padding: 10px 14px;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+      color: #fff;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      text-decoration: none;
+    }
+
+    .btn-primary {
+      width: 100%;
+      background: linear-gradient(135deg, #f97316, #ea580c);
+      padding: 12px 16px;
+      font-size: 14px;
+      box-shadow: 0 6px 16px rgba(234, 88, 12, 0.28);
+    }
+
+    .btn-green { background: var(--green); }
+    .btn-blue { background: var(--blue); }
+    .btn-red { background: var(--red); }
+    .btn-amber { background: var(--amber); }
+    .btn-soft {
+      background: var(--soft);
+      color: var(--ink);
+      border: 1px solid var(--border);
+    }
+
+    .offer-card {
+      border: 1.5px solid #fed7aa;
+      background: var(--surface);
+      border-radius: 15px;
+      padding: 11px 12px;
+      margin-top: 8px;
+    }
+
+    .offer-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .offer-price {
+      font-size: 16px;
+      font-weight: 900;
+      color: var(--primary-dark);
+    }
+
+    .offer-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 9px;
+    }
+
+    .sub-page {
+      display: none;
+    }
+
+    .sub-page.active {
+      display: block;
+    }
+
+    input, select, textarea {
+      width: 100%;
+      background: var(--soft);
+      border: 1.5px solid #cbd5e1;
+      border-radius: 12px;
+      padding: 9px 11px;
+      font-size: 13px;
+      margin-bottom: 8px;
+      color: var(--ink);
+      font-family: inherit;
+    }
+
+    input[type="file"] {
+      padding: 7px 9px;
+      font-size: 12px;
+      background: #ffffff;
+    }
+
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      background: #fff;
+      border-color: var(--primary);
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    @media (max-width: 520px) {
+      .grid-2 { grid-template-columns: 1fr; }
+    }
+
+    .list-card {
+      background: var(--soft);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 11px;
+      margin-top: 8px;
+      font-size: 12px;
+    }
+
+    .driver-notice-banner {
+      background: linear-gradient(135deg, #fff7ed 0%, #ffedd5 100%);
+      border: 1.5px solid #fb923c;
+      border-radius: 14px;
+      padding: 11px 12px;
+      margin-bottom: 10px;
+      font-size: 12px;
+      color: #7c2d12;
+      font-weight: 800;
+      line-height: 1.6;
+    }
+
+    .wallet-card {
+      background: #f0fdf4;
+      border: 1.5px solid #86efac;
+      border-radius: 14px;
+      padding: 11px 12px;
+      margin-top: 10px;
+      font-size: 12px;
+    }
+
+    .ccp-baridi-box {
+      background: #ffffff;
+      border: 1.5px dashed #16a34a;
+      border-radius: 12px;
+      padding: 8px 10px;
+      margin-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .trip-chat-box {
+      margin-top: 10px;
+      background: var(--soft);
+      border: 1.5px solid #cbd5e1;
+      border-radius: 15px;
+      padding: 10px;
+      display: none;
+    }
+
+    .trip-chat-box.open {
+      display: block;
+    }
+
+    .chat-stream {
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 9px;
+      height: 170px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      margin-bottom: 8px;
+    }
+
+    .bubble-driver {
+      align-self: flex-start;
+      max-width: 85%;
+      background: var(--primary);
+      color: #fff;
+      border-radius: 12px;
+      padding: 7px 11px;
+      font-size: 12px;
+    }
+
+    .bubble-client {
+      align-self: flex-end;
+      max-width: 85%;
+      background: #f1f5f9;
+      color: var(--ink);
+      border: 1px solid #cbd5e1;
+      border-radius: 12px;
+      padding: 7px 11px;
+      font-size: 12px;
+    }
+
+    .toast-banner {
+      position: fixed;
+      top: 66px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 120;
+      background: var(--ink);
+      color: #fff;
+      padding: 9px 16px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 800;
+      display: none;
+      box-shadow: 0 10px 24px rgba(15, 23, 42, 0.32);
+      max-width: 92vw;
+      text-align: center;
+    }
+
+    .ad-floating-popup {
+      position: fixed;
+      top: 122px;
+      left: 12px;
+      right: 12px;
+      z-index: 65;
+      background: #ffffff;
+      border: 2px solid #ea580c;
+      border-radius: 18px;
+      padding: 11px 13px;
+      box-shadow: 0 14px 32px rgba(15, 23, 42, 0.28);
+      display: none;
+      transform: translateY(-18px) scale(0.97);
+      opacity: 0;
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.28s ease;
+    }
+
+    .ad-floating-popup.show {
+      display: block;
+      transform: translateY(0) scale(1);
+      opacity: 1;
+    }
+
+    .ad-popup-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 5px;
+    }
+
+    .ad-popup-tag {
+      background: #fff7ed;
+      color: #c2410c;
+      border: 1px solid #fed7aa;
+      border-radius: 999px;
+      padding: 2px 9px;
+      font-size: 10px;
+      font-weight: 900;
+    }
+
+    .ad-popup-close {
+      border: none;
+      background: #f1f5f9;
+      color: #0f172a;
+      width: 26px;
+      height: 26px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 900;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .ad-popup-route {
+      font-size: 13px;
+      font-weight: 900;
+      color: #0f172a;
+      margin-bottom: 3px;
+    }
+
+    .ad-popup-note {
+      font-size: 12px;
+      color: #334155;
+      font-weight: 700;
+      line-height: 1.45;
+      margin-bottom: 5px;
+    }
+
+    .ad-popup-meta {
+      font-size: 11px;
+      color: #64748b;
+      font-weight: 800;
+      margin-bottom: 8px;
+    }
+
+    .ad-popup-quick-btns {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 6px;
+      margin-bottom: 7px;
+    }
+
+    .ad-quick-btn {
+      border: 1px solid #cbd5e1;
+      background: #f8fafc;
+      color: #0f172a;
+      border-radius: 10px;
+      padding: 6px 8px;
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: 800;
+      cursor: pointer;
+      text-align: center;
+    }
+
+    .ad-quick-btn.primary {
+      background: #fff7ed;
+      border-color: #fdba74;
+      color: #c2410c;
+    }
+
+    .ad-quick-btn.green {
+      background: #f0fdf4;
+      border-color: #86efac;
+      color: #166534;
+    }
+
+    .ad-popup-reply-row {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .ad-popup-reply-row input {
+      margin: 0;
+      flex: 1;
+      padding: 7px 10px;
+      font-size: 12px;
+      background: #f8fafc;
+    }
+
+    .ad-popup-footer-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 7px;
+      gap: 6px;
+    }
+  
+    .full-auth-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 150;
+      background: linear-gradient(160deg, #0f172a 0%, #1e293b 60%, #7c2d12 100%);
+      color: #ffffff;
+      overflow-y: auto;
+      padding: 20px 16px 36px;
+      display: none;
+    }
+    .full-auth-overlay.active { display: block; }
+    .auth-container { max-width: 680px; margin: 0 auto; }
+    .auth-card {
+      background: #ffffff;
+      color: var(--ink);
+      border-radius: 22px;
+      padding: 18px;
+      box-shadow: 0 18px 40px rgba(15, 23, 42, 0.35);
+      margin-bottom: 14px;
+    }
+    .role-grid-3 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
+      gap: 10px;
+      margin-top: 12px;
+    }
+    .role-box {
+      background: var(--soft);
+      border: 1.5px solid var(--border);
+      border-radius: 16px;
+      padding: 14px;
+      text-align: center;
+    }
+    .auth-card input, .auth-card select {
+      background: #f8fafc;
+      color: var(--ink);
+    }
+    .post-card {
+      background: #ffffff;
+      border: 1.5px solid var(--border);
+      border-radius: 15px;
+      padding: 12px;
+      margin-top: 9px;
+      font-size: 12px;
+    }
+    .post-meta {
+      font-size: 11px;
+      color: var(--muted);
+      font-weight: 800;
+      margin-top: 6px;
+    }
+    .post-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+    }
+
+  </style>
+</head>
+<body>
+  <div id="splashOverlay">
+    <div class="splash-mark">
+      <img id="splashAppIcon" src="https://raw.githubusercontent.com/rabahhe337-glitch/Demov/main/demov_icon_512.png" alt="Demov" />
+    </div>
+    <h1 class="splash-title">Demov</h1>
+    <p class="splash-sub">الترحيل ونقل الأثاث • بين الولايات</p>
+  </div>
+
+  
+  
+  <div id="welcomeFullScreen" class="full-auth-overlay active">
+    <div class="auth-container">
+      <div class="auth-card" style="text-align:center;">
+        <div class="logo-box" style="width:76px;height:76px;border-radius:22px;margin:0 auto 10px;">
+          <img src="https://raw.githubusercontent.com/rabahhe337-glitch/Demov/main/demov_icon_512.png" alt="Demov" />
+        </div>
+        <h2 style="margin:0 0 6px;font-weight:900;">مرحباً بك في Demov</h2>
+        <p style="margin:0 0 14px;color:var(--muted);font-size:13px;font-weight:700;">نقل الأثاث، المركبات، وعمال التوضيب والشحن عبر جميع الولايات والبلديات</p>
+        <div class="grid-2">
+          <button type="button" class="btn btn-primary" id="btnWelcomeChooseRole">إنشاء حساب جديد</button>
+          <button type="button" class="btn btn-blue" id="btnWelcomeLogin">تسجيل الدخول</button>
+        </div>
+        <div style="margin-top:8px;display:flex;gap:8px;justify-content:center;flex-wrap:wrap;">
+          <button type="button" class="btn btn-soft" id="btnWelcomeForgot">نسيت كلمة السر؟ (واتساب)</button>
+          <button type="button" class="btn btn-soft" id="btnWelcomeAdmin">دخول الإدارة</button>
+          <button type="button" class="btn btn-soft" id="btnWelcomeGuest">تصفح الخريطة</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  
+  <div id="roleSelectFullScreen" class="full-auth-overlay">
+    <div class="auth-container">
+      <div class="auth-card">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <h3 style="margin:0;font-weight:900;">اختر صفحة التسجيل المناسبة</h3>
+          <button type="button" class="btn btn-soft" style="padding:6px 12px;" data-back-welcome="1">رجوع</button>
+        </div>
+        <div class="role-grid-3">
+          <div class="role-box">
+            <div style="font-size:26px;">🚛</div>
+            <div style="font-weight:900;margin:6px 0;">تسجيل سائق</div>
+            <div style="font-size:11px;color:var(--muted);margin-bottom:10px;">قبول أو رفض الطلبات ونشر العروض</div>
+            <button type="button" class="btn btn-primary" style="width:100%;" onclick="openRoleRegisterPage('driver')">صفحة السائق</button>
+          </div>
+          <div class="role-box">
+            <div style="font-size:26px;">📦</div>
+            <div style="font-weight:900;margin:6px 0;">عامل توضيب وشحن</div>
+            <div style="font-size:11px;color:var(--muted);margin-bottom:10px;">تغليف، تحميل، وتفريغ الأثاث</div>
+            <button type="button" class="btn btn-blue" style="width:100%;" onclick="openRoleRegisterPage('worker')">صفحة العامل</button>
+          </div>
+          <div class="role-box">
+            <div style="font-size:26px;">🙋</div>
+            <div style="font-weight:900;margin:6px 0;">تسجيل زبون</div>
+            <div style="font-size:11px;color:var(--muted);margin-bottom:10px;">طلب مركبة أو فريق شحن</div>
+            <button type="button" class="btn btn-green" style="width:100%;" onclick="openRoleRegisterPage('customer')">صفحة الزبون</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  
+  <div id="registerFullScreen" class="full-auth-overlay">
+    <div class="auth-container">
+      <div class="auth-card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+          <h3 id="regFullTitle" style="margin:0;font-weight:900;">تسجيل حساب</h3>
+          <button type="button" class="btn btn-soft" style="padding:6px 12px;" id="btnRegBackRoles">تغيير النوع</button>
+        </div>
+        <form id="regFullForm">
+          <input type="hidden" id="regFullRole" value="customer" />
+          <label style="font-size:12px;font-weight:800;">الاسم الكامل</label>
+          <input type="text" id="regFullName" required placeholder="مثال: رابح بن علي" />
+          <label style="font-size:12px;font-weight:800;">رقم الهاتف</label>
+          <input type="tel" id="regFullPhone" required dir="ltr" placeholder="06XXXXXXXX" />
+          <label style="font-size:12px;font-weight:800;">كلمة السر</label>
+          <input type="password" id="regFullPass" required placeholder="أدخل كلمة السر" />
+          <div class="grid-2">
+            <div>
+              <label style="font-size:12px;font-weight:800;">الولاية</label>
+              <select id="regFullWilaya"></select>
+            </div>
+            <div>
+              <label style="font-size:12px;font-weight:800;">البلدية</label>
+              <select id="regFullCommune"></select>
+            </div>
+          </div>
+          <div id="regExtraDriver" style="display:none;">
+            <label style="font-size:12px;font-weight:800;">نوع المركبة (Harbin / Fourgon / Camion)</label>
+            <input type="text" id="regFullTruck" placeholder="مثال: Fourgon" />
+          </div>
+          <div id="regExtraWorker" style="display:none;">
+            <label style="font-size:12px;font-weight:800;">تخصص التوضيب والشحن</label>
+            <input type="text" id="regFullSkill" placeholder="فك وتركيب، تغليف، شحن..." />
+          </div>
+          <button type="submit" class="btn btn-primary" style="margin-top:6px;">تأكيد التسجيل والدخول</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  
+  <div id="loginFullScreen" class="full-auth-overlay">
+    <div class="auth-container">
+      <div class="auth-card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+          <h3 style="margin:0;font-weight:900;">تسجيل الدخول</h3>
+          <button type="button" class="btn btn-soft" style="padding:6px 12px;" data-back-welcome="1">رجوع</button>
+        </div>
+        <form id="loginFullForm">
+          <label style="font-size:12px;font-weight:800;">رقم الهاتف</label>
+          <input type="tel" id="loginFullPhone" required dir="ltr" placeholder="06XXXXXXXX" />
+          <label style="font-size:12px;font-weight:800;">كلمة السر</label>
+          <input type="password" id="loginFullPass" required placeholder="••••••••" />
+          <button type="submit" class="btn btn-primary">دخول</button>
+        </form>
+        <div style="margin-top:10px;display:flex;gap:8px;">
+          <button type="button" class="btn btn-soft" style="flex:1;" id="btnLoginToRecovery">استرجاع عبر واتساب</button>
+          <button type="button" class="btn btn-soft" style="flex:1;" id="btnLoginToRegister">حساب جديد</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  
+  <div id="recoveryFullScreen" class="full-auth-overlay">
+    <div class="auth-container">
+      <div class="auth-card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+          <h3 style="margin:0;font-weight:900;">استرجاع كلمة السر عبر واتساب</h3>
+          <button type="button" class="btn btn-soft" style="padding:6px 12px;" data-back-welcome="1">رجوع</button>
+        </div>
+        <label style="font-size:12px;font-weight:800;">رقم الهاتف</label>
+        <input type="tel" id="recFullPhone" dir="ltr" placeholder="06XXXXXXXX" />
+        <button type="button" class="btn btn-blue" style="width:100%;" id="btnSendWaCode">إرسال رمز التحقق في واتساب</button>
+        <div id="recCodeSection" style="display:none;margin-top:10px;">
+          <label style="font-size:12px;font-weight:800;">رمز التحقق</label>
+          <input type="text" id="recCodeInput" placeholder="أدخل الرمز المرسل" />
+          <label style="font-size:12px;font-weight:800;">كلمة السر الجديدة</label>
+          <input type="password" id="recNewPassInput" placeholder="كلمة سر جديدة" />
+          <button type="button" class="btn btn-green" style="width:100%;" id="btnConfirmWaReset">تأكيد تغيير كلمة السر</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="fullMap"></div>
+  <div id="toastBanner" class="toast-banner"></div>
+
+  <div id="adFloatingPopup" class="ad-floating-popup" role="dialog" aria-label="إعلان متحرك للسائقين">
+    <div class="ad-popup-top">
+      <span class="ad-popup-tag" id="adPopupCounter">📢 إعلان متحرك (سائقون)</span>
+      <div style="display:flex;gap:5px;align-items:center;">
+        <button type="button" class="ad-quick-btn" style="padding:3px 8px;font-size:10px;" id="btnAdPopupNext">التالي ◀</button>
+        <button type="button" class="ad-popup-close" id="btnAdPopupClose" aria-label="إغلاق الإعلان">✕</button>
+      </div>
+    </div>
+    <div class="ad-popup-route" id="adPopupRoute"></div>
+    <div class="ad-popup-note" id="adPopupNote"></div>
+    <div class="ad-popup-meta" id="adPopupMeta"></div>
+
+    <div class="ad-popup-quick-btns">
+      <button type="button" class="ad-quick-btn green" id="btnAdQuickAvailable">✅ متوفر الآن</button>
+      <button type="button" class="ad-quick-btn primary" id="btnAdQuickOffer">💰 عندي سعر مناسب</button>
+      <button type="button" class="ad-quick-btn" id="btnAdQuickWorkers">👷 متوفر مع عمال</button>
+      <button type="button" class="ad-quick-btn" id="btnAdQuickOpenAll">📋 فتح كل الإعلانات</button>
+    </div>
+
+    <div class="ad-popup-reply-row">
+      <input type="text" id="adPopupCustomReply" placeholder="أو اكتب رداً سريعاً واضغط إرسال..." />
+      <button type="button" class="btn btn-blue" style="padding:7px 12px;font-size:11px;" id="btnAdPopupSendReply">إرسال</button>
+    </div>
+
+    <div class="ad-popup-footer-bar">
+      <a href="#" class="btn btn-green" style="padding:5px 10px;font-size:11px;flex:1;" id="btnAdPopupCall">📞 اتصال بصاحب الإعلان</a>
+      <button type="button" class="btn btn-soft" style="padding:5px 10px;font-size:11px;" id="btnAdPopupPause">إيقاف الظهور</button>
+    </div>
+  </div>
+
+  <div class="floating-topbar">
+    <button type="button" class="icon-fab" id="btnOpenDrawer" aria-label="القائمة">☰</button>
+    <div class="top-status-pill">
+      <span class="live-dot" id="gpsStatusDot"></span>
+      <span id="gpsStatusLabel">جاري تحديد موقع GPS...</span>
+      <span id="cloudSyncBadge" style="font-size:10px;color:var(--blue);">• جاهز</span>
+    </div>
+    <button type="button" class="dz-flag-fab" id="btnTopAds" title="الإعلانات والإشعارات" aria-label="الإعلانات"></button>
+  </div>
+
+  <button type="button" class="gps-recenter-btn" id="btnRecenterGps" title="تحديث موقعي GPS">➤</button>
+
+  <div class="drawer-backdrop" id="drawerBackdrop"></div>
+  <aside class="drawer-panel" id="drawerPanel">
+    <div class="drawer-brand">
+      <div class="logo-box">
+        <img id="drawerAppIcon" src="https://raw.githubusercontent.com/rabahhe337-glitch/Demov/main/demov_icon_512.png" alt="Demov" />
+      </div>
+      <div>
+        <div style="font-size:16px;font-weight:900;">Demov</div>
+        <div style="font-size:11px;color:var(--green);font-weight:800;">الترحيل ونقل الأثاث • GPS</div>
+      </div>
+    </div>
+
+    <div class="drawer-nav">
+      <button type="button" class="drawer-item active" data-page="ride">
+        <span>🗺️ طلب الرحلة والتفاوض</span>
+      </button>
+      <button type="button" class="drawer-item" data-page="ads">
+        <span>🇩🇿 إعلانات الترحيل والعمال</span>
+      </button>
+      <button type="button" class="drawer-item" data-page="staff">
+        <span>🚛 حساب السائق وشحن النقاط</span>
+      </button>
+      <button type="button" class="drawer-item" data-page="admin">
+        <span>🛡️ لوحة الإدارة</span>
+      </button>
+    </div>
+
+    <div style="border-top:1px solid var(--border);padding-top:10px;display:flex;flex-direction:column;gap:6px;">
+      <button type="button" class="btn btn-blue" style="width:100%;" id="btnEnableNotifications">📲 تفعيل إشعارات الهاتف</button>
+      <button type="button" class="btn btn-soft" style="width:100%;" id="btnToggleSound">🔔 الرنين والصوت: مفعّل</button>
+    </div>
+  </aside>
+
+  <div class="bottom-sheet" id="bottomSheet">
+    <div class="sheet-handle-area" id="sheetHandle">
+      <div class="sheet-handle-bar"></div>
+      <div style="width:100%;display:flex;justify-content:space-between;align-items:center;">
+        <strong id="sheetTitle" style="font-size:14px;font-weight:900;">حدد وجهتك وسعرك</strong>
+        <button type="button" class="btn btn-soft" style="padding:4px 10px;font-size:11px;display:none;" id="btnBackToRide">رجوع للرحلة</button>
+      </div>
+    </div>
+
+    <div class="sheet-body">
+      <div class="sub-page active" id="pageRide">
+        <div id="stageSetup">
+          <div class="grid-2">
+            <select id="pickupWilayaSelect" style="margin:0;">
+              <option value="">ولاية الانطلاق (أو موقعك GPS)</option>
+              <option value="الجزائر">16 - الجزائر</option>
+              <option value="وهران">31 - وهران</option>
+              <option value="قسنطينة">25 - قسنطينة</option>
+              <option value="سطيف">19 - سطيف</option>
+              <option value="البليدة">09 - البليدة</option>
+              <option value="تيزي وزو">15 - تيزي وزو</option>
+              <option value="بجاية">06 - بجاية</option>
+              <option value="عنابة">23 - عنابة</option>
+              <option value="ورقلة">30 - ورقلة</option>
+            </select>
+            <select id="dropoffWilayaSelect" style="margin:0;">
+              <option value="">ولاية الوصول (بين الولايات)</option>
+              <option value="الجزائر">16 - الجزائر</option>
+              <option value="وهران">31 - وهران</option>
+              <option value="قسنطينة">25 - قسنطينة</option>
+              <option value="سطيف">19 - سطيف</option>
+              <option value="البليدة">09 - البليدة</option>
+              <option value="تيزي وزو">15 - تيزي وزو</option>
+              <option value="بجاية">06 - بجاية</option>
+              <option value="عنابة">23 - عنابة</option>
+              <option value="ورقلة">30 - ورقلة</option>
+            </select>
+          </div>
+          <div style="height:7px;"></div>
+
+          <div class="route-card">
+            <div class="route-row">
+              <span class="route-dot-start"></span>
+              <input type="text" id="pickupInput" placeholder="نقطة الانطلاق الدقيقة" style="margin:0;background:#fff;" />
+            </div>
+            <div style="height:8px;"></div>
+            <div class="route-row">
+              <span class="route-dot-end"></span>
+              <input type="text" id="dropoffInput" placeholder="نقطة الوصول الدقيقة" style="margin:0;background:#fff;" />
+            </div>
+          </div>
+
+          <div class="distance-bar">
+            <span>🛣️ مسافة الطريق: <strong id="distanceKmLabel">12 كم</strong></span>
+            <span>المدة التقديرية: <strong id="durationLabel">25 دقيقة</strong></span>
+          </div>
+
+          <div class="vehicle-strip">
+            <div class="veh-pill active" data-veh="Harbin">🚐 Harbin</div>
+            <div class="veh-pill" data-veh="Fourgon">🚚 Fourgon</div>
+            <div class="veh-pill" data-veh="Camion">🏗️ Camion</div>
+          </div>
+
+          <div class="workers-box">
+            <label for="needWorkersCheck" style="font-weight:900;color:#0369a1;cursor:pointer;display:flex;align-items:center;gap:6px;">
+              <input type="checkbox" id="needWorkersCheck" style="width:auto;margin:0;transform:scale(1.2);" />
+              <span>هل تحتاج عمال للتوضيب والرفع؟ (1500 دج / عامل)</span>
+            </label>
+            <div id="workersCountRow" style="display:none;margin-top:8px;align-items:center;justify-content:space-between;gap:8px;">
+              <span style="font-weight:800;">عدد العمال المطلوب:</span>
+              <select id="workersCountSelect" style="width:auto;margin:0;padding:5px 10px;background:#fff;">
+                <option value="1">1 عامل (+1500 دج)</option>
+                <option value="2" selected>2 عمال (+3000 دج)</option>
+                <option value="3">3 عمال (+4500 دج)</option>
+                <option value="4">4 عمال (+6000 دج)</option>
+                <option value="5">5 عمال (+7500 دج)</option>
+              </select>
+            </div>
+            <div id="workersIdUploadWrap" style="display:none;margin-top:8px;" class="doc-upload-box">
+              <div style="font-weight:800;color:#0f172a;margin-bottom:4px;">🪪 بطاقة التعريف الوطنية الخاصة بالعمال (اختياري/توثيق)</div>
+              <input type="file" id="workersIdCardInput" accept="image/*" style="margin-bottom:4px;" />
+              <div id="workersIdCardStatus" style="color:var(--muted);">لم يتم تحميل بطاقة العمّال بعد</div>
+              <img id="workersIdCardPreview" class="doc-preview-img" alt="بطاقة تعريف العمّال" style="display:none;" />
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <input type="text" id="clientNameInput" placeholder="اسمك الكامل *" style="margin:0;" />
+            <input type="tel" id="clientPhoneInput" placeholder="رقم الهاتف للتواصل *" dir="ltr" style="margin:0;" />
+          </div>
+          <div style="height:8px;"></div>
+
+          <div class="fare-box">
+            <div class="fare-controls">
+              <button type="button" class="step-btn" id="btnFareMinus">−</button>
+              <div>
+                <div class="fare-amount"><span id="fareDisplay">5000</span> دج</div>
+                <div class="fare-hint" id="fareBreakdownHint">المقترح المعمول به: 5000 دج</div>
+              </div>
+              <button type="button" class="step-btn" id="btnFarePlus">+</button>
+            </div>
+          </div>
+
+          <div class="toggle-row">
+            <span>قبول تلقائي لأول عرض بنفس السعر</span>
+            <input type="checkbox" id="autoAcceptInput" style="width:auto;margin:0;transform:scale(1.25);" />
+          </div>
+
+          <button type="button" class="btn btn-primary" id="btnStartBidding">إرسال الطلب واستقبال العروض</button>
+        </div>
+
+        <div id="stageBidding" style="display:none;">
+          <div class="list-card" style="background:var(--primary-soft);border-color:#fdba74;margin-top:0;">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <strong style="font-size:13px;">⏳ بث الطلب — استقبال العروض</strong>
+              <span style="font-weight:900;color:var(--primary-dark);" id="biddingTimerLabel">02:00</span>
+            </div>
+            <div style="font-size:11px;color:var(--muted);margin-top:4px;" id="biddingInfoLabel"></div>
+            <div style="display:flex;gap:6px;margin-top:8px;">
+              <button type="button" class="btn btn-soft" style="flex:1;padding:7px;" id="btnBumpFare">+500 دج</button>
+              <button type="button" class="btn btn-red" style="padding:7px 12px;" id="btnCancelBidding">إلغاء</button>
+            </div>
+          </div>
+
+          <div id="offersList"></div>
+        </div>
+
+        <div id="stageActive" style="display:none;">
+          <div class="list-card" style="background:#f0fdf4;border-color:#86efac;margin-top:0;">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <strong style="font-size:14px;color:#166534;" id="activeTripHeaderLabel">✅ تم قبول الطلب — بانتظار التفاهم والبدء</strong>
+              <span style="font-weight:900;color:#166534;" id="activePriceLabel"></span>
+            </div>
+            <div style="font-size:12px;margin-top:4px;font-weight:800;" id="activeProviderLabel"></div>
+            <div style="font-size:13px;margin-top:4px;font-weight:900;color:#0f172a;" id="activeDriverPhoneBox"></div>
+            <div style="font-size:11px;color:var(--muted);margin-top:2px;" id="activeRouteLabel"></div>
+          </div>
+
+          <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-top:8px;">
+            <button type="button" class="btn btn-blue" style="padding:9px 6px;font-size:12px;" id="btnToggleTripChat">💬 مراسلة السائق</button>
+            <a href="#" class="btn btn-green" style="padding:9px 6px;font-size:12px;" id="btnCallDriverLink">📞 اتصال</a>
+            <button type="button" class="btn btn-red" style="padding:9px 6px;font-size:12px;" id="btnEndTrip">إنهاء</button>
+          </div>
+
+          <div class="trip-chat-box" id="tripPrivateChatBox">
+            <div style="font-weight:900;font-size:12px;margin-bottom:6px;color:var(--primary-dark);">محادثة خاصة بين الزبون والسائق للاتفاق الكامل</div>
+            <div class="chat-stream" id="tripChatStream"></div>
+            <div style="display:flex;gap:6px;">
+              <input type="text" id="tripChatInput" placeholder="اكتب رسالتك هنا (الوقت، الطابق، السعر، العمال...)" style="margin:0;background:#fff;" />
+              <button type="button" class="btn btn-primary" style="width:auto;padding:8px 14px;" id="btnSendTripChat">إرسال</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="sub-page" id="pageAds">
+        <div class="driver-notice-banner">
+          📢 إعلانات الترحيل ونقل الأثاث والعمال بين الولايات. السائقون يمكنهم التفاعل الفوري عبر الإشعار المتحرك أو من هنا.
+        </div>
+        
+        <div class="list-card" style="background:#ffffff;border-color:#cbd5e1;margin-top:0;">
+          <div style="font-weight:900;margin-bottom:6px;">✍️ نشر منشور جديد</div>
+          <textarea id="newPostTextInput" rows="2" placeholder="اكتب إعلانك أو عرض النقل..."></textarea>
+          <button type="button" class="btn btn-primary" id="btnPublishPost">نشر المنشور</button>
+        </div>
+
+        <div id="adsFeedList"></div>
+      </div>
+
+      <div class="sub-page" id="pageStaff">
+        <div class="driver-notice-banner">
+          🚛 وضع السائق والطاقم: الإعلانات المتحركة مفعلة للسائقين فقط، وتتوقف تلقائياً بمجرد الضغط عليها أو عند الإلغاء/الخروج.
+        </div>
+
+        <div class="wallet-card">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <strong>رصيد النقاط الحالي:</strong>
+            <span style="font-size:16px;font-weight:900;color:var(--green);" id="driverPointsLabel">150 نقطة</span>
+          </div>
+          <div style="font-size:11px;color:var(--muted);margin-top:4px;">حالة السائق: <strong id="driverModeBadge">سائق نشط</strong></div>
+        </div>
+
+        <div style="height:8px;"></div>
+        <div class="ccp-baridi-box">
+          <div>
+            <div style="font-size:11px;font-weight:800;color:var(--muted);">حساب بريدي موب / CCP لشحن النقاط</div>
+            <div style="font-size:13px;font-weight:900;color:#0f172a;" id="baridiAccountNumber">00799999001234567890</div>
+          </div>
+          <button type="button" class="btn btn-soft" style="padding:6px 10px;font-size:11px;" id="btnCopyBaridi">نسخ</button>
+        </div>
+
+        <input type="text" id="driverNameInput" placeholder="اسم السائق أو اسم الشاحنة" />
+        <input type="tel" id="driverPhoneInput" placeholder="رقم هاتف السائق" dir="ltr" />
+        <div style="display:flex;gap:6px;">
+          <button type="button" class="btn btn-green" style="flex:1;" id="btnActivateDriverMode">تفعيل وضع السائق</button>
+          <button type="button" class="btn btn-red" style="padding:10px 14px;" id="btnExitDriverMode">خروج</button>
+        </div>
+      </div>
+
+      <div class="sub-page" id="pageAdmin">
+        <div class="list-card" style="margin-top:0;">
+          <strong>🛡️ لوحة الإدارة — متابعة الطلبات والإعلانات</strong>
+          <div style="margin-top:6px;color:var(--muted);">إدارة العروض، النقاط، وإشعارات السائقين.</div>
+        </div>
+        
+        <div id="adminLoginGate" class="list-card" style="background:#fff7ed;border-color:#fdba74;">
+          <div style="font-weight:900;margin-bottom:6px;">🔐 تأكيد كلمة سر الإدارة</div>
+          <input type="password" id="adminGatePassInput" placeholder="أدخل كلمة سر الإدارة" />
+          <button type="button" class="btn btn-primary" id="btnAdminGateVerify">تفعيل الإدارة</button>
+        </div>
+
+        <div id="adminSummaryBox" class="list-card">
+          <div>• الإشعارات المتحركة: مخصصة للسائقين فقط</div>
+          <div>• التثبيت عند اللمس/الكليك: مفعّل</div>
+          <div>• الإخفاء الفوري عند الإلغاء أو الخروج: مفعّل</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const SAMPLE_ADS = [
+        {
+          id: "ad-1",
+          route: "الجزائر العاصمة ⬅️ وهران",
+          note: "ترحيل شقة 4 غرف + تفكيك وتركيب الأثاث، الموعد هذا الأسبوع.",
+          meta: "منذ 5 دقائق • شاحنة Fourgon أو Camion",
+          phone: "0550123456"
+        },
+        {
+          id: "ad-2",
+          route: "سطيف ⬅️ الجزائر العاصمة",
+          note: "نقل أثاث منزلي ومعدات خفيفة مع الحاجة إلى عاملين للتنزيل.",
+          meta: "منذ 12 دقيقة • السعر قابل للتفاوض",
+          phone: "0661987654"
+        },
+        {
+          id: "ad-3",
+          route: "قسنطينة ⬅️ عنابة",
+          note: "نقل أغراض مكتب وتجهيزات إلكترونية بعناية فائقة.",
+          meta: "منذ 20 دقيقة • Harbin أو Fourgon",
+          phone: "0770456789"
+        }
+      ];
+
+      let currentAdIndex = 0;
+      let currentFare = 5000;
+      let biddingSecondsLeft = 120;
+      let biddingInterval = null;
+      let soundEnabled = true;
+
+      const adPopupEl = document.getElementById("adFloatingPopup");
+      const adPopupCounter = document.getElementById("adPopupCounter");
+      const adPopupRoute = document.getElementById("adPopupRoute");
+      const adPopupNote = document.getElementById("adPopupNote");
+      const adPopupMeta = document.getElementById("adPopupMeta");
+      const adPopupCustomReply = document.getElementById("adPopupCustomReply");
+      const adPopupCall = document.getElementById("btnAdPopupCall");
+
+      const btnAdPopupClose = document.getElementById("btnAdPopupClose");
+      const btnAdPopupPause = document.getElementById("btnAdPopupPause");
+      const btnAdPopupNext = document.getElementById("btnAdPopupNext");
+
+      let adPopupPausedByUser = false;
+      let adPopupFrozenByInteraction = false;
+      let adPopupDismissedForSession = false;
+      let adPopupCycleTimer = null;
+
+      function showToast(msg) {
+        const banner = document.getElementById("toastBanner");
+        if (!banner) return;
+        banner.textContent = msg;
+        banner.style.display = "block";
+        clearTimeout(window._demovToastTimer);
+        window._demovToastTimer = setTimeout(() => {
+          banner.style.display = "none";
+        }, 2600);
+      }
+
+      function isDriverUser() {
+        const pageRideEl = document.getElementById("pageRide");
+        const isClientRidePageActive = Boolean(pageRideEl && pageRideEl.classList.contains("active"));
+        if (isClientRidePageActive) {
+          return false;
+        }
+
+        const role = String(
+          window.currentUserRole ||
+          window.userRole ||
+          localStorage.getItem("demov_role") ||
+          ""
+        ).trim().toLowerCase();
+
+        const activePageEl = document.querySelector(".sub-page.active");
+        const isStaffPage = Boolean(activePageEl && activePageEl.id === "pageStaff");
+
+        return role === "driver" || role === "worker" || role === "staff" || isStaffPage;
+      }
+
+      function clearCycleTimer() {
+        if (adPopupCycleTimer !== null) {
+          clearInterval(adPopupCycleTimer);
+          adPopupCycleTimer = null;
+        }
+      }
+
+      function freezeAdPopup() {
+        adPopupFrozenByInteraction = true;
+        clearCycleTimer();
+      }
+
+      function hideAdPopup(dismissForCurrentView = false) {
+        clearCycleTimer();
+        if (dismissForCurrentView) {
+          adPopupDismissedForSession = true;
+        }
+        if (!adPopupEl) return;
+        adPopupEl.classList.remove("show");
+        adPopupEl.style.display = "none";
+      }
+
+      function renderAdContent(index) {
+        const ad = SAMPLE_ADS[index % SAMPLE_ADS.length];
+        if (!ad) return;
+        if (adPopupCounter) {
+          adPopupCounter.textContent = `📢 إعلان متحرك (${(index % SAMPLE_ADS.length) + 1}/${SAMPLE_ADS.length})`;
+        }
+        if (adPopupRoute) adPopupRoute.textContent = ad.route;
+        if (adPopupNote) adPopupNote.textContent = ad.note;
+        if (adPopupMeta) adPopupMeta.textContent = ad.meta;
+        if (adPopupCall) adPopupCall.href = `tel:${ad.phone}`;
+      }
+
+      function nextAdSlide() {
+        if (adPopupFrozenByInteraction) return;
+        currentAdIndex = (currentAdIndex + 1) % SAMPLE_ADS.length;
+        renderAdContent(currentAdIndex);
+      }
+
+      function startCycleIfAllowed() {
+        clearCycleTimer();
+        if (
+          !isDriverUser() ||
+          adPopupPausedByUser ||
+          adPopupFrozenByInteraction ||
+          adPopupDismissedForSession
+        ) {
+          return;
+        }
+        adPopupCycleTimer = setInterval(() => {
+          if (
+            !isDriverUser() ||
+            adPopupPausedByUser ||
+            adPopupFrozenByInteraction ||
+            adPopupDismissedForSession
+          ) {
+            clearCycleTimer();
+            return;
+          }
+          nextAdSlide();
+        }, 7000);
+      }
+
+      function showAdPopupForDriversOnly() {
+        if (!adPopupEl) return;
+        if (
+          !isDriverUser() ||
+          adPopupPausedByUser ||
+          adPopupDismissedForSession
+        ) {
+          hideAdPopup(false);
+          return;
+        }
+        renderAdContent(currentAdIndex);
+        adPopupEl.style.display = "block";
+        requestAnimationFrame(() => {
+          adPopupEl.classList.add("show");
+        });
+        if (!adPopupFrozenByInteraction) {
+          startCycleIfAllowed();
+        }
+      }
+
+      try {
+        if (typeof L !== "undefined" && document.getElementById("fullMap")) {
+          const map = L.map("fullMap", { zoomControl: false }).setView([36.7538, 3.0588], 11);
+          L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+            attribution: "&copy; OpenStreetMap"
+          }).addTo(map);
+
+          const gpsDot = document.getElementById("gpsStatusDot");
+          const gpsLabel = document.getElementById("gpsStatusLabel");
+
+          if (navigator.geolocation) {
+            navigator.geolocation.getCurrentPosition(
+              (pos) => {
+                const { latitude, longitude } = pos.coords;
+                map.setView([latitude, longitude], 13);
+                L.circleMarker([latitude, longitude], {
+                  radius: 8,
+                  color: "#ffffff",
+                  weight: 2,
+                  fillColor: "#ea580c",
+                  fillOpacity: 1
+                }).addTo(map);
+                if (gpsDot) gpsDot.classList.add("active");
+                if (gpsLabel) gpsLabel.textContent = "موقع GPS نشط";
+              },
+              () => {
+                if (gpsLabel) gpsLabel.textContent = "الجزائر العاصمة • GPS";
+              }
+            );
+          }
+
+          const btnRecenter = document.getElementById("btnRecenterGps");
+          if (btnRecenter) {
+            btnRecenter.addEventListener("click", () => {
+              map.setView([36.7538, 3.0588], 12);
+              showToast("تم تحديث تمركز الخريطة");
+            });
+          }
+        }
+      } catch (_) {}
+
+      setTimeout(() => {
+        const splash = document.getElementById("splashOverlay");
+        if (splash) splash.classList.add("hide");
+      }, 900);
+
+      const drawerPanel = document.getElementById("drawerPanel");
+      const drawerBackdrop = document.getElementById("drawerBackdrop");
+      const btnOpenDrawer = document.getElementById("btnOpenDrawer");
+      const btnBackToRide = document.getElementById("btnBackToRide");
+      const sheetTitle = document.getElementById("sheetTitle");
+
+      function openPage(pageName) {
+        document.querySelectorAll(".sub-page").forEach((el) => el.classList.remove("active"));
+        document.querySelectorAll(".drawer-item").forEach((el) => el.classList.remove("active"));
+
+        const targetPage = document.getElementById("page" + pageName.charAt(0).toUpperCase() + pageName.slice(1));
+        if (targetPage) targetPage.classList.add("active");
+
+        const navItem = document.querySelector(`.drawer-item[data-page="${pageName}"]`);
+        if (navItem) navItem.classList.add("active");
+
+        if (sheetTitle) {
+          const titles = {
+            ride: "حدد وجهتك وسعرك",
+            ads: "إعلانات الترحيل والعمال",
+            staff: "حساب السائق وشحن النقاط",
+            admin: "لوحة الإدارة"
+          };
+          sheetTitle.textContent = titles[pageName] || "Demov";
+        }
+
+        if (btnBackToRide) {
+          btnBackToRide.style.display = pageName === "ride" ? "none" : "inline-flex";
+        }
+
+        if (drawerPanel) drawerPanel.classList.remove("open");
+        if (drawerBackdrop) drawerBackdrop.classList.remove("open");
+
+        if (isDriverUser() && !adPopupPausedByUser && !adPopupDismissedForSession) {
+          showAdPopupForDriversOnly();
+        } else {
+          hideAdPopup(false);
+        }
+      }
+
+      if (btnOpenDrawer) {
+        btnOpenDrawer.addEventListener("click", () => {
+          if (drawerPanel) drawerPanel.classList.add("open");
+          if (drawerBackdrop) drawerBackdrop.classList.add("open");
+        });
+      }
+
+      if (drawerBackdrop) {
+        drawerBackdrop.addEventListener("click", () => {
+          if (drawerPanel) drawerPanel.classList.remove("open");
+          drawerBackdrop.classList.remove("open");
+        });
+      }
+
+      document.querySelectorAll(".drawer-item[data-page]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          openPage(btn.getAttribute("data-page"));
+        });
+      });
+
+      if (btnBackToRide) {
+        btnBackToRide.addEventListener("click", () => openPage("ride"));
+      }
+
+      const btnTopAds = document.getElementById("btnTopAds");
+      if (btnTopAds) {
+        btnTopAds.addEventListener("click", () => {
+          openPage("ads");
+          if (isDriverUser() && !adPopupPausedByUser) {
+            adPopupDismissedForSession = false;
+            showAdPopupForDriversOnly();
+          }
+        });
+      }
+
+      const adsFeedList = document.getElementById("adsFeedList");
+      if (adsFeedList) {
+        adsFeedList.innerHTML = SAMPLE_ADS.map((ad) => `
+          <div class="list-card">
+            <div style="font-weight:900;color:var(--primary-dark);">${ad.route}</div>
+            <div style="margin-top:4px;font-weight:700;">${ad.note}</div>
+            <div style="margin-top:6px;display:flex;justify-content:space-between;align-items:center;">
+              <span style="font-size:11px;color:var(--muted);">${ad.meta}</span>
+              <a href="tel:${ad.phone}" class="btn btn-green" style="padding:5px 10px;font-size:11px;">📞 اتصال</a>
+            </div>
+          </div>
+        `).join("");
+      }
+
+      document.querySelectorAll(".veh-pill").forEach((pill) => {
+        pill.addEventListener("click", () => {
+          document.querySelectorAll(".veh-pill").forEach((p) => p.classList.remove("active"));
+          pill.classList.add("active");
+        });
+      });
+
+      const needWorkersCheck = document.getElementById("needWorkersCheck");
+      const workersCountRow = document.getElementById("workersCountRow");
+      const workersIdUploadWrap = document.getElementById("workersIdUploadWrap");
+      if (needWorkersCheck) {
+        needWorkersCheck.addEventListener("change", () => {
+          const checked = needWorkersCheck.checked;
+          if (workersCountRow) workersCountRow.style.display = checked ? "flex" : "none";
+          if (workersIdUploadWrap) workersIdUploadWrap.style.display = checked ? "block" : "none";
+        });
+      }
+
+      const fareDisplay = document.getElementById("fareDisplay");
+      const fareBreakdownHint = document.getElementById("fareBreakdownHint");
+      function updateFareUI() {
+        if (fareDisplay) fareDisplay.textContent = String(currentFare);
+        if (fareBreakdownHint) fareBreakdownHint.textContent = `المقترح المعمول به: ${currentFare} دج`;
+      }
+
+      const btnFareMinus = document.getElementById("btnFareMinus");
+      const btnFarePlus = document.getElementById("btnFarePlus");
+      if (btnFareMinus) {
+        btnFareMinus.addEventListener("click", () => {
+          currentFare = Math.max(1500, currentFare - 500);
+          updateFareUI();
+        });
+      }
+      if (btnFarePlus) {
+        btnFarePlus.addEventListener("click", () => {
+          currentFare += 500;
+          updateFareUI();
+        });
+      }
+
+      const stageSetup = document.getElementById("stageSetup");
+      const stageBidding = document.getElementById("stageBidding");
+      const stageActive = document.getElementById("stageActive");
+      const biddingTimerLabel = document.getElementById("biddingTimerLabel");
+      const biddingInfoLabel = document.getElementById("biddingInfoLabel");
+      const offersList = document.getElementById("offersList");
+
+      function formatTimer(sec) {
+        const m = String(Math.floor(sec / 60)).padStart(2, "0");
+        const s = String(sec % 60).padStart(2, "0");
+        return `${m}:${s}`;
+      }
+
+      const btnStartBidding = document.getElementById("btnStartBidding");
+      if (btnStartBidding) {
+        btnStartBidding.addEventListener("click", () => {
+          if (stageSetup) stageSetup.style.display = "none";
+          if (stageBidding) stageBidding.style.display = "block";
+          if (stageActive) stageActive.style.display = "none";
+
+          biddingSecondsLeft = 120;
+          if (biddingTimerLabel) biddingTimerLabel.textContent = formatTimer(biddingSecondsLeft);
+          if (biddingInfoLabel) biddingInfoLabel.textContent = `السعر المعروض حالياً: ${currentFare} دج`;
+
+          if (offersList) {
+            offersList.innerHTML = `
+              <div class="offer-card">
+                <div class="offer-head">
+                  <strong>🚚 سائق Fourgon — الجزائر</strong>
+                  <span class="offer-price">${currentFare} دج</span>
+                </div>
+                <div style="font-size:11px;color:var(--muted);margin-top:4px;">جاهز للانطلاق الفوري ومعه عمال عند الطلب</div>
+                <div class="offer-actions">
+                  <button type="button" class="btn btn-green" id="btnAcceptSampleOffer">قبول العرض</button>
+                  <button type="button" class="btn btn-soft" id="btnDeclineSampleOffer">رفض</button>
+                </div>
+              </div>
+            `;
+            const acceptBtn = document.getElementById("btnAcceptSampleOffer");
+            if (acceptBtn) {
+              acceptBtn.addEventListener("click", () => {
+                if (stageBidding) stageBidding.style.display = "none";
+                if (stageActive) stageActive.style.display = "block";
+                const priceLbl = document.getElementById("activePriceLabel");
+                const provLbl = document.getElementById("activeProviderLabel");
+                const phoneBox = document.getElementById("activeDriverPhoneBox");
+                const callLink = document.getElementById("btnCallDriverLink");
+                if (priceLbl) priceLbl.textContent = `${currentFare} دج`;
+                if (provLbl) provLbl.textContent = "السائق: كريم • شاحنة Fourgon";
+                if (phoneBox) phoneBox.textContent = "الهاتف: 0550112233";
+                if (callLink) callLink.href = "tel:0550112233";
+              });
+            }
+          }
+
+          clearInterval(biddingInterval);
+          biddingInterval = setInterval(() => {
+            biddingSecondsLeft = Math.max(0, biddingSecondsLeft - 1);
+            if (biddingTimerLabel) biddingTimerLabel.textContent = formatTimer(biddingSecondsLeft);
+            if (biddingSecondsLeft === 0) clearInterval(biddingInterval);
+          }, 1000);
+        });
+      }
+
+      const btnBumpFare = document.getElementById("btnBumpFare");
+      if (btnBumpFare) {
+        btnBumpFare.addEventListener("click", () => {
+          currentFare += 500;
+          updateFareUI();
+          if (biddingInfoLabel) biddingInfoLabel.textContent = `السعر المعروض حالياً: ${currentFare} دج`;
+          showToast("تمت زيادة السعر +500 دج");
+        });
+      }
+
+      const btnCancelBidding = document.getElementById("btnCancelBidding");
+      if (btnCancelBidding) {
+        btnCancelBidding.addEventListener("click", () => {
+          clearInterval(biddingInterval);
+          if (stageBidding) stageBidding.style.display = "none";
+          if (stageActive) stageActive.style.display = "none";
+          if (stageSetup) stageSetup.style.display = "block";
+          hideAdPopup(true);
+          showToast("تم إلغاء الطلب");
+        });
+      }
+
+      const btnEndTrip = document.getElementById("btnEndTrip");
+      if (btnEndTrip) {
+        btnEndTrip.addEventListener("click", () => {
+          if (stageActive) stageActive.style.display = "none";
+          if (stageBidding) stageBidding.style.display = "none";
+          if (stageSetup) stageSetup.style.display = "block";
+          hideAdPopup(true);
+          showToast("تم إنهاء الرحلة");
+        });
+      }
+
+      const btnToggleTripChat = document.getElementById("btnToggleTripChat");
+      const tripPrivateChatBox = document.getElementById("tripPrivateChatBox");
+      if (btnToggleTripChat && tripPrivateChatBox) {
+        btnToggleTripChat.addEventListener("click", () => {
+          tripPrivateChatBox.classList.toggle("open");
+        });
+      }
+
+      const btnSendTripChat = document.getElementById("btnSendTripChat");
+      const tripChatInput = document.getElementById("tripChatInput");
+      const tripChatStream = document.getElementById("tripChatStream");
+      if (btnSendTripChat && tripChatInput && tripChatStream) {
+        btnSendTripChat.addEventListener("click", () => {
+          const text = tripChatInput.value.trim();
+          if (!text) return;
+          const bubble = document.createElement("div");
+          bubble.className = "bubble-client";
+          bubble.textContent = text;
+          tripChatStream.appendChild(bubble);
+          tripChatStream.scrollTop = tripChatStream.scrollHeight;
+          tripChatInput.value = "";
+        });
+      }
+
+      const btnActivateDriverMode = document.getElementById("btnActivateDriverMode");
+      const btnExitDriverMode = document.getElementById("btnExitDriverMode");
+      const driverModeBadge = document.getElementById("driverModeBadge");
+
+      if (btnActivateDriverMode) {
+        btnActivateDriverMode.addEventListener("click", () => {
+          window.currentUserRole = "driver";
+          localStorage.setItem("demov_role", "driver");
+          adPopupPausedByUser = false;
+          adPopupDismissedForSession = false;
+          adPopupFrozenByInteraction = false;
+          if (driverModeBadge) driverModeBadge.textContent = "سائق نشط (الإشعار مفعّل)";
+          showAdPopupForDriversOnly();
+          showToast("تم تفعيل وضع السائق");
+        });
+      }
+
+      if (btnExitDriverMode) {
+        btnExitDriverMode.addEventListener("click", () => {
+          window.currentUserRole = "client";
+          localStorage.setItem("demov_role", "client");
+          if (driverModeBadge) driverModeBadge.textContent = "متوقف / خروج";
+          hideAdPopup(true);
+          openPage("ride");
+          showToast("تم الخروج من وضع السائق وإخفاء الإشعار");
+        });
+      }
+
+      const btnCopyBaridi = document.getElementById("btnCopyBaridi");
+      const baridiAccountNumber = document.getElementById("baridiAccountNumber");
+      if (btnCopyBaridi && baridiAccountNumber) {
+        btnCopyBaridi.addEventListener("click", () => {
+          const val = baridiAccountNumber.textContent.trim();
+          if (navigator.clipboard) {
+            navigator.clipboard.writeText(val).catch(() => {});
+          }
+          showToast("تم نسخ رقم الحساب");
+        });
+      }
+
+      const btnEnableNotifications = document.getElementById("btnEnableNotifications");
+      if (btnEnableNotifications) {
+        btnEnableNotifications.addEventListener("click", () => {
+          if ("Notification" in window && Notification.requestPermission) {
+            Notification.requestPermission().then((p) => {
+              showToast(p === "granted" ? "تم تفعيل إشعارات الهاتف" : "تم حفظ إعداد الإشعارات");
+            });
+          } else {
+            showToast("تم تفعيل الإشعارات");
+          }
+        });
+      }
+
+      const btnToggleSound = document.getElementById("btnToggleSound");
+      if (btnToggleSound) {
+        btnToggleSound.addEventListener("click", () => {
+          soundEnabled = !soundEnabled;
+          btnToggleSound.textContent = soundEnabled ? "🔔 الرنين والصوت: مفعّل" : "🔕 الرنين والصوت: متوقف";
+        });
+      }
+
+      if (adPopupEl) {
+        adPopupEl.addEventListener("pointerdown", () => {
+          freezeAdPopup();
+        });
+        adPopupEl.addEventListener("click", () => {
+          freezeAdPopup();
+        });
+        adPopupEl.addEventListener("touchstart", () => {
+          freezeAdPopup();
+        }, { passive: true });
+
+        if (adPopupCustomReply) {
+          adPopupCustomReply.addEventListener("focus", () => {
+            freezeAdPopup();
+          });
+        }
+
+        const observer = new MutationObserver(() => {
+          if (!isDriverUser() || adPopupPausedByUser || adPopupDismissedForSession) {
+            hideAdPopup(false);
+          } else if (adPopupFrozenByInteraction) {
+            clearCycleTimer();
+          }
+        });
+        observer.observe(adPopupEl, {
+          attributes: true,
+          attributeFilter: ["class", "style"]
+        });
+
+        hideAdPopup(false);
+      }
+
+      if (btnAdPopupNext) {
+        btnAdPopupNext.addEventListener("click", (e) => {
+          e.stopPropagation();
+          currentAdIndex = (currentAdIndex + 1) % SAMPLE_ADS.length;
+          renderAdContent(currentAdIndex);
+          freezeAdPopup();
+        });
+      }
+
+      if (btnAdPopupClose) {
+        btnAdPopupClose.addEventListener("click", (e) => {
+          e.stopPropagation();
+          hideAdPopup(true);
+        });
+      }
+
+      if (btnAdPopupPause) {
+        btnAdPopupPause.addEventListener("click", (e) => {
+          e.stopPropagation();
+          adPopupPausedByUser = true;
+          hideAdPopup(true);
+        });
+      }
+
+      const btnAdQuickAvailable = document.getElementById("btnAdQuickAvailable");
+      const btnAdQuickOffer = document.getElementById("btnAdQuickOffer");
+      const btnAdQuickWorkers = document.getElementById("btnAdQuickWorkers");
+      const btnAdQuickOpenAll = document.getElementById("btnAdQuickOpenAll");
+      const btnAdPopupSendReply = document.getElementById("btnAdPopupSendReply");
+
+      if (btnAdQuickAvailable) {
+        btnAdQuickAvailable.addEventListener("click", (e) => {
+          e.stopPropagation();
+          freezeAdPopup();
+          showToast("تم إرسال رد: متوفر الآن");
+        });
+      }
+      if (btnAdQuickOffer) {
+        btnAdQuickOffer.addEventListener("click", (e) => {
+          e.stopPropagation();
+          freezeAdPopup();
+          showToast("تم إرسال رد: عندي سعر مناسب");
+        });
+      }
+      if (btnAdQuickWorkers) {
+        btnAdQuickWorkers.addEventListener("click", (e) => {
+          e.stopPropagation();
+          freezeAdPopup();
+          showToast("تم إرسال رد: متوفر مع عمال");
+        });
+      }
+      if (btnAdQuickOpenAll) {
+        btnAdQuickOpenAll.addEventListener("click", (e) => {
+          e.stopPropagation();
+          freezeAdPopup();
+          openPage("ads");
+        });
+      }
+      if (btnAdPopupSendReply && adPopupCustomReply) {
+        btnAdPopupSendReply.addEventListener("click", (e) => {
+          e.stopPropagation();
+          freezeAdPopup();
+          const txt = adPopupCustomReply.value.trim();
+          if (txt) {
+            showToast(`تم إرسال الرد: ${txt}`);
+            adPopupCustomReply.value = "";
+          }
+        });
+      }
+
+      document.addEventListener("click", (event) => {
+        const clickedEl = event.target;
+        if (!clickedEl) return;
+
+        const cancelOrExitBtn = clickedEl.closest(
+          "#btnCancelBidding, #btnExitDriverMode, [data-action='cancel'], [data-action='exit'], [data-exit], .btn-cancel, .btn-exit"
+        );
+        const btnText = (clickedEl.closest("button, a")?.textContent || "").trim();
+        if (
+          cancelOrExitBtn ||
+          btnText.includes("إلغاء") ||
+          btnText.includes("الغاء") ||
+          btnText.includes("خروج")
+        ) {
+          hideAdPopup(true);
+        }
+      });
+
+
+      
+      const WILAYAS_DATA = {
+        "01 - أدرار": ["أدرار", "رقان", "تيميمون", "أولف", "زاوية كنتة", "أوقروت"],
+        "02 - الشلف": ["الشلف", "تنس", "أبو الحسن", "وادي الفضة", "الكريمية", "بوقادير"],
+        "03 - الأغواط": ["الأغواط", "آفلو", "قصر الحيران", "بريدة", "حاسي الرمل", "عين ماضي"],
+        "04 - أم البواقي": ["أم البواقي", "عين البيضاء", "عين مليلة", "مسكيانة", "عين فكرون", "سيقوس"],
+        "05 - باتنة": ["باتنة", "بريكة", "أريس", "مروانة", "عين التوتة", "نقاوس", "تازولت"],
+        "06 - بجاية": ["بجاية", "أقبو", "تازملت", "خراطة", "سيدي عيش", "أميزور"],
+        "07 - بسكرة": ["بسكرة", "طولقة", "سيدي عقبة", "أولاد جلال", "سيدي خالد", "زريبة الوادي"],
+        "08 - بشار": ["بشار", "القنادسة", "العبادلة", "بني ونيف", "تاغيت", "لحمر"],
+        "09 - البليدة": ["البليدة", "بوفاريك", "الأربعاء", "مفتاح", "بوعرفة", "وادي العلايق"],
+        "10 - البويرة": ["البويرة", "الأخضرية", "سور الغزلان", "عين بسام", "مشدالة", "برج أوخريص"],
+        "11 - تمنراست": ["تمنراست", "عين صالح", "إينغر", "تازروك", "أباليسا"],
+        "12 - تبسة": ["تبسة", "العوينات", "الشريعة", "بئر العاتر", "الونزة", "مرسط"],
+        "13 - تلمسان": ["تلمسان", "مغنية", "سبدو", "الغزوات", "رمشي", "الحناية"],
+        "14 - تيارت": ["تيارت", "واد ليلي", "السوقر", "مهدية", "قصر الشلالة", "فرندة", "رحوية", "عين الذهب", "الرحوية", "مغيلة"],
+        "15 - تيزي وزو": ["تيزي وزو", "عزازقة", "ذراع الميزان", "تيقزيرت", "بني يني", "واضية"],
+        "16 - الجزائر": ["الجزائر الوسطى", "باب الوادي", "الحراش", "الرويبة", "بئر مراد رايس", "الدرارية", "الشراقة", "حسين داي", "بوزريعة"],
+        "17 - الجلفة": ["الجلفة", "مسعد", "عين وسارة", "حاسي بحبح", "فيض البطمة", "دار الشيوخ", "حد الصحاري", "البيرين"],
+        "18 - جيجل": ["جيجل", "الطاهير", "الميلية", "العوانة", "زيامة منصورية"],
+        "19 - سطيف": ["سطيف", "العلمة", "عين ولمان", "بوقاعة", "عين أرنات", "بني عزيز"],
+        "20 - سعيدة": ["سعيدة", "الحساسنة", "يوب", "سيدي بوبكر", "عين السلطان"],
+        "21 - سكيكدة": ["سكيكدة", "عزابة", "القل", "تمالوس", "الحروش"],
+        "22 - سيدي بلعباس": ["سيدي بلعباس", "تلاغ", "بن باديس", "سفيزف", "رأس الماء"],
+        "23 - عنابة": ["عنابة", "البوني", "الحجار", "برحال", "عين الباردة"],
+        "24 - قالمة": ["قالمة", "وادي الزناتي", "بوشقوف", "هيليوبوليس", "قلعة بوصبع"],
+        "25 - قسنطينة": ["قسنطينة", "الخروب", "عين عبيد", "حامة بوزيان", "زيغود يوسف", "ديدوش مراد"],
+        "26 - المدية": ["المدية", "البرواقية", "قصر البخاري", "بني سليمان", "تابلاط"],
+        "27 - مستغانم": ["مستغانم", "سيدي علي", "عين تادلس", "ماسرة", "حاسي مماش"],
+        "28 - المسيلة": ["المسيلة", "بوسعادة", "سيدي عيسى", "مقرة", "حمام الضلعة"],
+        "29 - معسكر": ["معسكر", "المحمدية", "سيق", "تيغنيف", "غريس"],
+        "30 - ورقلة": ["ورقلة", "حاسي مسعود", "تقرت", "الرويسات", "البرمة"],
+        "31 - وهران": ["وهران", "السانيا", "بئر الجير", "أرزيو", "عين الترك", "بطيوة"],
+        "32 - البيض": ["البيض", "الأبيض سيدي الشيخ", "بوقطب", "بريزينة", "رقاصة"],
+        "33 - إليزي": ["إليزي", "إن أمناس", "جانت", "برج الحواس"],
+        "34 - برج بوعريريج": ["برج بوعريريج", "رأس الوادي", "المنصورة", "مجانة", "بئر قاصد علي"],
+        "35 - بومرداس": ["بومرداس", "الثنية", "برج منايل", "دلس", "خميس الخشنة"],
+        "36 - الطارف": ["الطارف", "القالة", "بن مهيدي", "الذرعان", "البسباس"],
+        "37 - تندوف": ["تندوف", "أم العسل"],
+        "38 - تيسمسيلت": ["تيسمسيلت", "ثنية الحد", "برج بونعامة", "خميستي"],
+        "39 - الوادي": ["الوادي", "الرباح", "جامعة", "المغير", "الطالب العربي"],
+        "40 - خنشلة": ["خنشلة", "قايس", "ششار", "أولاد رشاش", "الحامة"],
+        "41 - سوق أهراس": ["سوق أهراس", "سدراتة", "تاورة", "مداوروش"],
+        "42 - تيبازة": ["تيبازة", "القليعة", "شرشال", "حجوط", "فوكة"],
+        "43 - ميلة": ["ميلة", "شلغوم العيد", "فرجيوة", "تاجنانت", "وادي النجاء"],
+        "44 - عين الدفلى": ["عين الدفلى", "خميس مليانة", "العطاف", "مليانة", "جندل"],
+        "45 - النعامة": ["النعامة", "المشرية", "عين الصفراء", "مغرار"],
+        "46 - عين تموشنت": ["عين تموشنت", "بني صاف", "حمام بوحجر", "العامرية"],
+        "47 - غرداية": ["غرداية", "متليلي", "بريان", "القرارة", "المنيعة"],
+        "48 - غيليزان": ["غيليزان", "وادي رهيو", "مازونة", "الحمادنة", "عمي موسى"],
+        "49 - تيميمون": ["تيميمون", "أوقروت", "شروين"],
+        "50 - برج باجي مختار": ["برج باجي مختار", "تيمياوين"],
+        "51 - أولاد جلال": ["أولاد جلال", "سيدي خالد", "الدوسن"],
+        "52 - بني عباس": ["بني عباس", "إقلي", "كرزاز"],
+        "53 - إن صالح": ["إن صالح", "فقارة الزوى"],
+        "54 - إن قزام": ["إن قزام", "تين زواتين"],
+        "55 - تقرت": ["تقرت", "تماسين", "الطيبات", "المقارين"],
+        "56 - جانت": ["جانت", "برج الحواس"],
+        "57 - المغير": ["المغير", "جامعة", "سيدي خليل"],
+        "58 - المنيعة": ["المنيعة", "حاسي القارة"]
+      };
+      const ADMIN_PASS = "ghoufrane";
+
+
+      function showAuthScreen(idOrNull) {
+        document.querySelectorAll(".full-auth-overlay").forEach((el) => el.classList.remove("active"));
+        if (idOrNull) {
+          const target = document.getElementById(idOrNull);
+          if (target) target.classList.add("active");
+        }
+      }
+
+      function getSession() {
+        try {
+          return {
+            user: JSON.parse(localStorage.getItem("demov_current_user") || "null"),
+            isAdmin: localStorage.getItem("demov_is_admin") === "1"
+          };
+        } catch (_) {
+          return { user: null, isAdmin: false };
+        }
+      }
+
+      function populateWilayaSelects() {
+        const keys = Object.keys(WILAYAS_DATA);
+        const ids = ["pickupWilayaSelect", "dropoffWilayaSelect", "regFullWilaya"];
+        ids.forEach((id) => {
+          const sel = document.getElementById(id);
+          if (!sel) return;
+          const prev = sel.value;
+          const prefix = id.includes("WilayaSelect") ? '<option value="">' + (id === "pickupWilayaSelect" ? "ولاية الانطلاق (أو GPS)" : "ولاية الوصول (بين الولايات)") + '</option>' : "";
+          sel.innerHTML = prefix + keys.map((w) => `<option value="${w}">${w}</option>`).join("");
+          if (prev && [...sel.options].some((o) => o.value === prev)) sel.value = prev;
+        });
+        const regW = document.getElementById("regFullWilaya");
+        const regC = document.getElementById("regFullCommune");
+        if (regW && regC) {
+          const fillRegC = () => {
+            const list = WILAYAS_DATA[regW.value] || [];
+            regC.innerHTML = list.map((c) => `<option value="${c}">${c}</option>`).join("");
+          };
+          regW.removeEventListener("change", fillRegC);
+          regW.addEventListener("change", fillRegC);
+          fillRegC();
+        }
+      }
+
+      window.openRoleRegisterPage = function (role) {
+        const roleInput = document.getElementById("regFullRole");
+        const titleEl = document.getElementById("regFullTitle");
+        const exDriver = document.getElementById("regExtraDriver");
+        const exWorker = document.getElementById("regExtraWorker");
+        if (roleInput) roleInput.value = role;
+        const mapTitles = {
+          driver: "صفحة تسجيل السائق",
+          worker: "صفحة تسجيل عامل التوضيب والشحن",
+          customer: "صفحة تسجيل الزبون"
+        };
+        if (titleEl) titleEl.textContent = mapTitles[role] || "تسجيل حساب";
+        if (exDriver) exDriver.style.display = role === "driver" ? "block" : "none";
+        if (exWorker) exWorker.style.display = role === "worker" ? "block" : "none";
+        showAuthScreen("registerFullScreen");
+      };
+
+      function loadUsers() {
+        try { return JSON.parse(localStorage.getItem("demov_users_v1") || "[]"); } catch (_) { return []; }
+      }
+      function saveUsers(list) {
+        localStorage.setItem("demov_users_v1", JSON.stringify(list));
+      }
+      function loadPosts() {
+        try { return JSON.parse(localStorage.getItem("demov_posts_v1") || "[]"); } catch (_) { return []; }
+      }
+      function savePosts(list) {
+        localStorage.setItem("demov_posts_v1", JSON.stringify(list));
+      }
+
+      function renderPostsWithPermissions() {
+        const container = document.getElementById("adsFeedList");
+        if (!container) return;
+        const sess = getSession();
+        const posts = loadPosts();
+        const items = posts.length ? posts : SAMPLE_ADS.map((a, idx) => ({
+          id: a.id || ("seed-" + idx),
+          ownerId: "seed",
+          ownerName: "إعلان سابق",
+          ownerPhone: a.phone,
+          text: `${a.route} — ${a.note}`,
+          createdAt: a.meta
+        }));
+
+        container.innerHTML = items.map((p) => {
+          const isOwner = sess.user && p.ownerId === sess.user.id;
+          const canDelete = sess.isAdmin || isOwner;
+          return `
+            <div class="post-card">
+              <div style="font-weight:900;color:var(--primary-dark);">${p.ownerName || "مستخدم"}</div>
+              <div style="margin-top:4px;font-weight:700;">${p.text}</div>
+              <div class="post-meta">🕒 تاريخ وساعة النشر: ${p.createdAt || ""}</div>
+              <div class="post-actions">
+                ${sess.isAdmin && p.ownerPhone ? `<a href="tel:${p.ownerPhone}" class="btn btn-blue" style="padding:5px 10px;font-size:11px;">📞 تواصل مع صاحب المنشور</a>` : ""}
+                ${canDelete ? `<button type="button" class="btn btn-red" style="padding:5px 10px;font-size:11px;" onclick="deleteDemovPost('${p.id}')">حذف</button>` : ""}
+              </div>
+            </div>
+          `;
+        }).join("");
+      }
+
+      window.deleteDemovPost = function (id) {
+        const sess = getSession();
+        const list = loadPosts();
+        const target = list.find((x) => x.id === id);
+        if (!target) return;
+        const isOwner = sess.user && target.ownerId === sess.user.id;
+        if (!sess.isAdmin && !isOwner) {
+          showToast("الحذف متاح لصاحب المنشور أو الإدارة فقط");
+          return;
+        }
+        savePosts(list.filter((x) => x.id !== id));
+        renderPostsWithPermissions();
+        showToast("تم حذف المنشور");
+      };
+
+      const btnPublishPost = document.getElementById("btnPublishPost");
+      if (btnPublishPost) {
+        btnPublishPost.addEventListener("click", () => {
+          const inp = document.getElementById("newPostTextInput");
+          const text = inp ? inp.value.trim() : "";
+          if (!text) return showToast("اكتب نص المنشور أولاً");
+          const sess = getSession();
+          const owner = sess.user || { id: sess.isAdmin ? "admin" : "guest", name: sess.isAdmin ? "الإدارة" : "زائر", phone: "" };
+          const list = loadPosts();
+          list.unshift({
+            id: "p_" + Date.now(),
+            ownerId: owner.id,
+            ownerName: owner.name,
+            ownerPhone: owner.phone,
+            text,
+            createdAt: new Date().toLocaleString("ar-DZ")
+          });
+          savePosts(list);
+          inp.value = "";
+          renderPostsWithPermissions();
+          showToast("تم نشر المنشور");
+        });
+      }
+
+      // Enforce request permissions: cancel only for owner/admin; accept/reject only for driver/staff/admin
+      const origStartBidding = btnStartBidding ? btnStartBidding.onclick : null;
+      if (btnStartBidding) {
+        btnStartBidding.addEventListener("click", () => {
+          setTimeout(() => {
+            const sess = getSession();
+            const isDriverOrAdmin = sess.isAdmin || (sess.user && (sess.user.role === "driver" || sess.user.role === "worker"));
+            const acceptBtn = document.getElementById("btnAcceptSampleOffer");
+            const declineBtn = document.getElementById("btnDeclineSampleOffer");
+            if (acceptBtn) acceptBtn.style.display = isDriverOrAdmin ? "inline-flex" : "none";
+            if (declineBtn) declineBtn.style.display = isDriverOrAdmin ? "inline-flex" : "none";
+            if (btnCancelBidding) btnCancelBidding.style.display = "inline-flex";
+          }, 50);
+        });
+      }
+
+      // Welcome & Auth navigation bindings
+      document.getElementById("btnWelcomeChooseRole")?.addEventListener("click", () => showAuthScreen("roleSelectFullScreen"));
+      document.getElementById("btnWelcomeLogin")?.addEventListener("click", () => showAuthScreen("loginFullScreen"));
+      document.getElementById("btnWelcomeForgot")?.addEventListener("click", () => showAuthScreen("recoveryFullScreen"));
+      document.getElementById("btnWelcomeGuest")?.addEventListener("click", () => showAuthScreen(null));
+      document.getElementById("btnWelcomeAdmin")?.addEventListener("click", () => {
+        showAuthScreen(null);
+        openPage("admin");
+      });
+      document.getElementById("btnRegBackRoles")?.addEventListener("click", () => showAuthScreen("roleSelectFullScreen"));
+      document.getElementById("btnLoginToRecovery")?.addEventListener("click", () => showAuthScreen("recoveryFullScreen"));
+      document.getElementById("btnLoginToRegister")?.addEventListener("click", () => showAuthScreen("roleSelectFullScreen"));
+      document.querySelectorAll("[data-back-welcome]").forEach((b) => {
+        b.addEventListener("click", () => showAuthScreen("welcomeFullScreen"));
+      });
+
+      document.getElementById("regFullForm")?.addEventListener("submit", (e) => {
+        e.preventDefault();
+        const role = document.getElementById("regFullRole").value;
+        const phone = document.getElementById("regFullPhone").value.trim();
+        const pass = document.getElementById("regFullPass").value;
+        const user = {
+          id: "u_" + Date.now(),
+          name: document.getElementById("regFullName").value.trim(),
+          phone,
+          pass,
+          role,
+          wilaya: document.getElementById("regFullWilaya").value,
+          commune: document.getElementById("regFullCommune").value
+        };
+        const users = loadUsers().filter((u) => u.phone !== phone);
+        users.push(user);
+        saveUsers(users);
+        localStorage.setItem("demov_current_user", JSON.stringify(user));
+        localStorage.setItem("demov_role", role);
+        window.currentUserRole = role;
+        showAuthScreen(null);
+        openPage(role === "driver" || role === "worker" ? "staff" : "ride");
+        showToast("تم إنشاء الحساب بنجاح");
+      });
+
+      document.getElementById("loginFullForm")?.addEventListener("submit", (e) => {
+        e.preventDefault();
+        const phone = document.getElementById("loginFullPhone").value.trim();
+        const pass = document.getElementById("loginFullPass").value;
+        const user = loadUsers().find((u) => u.phone === phone && u.pass === pass);
+        if (!user) return showToast("رقم الهاتف أو كلمة السر غير صحيحة");
+        localStorage.setItem("demov_current_user", JSON.stringify(user));
+        localStorage.setItem("demov_role", user.role);
+        window.currentUserRole = user.role;
+        showAuthScreen(null);
+        openPage(user.role === "driver" || user.role === "worker" ? "staff" : "ride");
+        showToast("تم تسجيل الدخول");
+      });
+
+      const waCodesMap = {};
+      document.getElementById("btnSendWaCode")?.addEventListener("click", () => {
+        const phone = document.getElementById("recFullPhone").value.trim();
+        if (!phone) return showToast("أدخل رقم الهاتف أولاً");
+        const code = String(Math.floor(100000 + Math.random() * 900000));
+        waCodesMap[phone] = code;
+        document.getElementById("recCodeSection").style.display = "block";
+        const clean = phone.replace(/\D/g, "").replace(/^0/, "213");
+        window.open(`https://wa.me/${clean}?text=${encodeURIComponent("رمز استرجاع Demov: " + code)}`, "_blank");
+        showToast("تم تجهيز رمز واتساب");
+      });
+
+      document.getElementById("btnConfirmWaReset")?.addEventListener("click", () => {
+        const phone = document.getElementById("recFullPhone").value.trim();
+        const code = document.getElementById("recCodeInput").value.trim();
+        const newPass = document.getElementById("recNewPassInput").value;
+        if (!waCodesMap[phone] || waCodesMap[phone] !== code) return showToast("رمز التحقق غير صحيح");
+        const users = loadUsers();
+        const u = users.find((x) => x.phone === phone);
+        if (!u) return showToast("الحساب غير موجود");
+        u.pass = newPass;
+        saveUsers(users);
+        delete waCodesMap[phone];
+        showToast("تم تحديث كلمة السر");
+        showAuthScreen("loginFullScreen");
+      });
+
+      document.getElementById("btnAdminGateVerify")?.addEventListener("click", () => {
+        const val = document.getElementById("adminGatePassInput").value;
+        if (val !== ADMIN_PASS) return showToast("كلمة سر الإدارة غير صحيحة");
+        localStorage.setItem("demov_is_admin", "1");
+        document.getElementById("adminLoginGate").style.display = "none";
+        renderPostsWithPermissions();
+        showToast("تم تفعيل صلاحيات الإدارة");
+      });
+
+      populateWilayaSelects();
+      renderPostsWithPermissions();
+
+      window.demovDriverAdGuard = {
+        isDriverUser,
+        showAdPopupForDriversOnly,
+        hideAdPopup,
+        freezeAdPopup
+      };
+    })();
+  </script>
+</body>
+</html>
