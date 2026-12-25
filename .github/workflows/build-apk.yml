@@ -6,11 +6,11 @@ on:
       version_code:
         description: 'Version code'
         required: false
-        default: '6'
+        default: '7'
       version_name:
         description: 'Version name'
         required: false
-        default: '1.0.5'
+        default: '1.0.6'
 
 permissions:
   contents: read
@@ -148,11 +148,20 @@ jobs:
           keyPassword=${KEY_PASS}
           EOF
 
-      - name: Build Release AAB & Debug APK
+      - name: Build release AAB & debug APK
         working-directory: android
         run: |
           chmod +x gradlew
-          ./gradlew bundleRelease assembleDebug --stacktrace 2>&1 | tee /tmp/g.log || (grep -iE "error:|aapt|duplicate|failed|conflict" /tmp/g.log | head -n 20; exit 1)
+          ./gradlew bundleRelease assembleDebug --stacktrace 2>&1 | tee /tmp/g.log || (
+            echo "=== MERGE / AAPT ERROR SUMMARY ==="
+            grep -iE "error:|aapt|duplicate|failed|conflict|Caused by:" /tmp/g.log | head -n 30
+            exit 1
+          )
+
+      - name: Verify AAB & APK outputs
+        run: |
+          ls -lh android/app/build/outputs/bundle/release/app-release.aab
+          ls -lh android/app/build/outputs/apk/debug/app-debug.apk
 
       - name: Upload AAB & APK Artifacts
         uses: actions/upload-artifact@v4
