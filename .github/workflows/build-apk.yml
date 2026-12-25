@@ -27,7 +27,7 @@ jobs:
       - run: |
           R=android/app/src/main/res
           rm -rf $R/mipmap-anydpi-v26
-          for f in $R/mipmap-*/ic_launcher*.png; do cp icon.png "$f"; done
+          for f in $R/mipmap-*/ic_launcher*.png; do cp demov_icon_512.png "$f"; done
       - run: |
           sed -i -E 's/(compileSdkVersion|targetSdkVersion) *= *[0-9]+/\1 = 36/' android/variables.gradle
           sed -i -E 's/versionCode [0-9]+/versionCode 9/; s/versionName "[^"]*"/versionName "1.0.8"/' android/app/build.gradle
