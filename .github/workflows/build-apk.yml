@@ -6,11 +6,11 @@ on:
       version_code:
         description: 'Version code'
         required: false
-        default: '5'
+        default: '6'
       version_name:
         description: 'Version name'
         required: false
-        default: '1.0.4'
+        default: '1.0.5'
 
 permissions:
   contents: read
@@ -24,7 +24,7 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Setup Java 17
-        uses: actions/setup-java@v5
+        uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
@@ -71,7 +71,7 @@ jobs:
           npx cap add android
           npx cap sync android
 
-      - name: Apply Icon safely (auto-detect & convert)
+      - name: Apply Icon safely (keep demov_icon_512.png)
         run: |
           set -e
           SRC_ICON=""
@@ -97,6 +97,9 @@ jobs:
             if [ -s /tmp/demov_icons/icon_512.png ]; then
               for d in android/app/src/main/res/mipmap-*; do
                 [ -d "$d" ] || continue
+                case "$d" in
+                  *anydpi*) continue ;;
+                esac
                 rm -f "$d/ic_launcher.webp" "$d/ic_launcher_round.webp" "$d/ic_launcher_foreground.webp"
                 cp -f /tmp/demov_icons/icon_512.png "$d/ic_launcher.png"
                 cp -f /tmp/demov_icons/icon_512.png "$d/ic_launcher_round.png"
