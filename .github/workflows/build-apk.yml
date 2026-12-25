@@ -24,9 +24,28 @@ jobs:
           distribution: 'temurin'
           java-version: '21'
 
-      - name: Install dependencies & sync Capacitor
+      - name: Prepare web assets & sync Capacitor
         run: |
           npm ci || npm install
+
+          mkdir -p www
+          for item in *; do
+            case "$item" in
+              android|node_modules|www) continue ;;
+              *) cp -r "$item" www/ 2>/dev/null || true ;;
+            esac
+          done
+
+          if [ ! -f "capacitor.config.json" ] && [ ! -f "capacitor.config.ts" ]; then
+            cat > capacitor.config.json <<'EOF'
+          {
+            "appId": "dz.demov.app",
+            "appName": "Demov",
+            "webDir": "www"
+          }
+          EOF
+          fi
+
           if [ ! -d "android" ]; then
             npx cap add android
           fi
