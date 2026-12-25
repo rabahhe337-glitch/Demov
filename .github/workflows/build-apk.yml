@@ -89,19 +89,21 @@ jobs:
               print("ERROR: Decoded keystore too small / corrupted", file=sys.stderr)
               sys.exit(1)
           EOF
-          ls -lh android/app/demov-release.jks
+          cp android/app/demov-release.jks android/demov-release.jks
+          ls -lh android/app/demov-release.jks android/demov-release.jks
 
       - name: Build Signed Release AAB & APK
         env:
-          KEYSTORE_FILE: demov-release.jks
+          KEYSTORE_PATH: ${{ github.workspace }}/android/app/demov-release.jks
           KEYSTORE_PASSWORD: ${{ secrets.KEY_PASS }}
           KEY_ALIAS: demov
           KEY_PASSWORD: ${{ secrets.KEY_PASS }}
         run: |
+          test -s "$KEYSTORE_PATH"
           cd android
           chmod +x gradlew
           ./gradlew bundleRelease assembleRelease \
-            -Pandroid.injected.signing.store.file=demov-release.jks \
+            -Pandroid.injected.signing.store.file="$KEYSTORE_PATH" \
             -Pandroid.injected.signing.store.password="$KEYSTORE_PASSWORD" \
             -Pandroid.injected.signing.key.alias="$KEY_ALIAS" \
             -Pandroid.injected.signing.key.password="$KEY_PASSWORD"
