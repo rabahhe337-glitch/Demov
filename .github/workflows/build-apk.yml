@@ -15,13 +15,33 @@ jobs:
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
-          java-version: 17
+          java-version: 21
       - run: npm install
+      - run: |
+          mkdir -p www
+          cp index.html www/
+          cp privacy.html sw.js manifest.json *.png www/ 2>/dev/null || true
+          sed -i -E "s/(webDir[\"']?[[:space:]]*:[[:space:]]*[\"'])\.\/?([\"'])/\1www\2/" capacitor.config.*
       - run: test -d android || npx cap add android
       - run: npx cap sync android
-      - run: chmod +x gradlew && ./gradlew assembleDebug
+      - run: |
+          sed -i -E 's/(compileSdkVersion|targetSdkVersion) *= *[0-9]+/\1 = 36/' android/variables.gradle
+          sed -i -E 's/versionCode [0-9]+/versionCode 8/; s/versionName "[^"]*"/versionName "1.0.7"/' android/app/build.gradle
+      - run: |
+          echo "$KEY_B64" | base64 -d > "$RUNNER_TEMP/demov.jks"
+          chmod +x gradlew
+          ./gradlew assembleRelease bundleRelease \
+            -Pandroid.injected.signing.store.file="$RUNNER_TEMP/demov.jks" \
+            -Pandroid.injected.signing.store.password="$KEY_PASS" \
+            -Pandroid.injected.signing.key.alias=demov \
+            -Pandroid.injected.signing.key.password="$KEY_PASS"
         working-directory: android
+        env:
+          KEY_B64: ${{ secrets.KEYSTORE_B64 }}
+          KEY_PASS: ${{ secrets.KEY_PASS }}
       - uses: actions/upload-artifact@v5
         with:
-          name: demov-debug-apk
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          name: demov-release
+          path: |
+            android/app/build/outputs/apk/release/*.apk
+            android/app/build/outputs/bundle/release/*.aab
