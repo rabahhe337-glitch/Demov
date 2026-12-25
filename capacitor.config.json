@@ -1,5 +1,5 @@
 {
   "appId": "com.demov.app",
   "appName": "Demov",
-  "webDir": "."
+  "www": "."
 }
