@@ -1,15 +1,4 @@
-```python?code_reference&code_event_index=1
-import os, zipfile
-
-with open("index.html", "r", encoding="utf-8") as f:
-    html = f.read()
-
-print("index.html bytes:", len(html))
-
-# Also write a clean build-apk.yml / build-aab.yml helper bundle in a zip if helpful, or just keep index.html in ./
-# Wait: user said "زيد مع ملف الindex كامل" -> they want the complete index.html (and we can include a clean zip with index.html + build-aab.yml? No, keep it simple: save demov-web-bundle.zip only if needed, actually let's verify index.html is ready)
-with open("build-aab.yml", "w", encoding="utf-8") as f:
-    f.write("""name: Build Demov Signed AAB & APK
+name: Build Demov Signed AAB & APK
 
 on:
   workflow_dispatch:
@@ -97,8 +86,8 @@ jobs:
         run: |
           GRADLE_FILE="android/app/build.gradle"
           if [ -f "$GRADLE_FILE" ]; then
-            sed -i "s/versionCode [0-9]\\+/versionCode ${{ github.event.inputs.version_code }}/g" "$GRADLE_FILE"
-            sed -i "s/versionName \\"[^\\"]*\\"/versionName \\"${{ github.event.inputs.version_name }}\\"/g" "$GRADLE_FILE"
+            sed -i "s/versionCode [0-9]\+/versionCode ${{ github.event.inputs.version_code }}/g" "$GRADLE_FILE"
+            sed -i "s/versionName \"[^\"]*\"/versionName \"${{ github.event.inputs.version_name }}\"/g" "$GRADLE_FILE"
           fi
 
       - name: Decode Keystore from Secrets
@@ -114,12 +103,12 @@ jobs:
           if [ -n "$KS_B64" ] && [ -n "$STORE_PASS" ] && [ -n "$KEY_ALIAS" ] && [ -n "$KEY_PASS" ]; then
             echo "$KS_B64" | tr -d '[:space:]' | base64 -d > "$KS_PATH"
           else
-            keytool -genkeypair -v \\
-              -keystore "$KS_PATH" \\
-              -storepass "demov123456" \\
-              -alias "demov" \\
-              -keypass "demov123456" \\
-              -keyalg RSA -keysize 2048 -validity 10000 \\
+            keytool -genkeypair -v \
+              -keystore "$KS_PATH" \
+              -storepass "demov123456" \
+              -alias "demov" \
+              -keypass "demov123456" \
+              -keyalg RSA -keysize 2048 -validity 10000 \
               -dname "CN=Demov, OU=App, O=DemovDZ, L=Tiaret, S=Tiaret, C=DZ"
             STORE_PASS="demov123456"
             KEY_ALIAS="demov"
@@ -147,26 +136,3 @@ jobs:
             android/app/build/outputs/bundle/release/app-release.aab
             android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
-""")
-
-with zipfile.ZipFile("demov-bundle.zip", "w", zipfile.ZIP_DEFLATED) as zf:
-    zf.write("index.html")
-    zf.write("build-aab.yml")
-
-print("Created demov-bundle.zip:", os.path.getsize("demov-bundle.zip"))
-
-```
-
-```text?code_stdout&code_event_index=1
-index.html bytes: 85962
-Created demov-bundle.zip: 21250
-
-```
-
-تم تجهيز حزمة ملفات **Demov** الكاملة مع ملف **`build-aab.yml`** المحدّث (الذي يبني **AAB** و**APK** معاً في GitHub Actions) إلى جانب **`index.html`** النظيف:
-
-* **حزمة كاملة مضغوطة (`demov-bundle.zip`):** تحتوي على `index.html` و`build-aab.yml` معاً.
-* **ملف الـ workflow المحدّث (`build-aab.yml`):** يمسح `android` و`www` قبل البناء، ينسخ `index.html`، يتحقق من سلامة الأيقونة، يبني `app-release.aab` + `app-debug.apk`، ويرفعهما في **Artifacts** تحت اسم `demov-release-artifacts`.
-
-[file-tag: code-generated-file-625cbd41-8a56-40fb-8972-3578b3b60b1a]
-[file-tag: code-generated-file-8ab659f2-2c21-49b2-baf0-8cd8555790f0]
