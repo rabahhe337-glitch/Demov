@@ -1,33 +1,172 @@
-name: Demov AAB
+```python?code_reference&code_event_index=1
+import os, zipfile
+
+with open("index.html", "r", encoding="utf-8") as f:
+    html = f.read()
+
+print("index.html bytes:", len(html))
+
+# Also write a clean build-apk.yml / build-aab.yml helper bundle in a zip if helpful, or just keep index.html in ./
+# Wait: user said "زيد مع ملف الindex كامل" -> they want the complete index.html (and we can include a clean zip with index.html + build-aab.yml? No, keep it simple: save demov-web-bundle.zip only if needed, actually let's verify index.html is ready)
+with open("build-aab.yml", "w", encoding="utf-8") as f:
+    f.write("""name: Build Demov Signed AAB & APK
 
 on:
   workflow_dispatch:
+    inputs:
+      version_code:
+        description: 'Version code'
+        required: false
+        default: '5'
+      version_name:
+        description: 'Version name'
+        required: false
+        default: '1.0.4'
+
+permissions:
+  contents: read
+  actions: write
 
 jobs:
-  aab:
+  build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '17'
-      - uses: actions/setup-node@v4
+
+      - name: Setup Node 20
+        uses: actions/setup-node@v4
         with:
           node-version: '20'
-      - run: |
+
+      - name: Prepare Capacitor & Android project
+        run: |
+          set -e
+          rm -rf android www _unzipped
           mkdir -p www
-          [ -f index.html ] && cp index.html www/index.html || echo "Demov" > www/index.html
-          npm init -y
-          npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6
-          npx cap init Demov dz.demov.app2 --web-dir www
+          cp index.html www/index.html
+
+          cat > capacitor.config.json <<'EOF'
+          {
+            "appId": "dz.demov.app2",
+            "appName": "Demov",
+            "webDir": "www",
+            "server": {
+              "androidScheme": "https"
+            }
+          }
+          EOF
+
+          if [ ! -f package.json ]; then
+            cat > package.json <<'EOF'
+          {
+            "name": "demov",
+            "version": "1.0.0",
+            "private": true,
+            "dependencies": {
+              "@capacitor/core": "^6.0.0",
+              "@capacitor/cli": "^6.0.0",
+              "@capacitor/android": "^6.0.0"
+            }
+          }
+          EOF
+          fi
+
+          npm install --no-audit --no-fund
           npx cap add android
           npx cap sync android
-      - run: |
-          cd android
+
+      - name: Apply Icon safely
+        run: |
+          if [ -f demov_icon_512.png ] && file demov_icon_512.png | grep -qi 'PNG image'; then
+            for d in android/app/src/main/res/mipmap-*; do
+              [ -d "$d" ] || continue
+              cp -f demov_icon_512.png "$d/ic_launcher.png" || true
+              cp -f demov_icon_512.png "$d/ic_launcher_round.png" || true
+              cp -f demov_icon_512.png "$d/ic_launcher_foreground.png" || true
+            done
+          fi
+
+      - name: Update Version
+        run: |
+          GRADLE_FILE="android/app/build.gradle"
+          if [ -f "$GRADLE_FILE" ]; then
+            sed -i "s/versionCode [0-9]\\+/versionCode ${{ github.event.inputs.version_code }}/g" "$GRADLE_FILE"
+            sed -i "s/versionName \\"[^\\"]*\\"/versionName \\"${{ github.event.inputs.version_name }}\\"/g" "$GRADLE_FILE"
+          fi
+
+      - name: Decode Keystore from Secrets
+        env:
+          KS_B64: ${{ secrets.DEMOV_KEYSTORE_BASE64 }}
+          STORE_PASS: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          set -e
+          mkdir -p android/app/signing
+          KS_PATH="android/app/signing/release.jks"
+          if [ -n "$KS_B64" ] && [ -n "$STORE_PASS" ] && [ -n "$KEY_ALIAS" ] && [ -n "$KEY_PASS" ]; then
+            echo "$KS_B64" | tr -d '[:space:]' | base64 -d > "$KS_PATH"
+          else
+            keytool -genkeypair -v \\
+              -keystore "$KS_PATH" \\
+              -storepass "demov123456" \\
+              -alias "demov" \\
+              -keypass "demov123456" \\
+              -keyalg RSA -keysize 2048 -validity 10000 \\
+              -dname "CN=Demov, OU=App, O=DemovDZ, L=Tiaret, S=Tiaret, C=DZ"
+            STORE_PASS="demov123456"
+            KEY_ALIAS="demov"
+            KEY_PASS="demov123456"
+          fi
+
+          cat > android/app/signing/keystore.properties <<EOF
+          storeFile=signing/release.jks
+          storePassword=${STORE_PASS}
+          keyAlias=${KEY_ALIAS}
+          keyPassword=${KEY_PASS}
+          EOF
+
+      - name: Build Release AAB & Debug APK
+        working-directory: android
+        run: |
           chmod +x gradlew
-          ./gradlew bundleRelease
-      - uses: actions/upload-artifact@v4
+          ./gradlew bundleRelease assembleDebug --stacktrace
+
+      - name: Upload AAB & APK Artifacts
+        uses: actions/upload-artifact@v4
         with:
-          name: demov-aab
-          path: android/app/build/outputs/bundle/release/app-release.aab
+          name: demov-release-artifacts
+          path: |
+            android/app/build/outputs/bundle/release/app-release.aab
+            android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+""")
+
+with zipfile.ZipFile("demov-bundle.zip", "w", zipfile.ZIP_DEFLATED) as zf:
+    zf.write("index.html")
+    zf.write("build-aab.yml")
+
+print("Created demov-bundle.zip:", os.path.getsize("demov-bundle.zip"))
+
+```
+
+```text?code_stdout&code_event_index=1
+index.html bytes: 85962
+Created demov-bundle.zip: 21250
+
+```
+
+تم تجهيز حزمة ملفات **Demov** الكاملة مع ملف **`build-aab.yml`** المحدّث (الذي يبني **AAB** و**APK** معاً في GitHub Actions) إلى جانب **`index.html`** النظيف:
+
+* **حزمة كاملة مضغوطة (`demov-bundle.zip`):** تحتوي على `index.html` و`build-aab.yml` معاً.
+* **ملف الـ workflow المحدّث (`build-aab.yml`):** يمسح `android` و`www` قبل البناء، ينسخ `index.html`، يتحقق من سلامة الأيقونة، يبني `app-release.aab` + `app-debug.apk`، ويرفعهما في **Artifacts** تحت اسم `demov-release-artifacts`.
+
+[file-tag: code-generated-file-625cbd41-8a56-40fb-8972-3578b3b60b1a]
+[file-tag: code-generated-file-8ab659f2-2c21-49b2-baf0-8cd8555790f0]
