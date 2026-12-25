@@ -71,15 +71,38 @@ jobs:
           npx cap add android
           npx cap sync android
 
-      - name: Apply Icon safely
+      - name: Apply Icon safely (auto-detect & convert)
         run: |
-          if [ -f demov_icon_512.png ] && file demov_icon_512.png | grep -qi 'PNG image'; then
-            for d in android/app/src/main/res/mipmap-*; do
-              [ -d "$d" ] || continue
-              cp -f demov_icon_512.png "$d/ic_launcher.png" || true
-              cp -f demov_icon_512.png "$d/ic_launcher_round.png" || true
-              cp -f demov_icon_512.png "$d/ic_launcher_foreground.png" || true
-            done
+          set -e
+          SRC_ICON=""
+          for candidate in "demov_icon_512.png" "icon.png" "logo.png"; do
+            if [ -f "$candidate" ]; then
+              SRC_ICON="$candidate"
+              break
+            fi
+          done
+
+          if [ -n "$SRC_ICON" ]; then
+            sudo apt-get update -qq && sudo apt-get install -y -qq imagemagick file >/dev/null 2>&1 || true
+            mkdir -p /tmp/demov_icons
+
+            if command -v magick >/dev/null 2>&1; then
+              magick "$SRC_ICON" -resize 512x512! PNG32:/tmp/demov_icons/icon_512.png || cp -f "$SRC_ICON" /tmp/demov_icons/icon_512.png
+            elif command -v convert >/dev/null 2>&1; then
+              convert "$SRC_ICON" -resize 512x512! PNG32:/tmp/demov_icons/icon_512.png || cp -f "$SRC_ICON" /tmp/demov_icons/icon_512.png
+            else
+              cp -f "$SRC_ICON" /tmp/demov_icons/icon_512.png
+            fi
+
+            if [ -s /tmp/demov_icons/icon_512.png ]; then
+              for d in android/app/src/main/res/mipmap-*; do
+                [ -d "$d" ] || continue
+                rm -f "$d/ic_launcher.webp" "$d/ic_launcher_round.webp" "$d/ic_launcher_foreground.webp"
+                cp -f /tmp/demov_icons/icon_512.png "$d/ic_launcher.png"
+                cp -f /tmp/demov_icons/icon_512.png "$d/ic_launcher_round.png"
+                cp -f /tmp/demov_icons/icon_512.png "$d/ic_launcher_foreground.png"
+              done
+            fi
           fi
 
       - name: Update Version
