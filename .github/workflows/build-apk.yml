@@ -2,113 +2,54 @@ name: Build Demov Release
 
 on:
   workflow_dispatch:
-  push:
-    branches: [ main ]
 
 jobs:
   build:
     runs-on: ubuntu-latest
-
     steps:
-      - name: Checkout repository
+      - name: Checkout
         uses: actions/checkout@v4
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: 20
+          cache: npm
 
-      - name: Setup Java 21
+      - name: Setup Java
         uses: actions/setup-java@v4
         with:
-          distribution: 'temurin'
-          java-version: '21'
+          distribution: temurin
+          java-version: 21
 
-      - name: Prepare web assets & sync Capacitor
+      - name: Install dependencies & Capacitor sync
         run: |
-          npm ci || npm install
-
-          mkdir -p www
-          for item in *; do
-            case "$item" in
-              android|node_modules|www) continue ;;
-              *) cp -r "$item" www/ 2>/dev/null || true ;;
-            esac
-          done
-
-          node -e '
-            const fs = require("fs");
-            const p = "capacitor.config.json";
-            let cfg = { appId: "dz.demov.app", appName: "Demov", webDir: "www" };
-            if (fs.existsSync(p)) {
-              try { cfg = JSON.parse(fs.readFileSync(p, "utf8")); } catch (e) {}
-            }
-            cfg.appId = cfg.appId || "dz.demov.app";
-            cfg.appName = cfg.appName || "Demov";
-            cfg.webDir = "www";
-            fs.writeFileSync(p, JSON.stringify(cfg, null, 2));
-          '
-
-          if [ ! -d "android" ]; then
-            npx cap add android
-          fi
+          npm ci
           npx cap sync android
 
-      - name: Decode Release Keystore (PKCS12)
+      - name: Decode & Verify Release Keystore (PKCS12)
         env:
           KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
+          KEY_PASS: ${{ secrets.KEY_PASS }}
         run: |
-          mkdir -p android/app
-          python3 - <<'EOF'
-          import base64, os, re, sys
-
-          raw = os.environ.get("KEYSTORE_B64", "")
-          cleaned = re.sub(r"\s+", "", raw)
-          print(f"RAW_LEN={len(raw)} CLEAN_LEN={len(cleaned)}")
-
-          if not cleaned:
-              print("ERROR: KEYSTORE_B64 is empty", file=sys.stderr)
-              sys.exit(1)
-
-          missing = len(cleaned) % 4
-          if missing:
-              cleaned += "=" * (4 - missing)
-
-          try:
-              data = base64.b64decode(cleaned, validate=True)
-          except Exception as e:
-              print(f"ERROR: Base64 decode failed: {e}", file=sys.stderr)
-              sys.exit(1)
-
-          out_path = "android/app/demov-release.p12"
-          with open(out_path, "wb") as f:
-              f.write(data)
-
-          print(f"DECODED_BYTES={len(data)}")
-          if len(data) < 500:
-              print("ERROR: Decoded keystore too small / corrupted", file=sys.stderr)
-              sys.exit(1)
-          EOF
+          echo "$KEYSTORE_B64" | tr -d '[:space:]' | base64 -d > android/app/demov-release.p12
           ls -lh android/app/demov-release.p12
+          sha256sum android/app/demov-release.p12
+          keytool -list -v -keystore android/app/demov-release.p12 -storetype PKCS12 -storepass "$KEY_PASS" -alias demov | head -n 25
 
-      - name: Build Signed Release AAB & APK
+      - name: Build signed AAB & APK
         env:
-          KEYSTORE_PATH: ${{ github.workspace }}/android/app/demov-release.p12
-          KEYSTORE_PASSWORD: ${{ secrets.KEY_PASS }}
-          KEY_ALIAS: demov
-          KEY_PASSWORD: ${{ secrets.KEY_PASS }}
+          KEY_PASS: ${{ secrets.KEY_PASS }}
         run: |
-          test -s "$KEYSTORE_PATH"
           cd android
           chmod +x gradlew
           ./gradlew bundleRelease assembleRelease \
-            -Pandroid.injected.signing.store.file="$KEYSTORE_PATH" \
-            -Pandroid.injected.signing.store.type=PKCS12 \
-            -Pandroid.injected.signing.store.password="$KEYSTORE_PASSWORD" \
-            -Pandroid.injected.signing.key.alias="$KEY_ALIAS" \
-            -Pandroid.injected.signing.key.password="$KEY_PASSWORD"
+            -Pandroid.injected.signing.store.file=app/demov-release.p12 \
+            -Pandroid.injected.signing.store.password="$KEY_PASS" \
+            -Pandroid.injected.signing.key.alias=demov \
+            -Pandroid.injected.signing.key.password="$KEY_PASS"
 
-      - name: Upload Release Artifacts
+      - name: Upload artifacts
         uses: actions/upload-artifact@v4
         with:
           name: demov-release-artifacts
