@@ -54,7 +54,7 @@ jobs:
           fi
           npx cap sync android
 
-      - name: Decode Release Keystore
+      - name: Decode Release Keystore (PKCS12)
         env:
           KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
         run: |
@@ -80,7 +80,7 @@ jobs:
               print(f"ERROR: Base64 decode failed: {e}", file=sys.stderr)
               sys.exit(1)
 
-          out_path = "android/app/demov-release.jks"
+          out_path = "android/app/demov-release.p12"
           with open(out_path, "wb") as f:
               f.write(data)
 
@@ -89,12 +89,11 @@ jobs:
               print("ERROR: Decoded keystore too small / corrupted", file=sys.stderr)
               sys.exit(1)
           EOF
-          cp android/app/demov-release.jks android/demov-release.jks
-          ls -lh android/app/demov-release.jks android/demov-release.jks
+          ls -lh android/app/demov-release.p12
 
       - name: Build Signed Release AAB & APK
         env:
-          KEYSTORE_PATH: ${{ github.workspace }}/android/app/demov-release.jks
+          KEYSTORE_PATH: ${{ github.workspace }}/android/app/demov-release.p12
           KEYSTORE_PASSWORD: ${{ secrets.KEY_PASS }}
           KEY_ALIAS: demov
           KEY_PASSWORD: ${{ secrets.KEY_PASS }}
@@ -104,6 +103,7 @@ jobs:
           chmod +x gradlew
           ./gradlew bundleRelease assembleRelease \
             -Pandroid.injected.signing.store.file="$KEYSTORE_PATH" \
+            -Pandroid.injected.signing.store.type=PKCS12 \
             -Pandroid.injected.signing.store.password="$KEYSTORE_PASSWORD" \
             -Pandroid.injected.signing.key.alias="$KEY_ALIAS" \
             -Pandroid.injected.signing.key.password="$KEY_PASSWORD"
