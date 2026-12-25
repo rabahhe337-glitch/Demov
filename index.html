@@ -1,8 +1,4 @@
-# Build index-v4.html: a full, self-contained HTML file for Demov with all pages (Ride, Ads, Staff, Admin),
-# map + GPS, live ad popup restricted strictly to drivers/staff, freezes on touch/click,
-# and hides immediately on cancel/close/exit without reappearing.
-
-full_v4_html = """<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="UTF-8" />
@@ -863,6 +859,65 @@ full_v4_html = """<!DOCTYPE html>
       margin-top: 7px;
       gap: 6px;
     }
+  
+    .full-auth-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 150;
+      background: linear-gradient(160deg, #0f172a 0%, #1e293b 60%, #7c2d12 100%);
+      color: #ffffff;
+      overflow-y: auto;
+      padding: 20px 16px 36px;
+      display: none;
+    }
+    .full-auth-overlay.active { display: block; }
+    .auth-container { max-width: 680px; margin: 0 auto; }
+    .auth-card {
+      background: #ffffff;
+      color: var(--ink);
+      border-radius: 22px;
+      padding: 18px;
+      box-shadow: 0 18px 40px rgba(15, 23, 42, 0.35);
+      margin-bottom: 14px;
+    }
+    .role-grid-3 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
+      gap: 10px;
+      margin-top: 12px;
+    }
+    .role-box {
+      background: var(--soft);
+      border: 1.5px solid var(--border);
+      border-radius: 16px;
+      padding: 14px;
+      text-align: center;
+    }
+    .auth-card input, .auth-card select {
+      background: #f8fafc;
+      color: var(--ink);
+    }
+    .post-card {
+      background: #ffffff;
+      border: 1.5px solid var(--border);
+      border-radius: 15px;
+      padding: 12px;
+      margin-top: 9px;
+      font-size: 12px;
+    }
+    .post-meta {
+      font-size: 11px;
+      color: var(--muted);
+      font-weight: 800;
+      margin-top: 6px;
+    }
+    .post-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+    }
+
   </style>
 </head>
 <body>
@@ -872,6 +927,146 @@ full_v4_html = """<!DOCTYPE html>
     </div>
     <h1 class="splash-title">Demov</h1>
     <p class="splash-sub">الترحيل ونقل الأثاث • بين الولايات</p>
+  </div>
+
+  
+  
+  <div id="welcomeFullScreen" class="full-auth-overlay active">
+    <div class="auth-container">
+      <div class="auth-card" style="text-align:center;">
+        <div class="logo-box" style="width:76px;height:76px;border-radius:22px;margin:0 auto 10px;">
+          <img src="https://raw.githubusercontent.com/rabahhe337-glitch/Demov/main/demov_icon_512.png" alt="Demov" />
+        </div>
+        <h2 style="margin:0 0 6px;font-weight:900;">مرحباً بك في Demov</h2>
+        <p style="margin:0 0 14px;color:var(--muted);font-size:13px;font-weight:700;">نقل الأثاث، المركبات، وعمال التوضيب والشحن عبر جميع الولايات والبلديات</p>
+        <div class="grid-2">
+          <button type="button" class="btn btn-primary" id="btnWelcomeChooseRole">إنشاء حساب جديد</button>
+          <button type="button" class="btn btn-blue" id="btnWelcomeLogin">تسجيل الدخول</button>
+        </div>
+        <div style="margin-top:8px;display:flex;gap:8px;justify-content:center;flex-wrap:wrap;">
+          <button type="button" class="btn btn-soft" id="btnWelcomeForgot">نسيت كلمة السر؟ (واتساب)</button>
+          <button type="button" class="btn btn-soft" id="btnWelcomeAdmin">دخول الإدارة</button>
+          <button type="button" class="btn btn-soft" id="btnWelcomeGuest">تصفح الخريطة</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  
+  <div id="roleSelectFullScreen" class="full-auth-overlay">
+    <div class="auth-container">
+      <div class="auth-card">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <h3 style="margin:0;font-weight:900;">اختر صفحة التسجيل المناسبة</h3>
+          <button type="button" class="btn btn-soft" style="padding:6px 12px;" data-back-welcome="1">رجوع</button>
+        </div>
+        <div class="role-grid-3">
+          <div class="role-box">
+            <div style="font-size:26px;">🚛</div>
+            <div style="font-weight:900;margin:6px 0;">تسجيل سائق</div>
+            <div style="font-size:11px;color:var(--muted);margin-bottom:10px;">قبول أو رفض الطلبات ونشر العروض</div>
+            <button type="button" class="btn btn-primary" style="width:100%;" onclick="openRoleRegisterPage('driver')">صفحة السائق</button>
+          </div>
+          <div class="role-box">
+            <div style="font-size:26px;">📦</div>
+            <div style="font-weight:900;margin:6px 0;">عامل توضيب وشحن</div>
+            <div style="font-size:11px;color:var(--muted);margin-bottom:10px;">تغليف، تحميل، وتفريغ الأثاث</div>
+            <button type="button" class="btn btn-blue" style="width:100%;" onclick="openRoleRegisterPage('worker')">صفحة العامل</button>
+          </div>
+          <div class="role-box">
+            <div style="font-size:26px;">🙋</div>
+            <div style="font-weight:900;margin:6px 0;">تسجيل زبون</div>
+            <div style="font-size:11px;color:var(--muted);margin-bottom:10px;">طلب مركبة أو فريق شحن</div>
+            <button type="button" class="btn btn-green" style="width:100%;" onclick="openRoleRegisterPage('customer')">صفحة الزبون</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  
+  <div id="registerFullScreen" class="full-auth-overlay">
+    <div class="auth-container">
+      <div class="auth-card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+          <h3 id="regFullTitle" style="margin:0;font-weight:900;">تسجيل حساب</h3>
+          <button type="button" class="btn btn-soft" style="padding:6px 12px;" id="btnRegBackRoles">تغيير النوع</button>
+        </div>
+        <form id="regFullForm">
+          <input type="hidden" id="regFullRole" value="customer" />
+          <label style="font-size:12px;font-weight:800;">الاسم الكامل</label>
+          <input type="text" id="regFullName" required placeholder="مثال: رابح بن علي" />
+          <label style="font-size:12px;font-weight:800;">رقم الهاتف</label>
+          <input type="tel" id="regFullPhone" required dir="ltr" placeholder="06XXXXXXXX" />
+          <label style="font-size:12px;font-weight:800;">كلمة السر</label>
+          <input type="password" id="regFullPass" required placeholder="أدخل كلمة السر" />
+          <div class="grid-2">
+            <div>
+              <label style="font-size:12px;font-weight:800;">الولاية</label>
+              <select id="regFullWilaya"></select>
+            </div>
+            <div>
+              <label style="font-size:12px;font-weight:800;">البلدية</label>
+              <select id="regFullCommune"></select>
+            </div>
+          </div>
+          <div id="regExtraDriver" style="display:none;">
+            <label style="font-size:12px;font-weight:800;">نوع المركبة (Harbin / Fourgon / Camion)</label>
+            <input type="text" id="regFullTruck" placeholder="مثال: Fourgon" />
+          </div>
+          <div id="regExtraWorker" style="display:none;">
+            <label style="font-size:12px;font-weight:800;">تخصص التوضيب والشحن</label>
+            <input type="text" id="regFullSkill" placeholder="فك وتركيب، تغليف، شحن..." />
+          </div>
+          <button type="submit" class="btn btn-primary" style="margin-top:6px;">تأكيد التسجيل والدخول</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  
+  <div id="loginFullScreen" class="full-auth-overlay">
+    <div class="auth-container">
+      <div class="auth-card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+          <h3 style="margin:0;font-weight:900;">تسجيل الدخول</h3>
+          <button type="button" class="btn btn-soft" style="padding:6px 12px;" data-back-welcome="1">رجوع</button>
+        </div>
+        <form id="loginFullForm">
+          <label style="font-size:12px;font-weight:800;">رقم الهاتف</label>
+          <input type="tel" id="loginFullPhone" required dir="ltr" placeholder="06XXXXXXXX" />
+          <label style="font-size:12px;font-weight:800;">كلمة السر</label>
+          <input type="password" id="loginFullPass" required placeholder="••••••••" />
+          <button type="submit" class="btn btn-primary">دخول</button>
+        </form>
+        <div style="margin-top:10px;display:flex;gap:8px;">
+          <button type="button" class="btn btn-soft" style="flex:1;" id="btnLoginToRecovery">استرجاع عبر واتساب</button>
+          <button type="button" class="btn btn-soft" style="flex:1;" id="btnLoginToRegister">حساب جديد</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  
+  <div id="recoveryFullScreen" class="full-auth-overlay">
+    <div class="auth-container">
+      <div class="auth-card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+          <h3 style="margin:0;font-weight:900;">استرجاع كلمة السر عبر واتساب</h3>
+          <button type="button" class="btn btn-soft" style="padding:6px 12px;" data-back-welcome="1">رجوع</button>
+        </div>
+        <label style="font-size:12px;font-weight:800;">رقم الهاتف</label>
+        <input type="tel" id="recFullPhone" dir="ltr" placeholder="06XXXXXXXX" />
+        <button type="button" class="btn btn-blue" style="width:100%;" id="btnSendWaCode">إرسال رمز التحقق في واتساب</button>
+        <div id="recCodeSection" style="display:none;margin-top:10px;">
+          <label style="font-size:12px;font-weight:800;">رمز التحقق</label>
+          <input type="text" id="recCodeInput" placeholder="أدخل الرمز المرسل" />
+          <label style="font-size:12px;font-weight:800;">كلمة السر الجديدة</label>
+          <input type="password" id="recNewPassInput" placeholder="كلمة سر جديدة" />
+          <button type="button" class="btn btn-green" style="width:100%;" id="btnConfirmWaReset">تأكيد تغيير كلمة السر</button>
+        </div>
+      </div>
+    </div>
   </div>
 
   <div id="fullMap"></div>
@@ -1111,6 +1306,13 @@ full_v4_html = """<!DOCTYPE html>
         <div class="driver-notice-banner">
           📢 إعلانات الترحيل ونقل الأثاث والعمال بين الولايات. السائقون يمكنهم التفاعل الفوري عبر الإشعار المتحرك أو من هنا.
         </div>
+        
+        <div class="list-card" style="background:#ffffff;border-color:#cbd5e1;margin-top:0;">
+          <div style="font-weight:900;margin-bottom:6px;">✍️ نشر منشور جديد</div>
+          <textarea id="newPostTextInput" rows="2" placeholder="اكتب إعلانك أو عرض النقل..."></textarea>
+          <button type="button" class="btn btn-primary" id="btnPublishPost">نشر المنشور</button>
+        </div>
+
         <div id="adsFeedList"></div>
       </div>
 
@@ -1149,6 +1351,13 @@ full_v4_html = """<!DOCTYPE html>
           <strong>🛡️ لوحة الإدارة — متابعة الطلبات والإعلانات</strong>
           <div style="margin-top:6px;color:var(--muted);">إدارة العروض، النقاط، وإشعارات السائقين.</div>
         </div>
+        
+        <div id="adminLoginGate" class="list-card" style="background:#fff7ed;border-color:#fdba74;">
+          <div style="font-weight:900;margin-bottom:6px;">🔐 تأكيد كلمة سر الإدارة</div>
+          <input type="password" id="adminGatePassInput" placeholder="أدخل كلمة سر الإدارة" />
+          <button type="button" class="btn btn-primary" id="btnAdminGateVerify">تفعيل الإدارة</button>
+        </div>
+
         <div id="adminSummaryBox" class="list-card">
           <div>• الإشعارات المتحركة: مخصصة للسائقين فقط</div>
           <div>• التثبيت عند اللمس/الكليك: مفعّل</div>
@@ -1799,6 +2008,324 @@ full_v4_html = """<!DOCTYPE html>
         }
       });
 
+
+      
+      const WILAYAS_DATA = {
+        "01 - أدرار": ["أدرار", "رقان", "تيميمون", "أولف", "زاوية كنتة", "أوقروت"],
+        "02 - الشلف": ["الشلف", "تنس", "أبو الحسن", "وادي الفضة", "الكريمية", "بوقادير"],
+        "03 - الأغواط": ["الأغواط", "آفلو", "قصر الحيران", "بريدة", "حاسي الرمل", "عين ماضي"],
+        "04 - أم البواقي": ["أم البواقي", "عين البيضاء", "عين مليلة", "مسكيانة", "عين فكرون", "سيقوس"],
+        "05 - باتنة": ["باتنة", "بريكة", "أريس", "مروانة", "عين التوتة", "نقاوس", "تازولت"],
+        "06 - بجاية": ["بجاية", "أقبو", "تازملت", "خراطة", "سيدي عيش", "أميزور"],
+        "07 - بسكرة": ["بسكرة", "طولقة", "سيدي عقبة", "أولاد جلال", "سيدي خالد", "زريبة الوادي"],
+        "08 - بشار": ["بشار", "القنادسة", "العبادلة", "بني ونيف", "تاغيت", "لحمر"],
+        "09 - البليدة": ["البليدة", "بوفاريك", "الأربعاء", "مفتاح", "بوعرفة", "وادي العلايق"],
+        "10 - البويرة": ["البويرة", "الأخضرية", "سور الغزلان", "عين بسام", "مشدالة", "برج أوخريص"],
+        "11 - تمنراست": ["تمنراست", "عين صالح", "إينغر", "تازروك", "أباليسا"],
+        "12 - تبسة": ["تبسة", "العوينات", "الشريعة", "بئر العاتر", "الونزة", "مرسط"],
+        "13 - تلمسان": ["تلمسان", "مغنية", "سبدو", "الغزوات", "رمشي", "الحناية"],
+        "14 - تيارت": ["تيارت", "واد ليلي", "السوقر", "مهدية", "قصر الشلالة", "فرندة", "رحوية", "عين الذهب", "الرحوية", "مغيلة"],
+        "15 - تيزي وزو": ["تيزي وزو", "عزازقة", "ذراع الميزان", "تيقزيرت", "بني يني", "واضية"],
+        "16 - الجزائر": ["الجزائر الوسطى", "باب الوادي", "الحراش", "الرويبة", "بئر مراد رايس", "الدرارية", "الشراقة", "حسين داي", "بوزريعة"],
+        "17 - الجلفة": ["الجلفة", "مسعد", "عين وسارة", "حاسي بحبح", "فيض البطمة", "دار الشيوخ", "حد الصحاري", "البيرين"],
+        "18 - جيجل": ["جيجل", "الطاهير", "الميلية", "العوانة", "زيامة منصورية"],
+        "19 - سطيف": ["سطيف", "العلمة", "عين ولمان", "بوقاعة", "عين أرنات", "بني عزيز"],
+        "20 - سعيدة": ["سعيدة", "الحساسنة", "يوب", "سيدي بوبكر", "عين السلطان"],
+        "21 - سكيكدة": ["سكيكدة", "عزابة", "القل", "تمالوس", "الحروش"],
+        "22 - سيدي بلعباس": ["سيدي بلعباس", "تلاغ", "بن باديس", "سفيزف", "رأس الماء"],
+        "23 - عنابة": ["عنابة", "البوني", "الحجار", "برحال", "عين الباردة"],
+        "24 - قالمة": ["قالمة", "وادي الزناتي", "بوشقوف", "هيليوبوليس", "قلعة بوصبع"],
+        "25 - قسنطينة": ["قسنطينة", "الخروب", "عين عبيد", "حامة بوزيان", "زيغود يوسف", "ديدوش مراد"],
+        "26 - المدية": ["المدية", "البرواقية", "قصر البخاري", "بني سليمان", "تابلاط"],
+        "27 - مستغانم": ["مستغانم", "سيدي علي", "عين تادلس", "ماسرة", "حاسي مماش"],
+        "28 - المسيلة": ["المسيلة", "بوسعادة", "سيدي عيسى", "مقرة", "حمام الضلعة"],
+        "29 - معسكر": ["معسكر", "المحمدية", "سيق", "تيغنيف", "غريس"],
+        "30 - ورقلة": ["ورقلة", "حاسي مسعود", "تقرت", "الرويسات", "البرمة"],
+        "31 - وهران": ["وهران", "السانيا", "بئر الجير", "أرزيو", "عين الترك", "بطيوة"],
+        "32 - البيض": ["البيض", "الأبيض سيدي الشيخ", "بوقطب", "بريزينة", "رقاصة"],
+        "33 - إليزي": ["إليزي", "إن أمناس", "جانت", "برج الحواس"],
+        "34 - برج بوعريريج": ["برج بوعريريج", "رأس الوادي", "المنصورة", "مجانة", "بئر قاصد علي"],
+        "35 - بومرداس": ["بومرداس", "الثنية", "برج منايل", "دلس", "خميس الخشنة"],
+        "36 - الطارف": ["الطارف", "القالة", "بن مهيدي", "الذرعان", "البسباس"],
+        "37 - تندوف": ["تندوف", "أم العسل"],
+        "38 - تيسمسيلت": ["تيسمسيلت", "ثنية الحد", "برج بونعامة", "خميستي"],
+        "39 - الوادي": ["الوادي", "الرباح", "جامعة", "المغير", "الطالب العربي"],
+        "40 - خنشلة": ["خنشلة", "قايس", "ششار", "أولاد رشاش", "الحامة"],
+        "41 - سوق أهراس": ["سوق أهراس", "سدراتة", "تاورة", "مداوروش"],
+        "42 - تيبازة": ["تيبازة", "القليعة", "شرشال", "حجوط", "فوكة"],
+        "43 - ميلة": ["ميلة", "شلغوم العيد", "فرجيوة", "تاجنانت", "وادي النجاء"],
+        "44 - عين الدفلى": ["عين الدفلى", "خميس مليانة", "العطاف", "مليانة", "جندل"],
+        "45 - النعامة": ["النعامة", "المشرية", "عين الصفراء", "مغرار"],
+        "46 - عين تموشنت": ["عين تموشنت", "بني صاف", "حمام بوحجر", "العامرية"],
+        "47 - غرداية": ["غرداية", "متليلي", "بريان", "القرارة", "المنيعة"],
+        "48 - غيليزان": ["غيليزان", "وادي رهيو", "مازونة", "الحمادنة", "عمي موسى"],
+        "49 - تيميمون": ["تيميمون", "أوقروت", "شروين"],
+        "50 - برج باجي مختار": ["برج باجي مختار", "تيمياوين"],
+        "51 - أولاد جلال": ["أولاد جلال", "سيدي خالد", "الدوسن"],
+        "52 - بني عباس": ["بني عباس", "إقلي", "كرزاز"],
+        "53 - إن صالح": ["إن صالح", "فقارة الزوى"],
+        "54 - إن قزام": ["إن قزام", "تين زواتين"],
+        "55 - تقرت": ["تقرت", "تماسين", "الطيبات", "المقارين"],
+        "56 - جانت": ["جانت", "برج الحواس"],
+        "57 - المغير": ["المغير", "جامعة", "سيدي خليل"],
+        "58 - المنيعة": ["المنيعة", "حاسي القارة"]
+      };
+      const ADMIN_PASS = "ghoufrane";
+
+
+      function showAuthScreen(idOrNull) {
+        document.querySelectorAll(".full-auth-overlay").forEach((el) => el.classList.remove("active"));
+        if (idOrNull) {
+          const target = document.getElementById(idOrNull);
+          if (target) target.classList.add("active");
+        }
+      }
+
+      function getSession() {
+        try {
+          return {
+            user: JSON.parse(localStorage.getItem("demov_current_user") || "null"),
+            isAdmin: localStorage.getItem("demov_is_admin") === "1"
+          };
+        } catch (_) {
+          return { user: null, isAdmin: false };
+        }
+      }
+
+      function populateWilayaSelects() {
+        const keys = Object.keys(WILAYAS_DATA);
+        const ids = ["pickupWilayaSelect", "dropoffWilayaSelect", "regFullWilaya"];
+        ids.forEach((id) => {
+          const sel = document.getElementById(id);
+          if (!sel) return;
+          const prev = sel.value;
+          const prefix = id.includes("WilayaSelect") ? '<option value="">' + (id === "pickupWilayaSelect" ? "ولاية الانطلاق (أو GPS)" : "ولاية الوصول (بين الولايات)") + '</option>' : "";
+          sel.innerHTML = prefix + keys.map((w) => `<option value="${w}">${w}</option>`).join("");
+          if (prev && [...sel.options].some((o) => o.value === prev)) sel.value = prev;
+        });
+        const regW = document.getElementById("regFullWilaya");
+        const regC = document.getElementById("regFullCommune");
+        if (regW && regC) {
+          const fillRegC = () => {
+            const list = WILAYAS_DATA[regW.value] || [];
+            regC.innerHTML = list.map((c) => `<option value="${c}">${c}</option>`).join("");
+          };
+          regW.removeEventListener("change", fillRegC);
+          regW.addEventListener("change", fillRegC);
+          fillRegC();
+        }
+      }
+
+      window.openRoleRegisterPage = function (role) {
+        const roleInput = document.getElementById("regFullRole");
+        const titleEl = document.getElementById("regFullTitle");
+        const exDriver = document.getElementById("regExtraDriver");
+        const exWorker = document.getElementById("regExtraWorker");
+        if (roleInput) roleInput.value = role;
+        const mapTitles = {
+          driver: "صفحة تسجيل السائق",
+          worker: "صفحة تسجيل عامل التوضيب والشحن",
+          customer: "صفحة تسجيل الزبون"
+        };
+        if (titleEl) titleEl.textContent = mapTitles[role] || "تسجيل حساب";
+        if (exDriver) exDriver.style.display = role === "driver" ? "block" : "none";
+        if (exWorker) exWorker.style.display = role === "worker" ? "block" : "none";
+        showAuthScreen("registerFullScreen");
+      };
+
+      function loadUsers() {
+        try { return JSON.parse(localStorage.getItem("demov_users_v1") || "[]"); } catch (_) { return []; }
+      }
+      function saveUsers(list) {
+        localStorage.setItem("demov_users_v1", JSON.stringify(list));
+      }
+      function loadPosts() {
+        try { return JSON.parse(localStorage.getItem("demov_posts_v1") || "[]"); } catch (_) { return []; }
+      }
+      function savePosts(list) {
+        localStorage.setItem("demov_posts_v1", JSON.stringify(list));
+      }
+
+      function renderPostsWithPermissions() {
+        const container = document.getElementById("adsFeedList");
+        if (!container) return;
+        const sess = getSession();
+        const posts = loadPosts();
+        const items = posts.length ? posts : SAMPLE_ADS.map((a, idx) => ({
+          id: a.id || ("seed-" + idx),
+          ownerId: "seed",
+          ownerName: "إعلان سابق",
+          ownerPhone: a.phone,
+          text: `${a.route} — ${a.note}`,
+          createdAt: a.meta
+        }));
+
+        container.innerHTML = items.map((p) => {
+          const isOwner = sess.user && p.ownerId === sess.user.id;
+          const canDelete = sess.isAdmin || isOwner;
+          return `
+            <div class="post-card">
+              <div style="font-weight:900;color:var(--primary-dark);">${p.ownerName || "مستخدم"}</div>
+              <div style="margin-top:4px;font-weight:700;">${p.text}</div>
+              <div class="post-meta">🕒 تاريخ وساعة النشر: ${p.createdAt || ""}</div>
+              <div class="post-actions">
+                ${sess.isAdmin && p.ownerPhone ? `<a href="tel:${p.ownerPhone}" class="btn btn-blue" style="padding:5px 10px;font-size:11px;">📞 تواصل مع صاحب المنشور</a>` : ""}
+                ${canDelete ? `<button type="button" class="btn btn-red" style="padding:5px 10px;font-size:11px;" onclick="deleteDemovPost('${p.id}')">حذف</button>` : ""}
+              </div>
+            </div>
+          `;
+        }).join("");
+      }
+
+      window.deleteDemovPost = function (id) {
+        const sess = getSession();
+        const list = loadPosts();
+        const target = list.find((x) => x.id === id);
+        if (!target) return;
+        const isOwner = sess.user && target.ownerId === sess.user.id;
+        if (!sess.isAdmin && !isOwner) {
+          showToast("الحذف متاح لصاحب المنشور أو الإدارة فقط");
+          return;
+        }
+        savePosts(list.filter((x) => x.id !== id));
+        renderPostsWithPermissions();
+        showToast("تم حذف المنشور");
+      };
+
+      const btnPublishPost = document.getElementById("btnPublishPost");
+      if (btnPublishPost) {
+        btnPublishPost.addEventListener("click", () => {
+          const inp = document.getElementById("newPostTextInput");
+          const text = inp ? inp.value.trim() : "";
+          if (!text) return showToast("اكتب نص المنشور أولاً");
+          const sess = getSession();
+          const owner = sess.user || { id: sess.isAdmin ? "admin" : "guest", name: sess.isAdmin ? "الإدارة" : "زائر", phone: "" };
+          const list = loadPosts();
+          list.unshift({
+            id: "p_" + Date.now(),
+            ownerId: owner.id,
+            ownerName: owner.name,
+            ownerPhone: owner.phone,
+            text,
+            createdAt: new Date().toLocaleString("ar-DZ")
+          });
+          savePosts(list);
+          inp.value = "";
+          renderPostsWithPermissions();
+          showToast("تم نشر المنشور");
+        });
+      }
+
+      // Enforce request permissions: cancel only for owner/admin; accept/reject only for driver/staff/admin
+      const origStartBidding = btnStartBidding ? btnStartBidding.onclick : null;
+      if (btnStartBidding) {
+        btnStartBidding.addEventListener("click", () => {
+          setTimeout(() => {
+            const sess = getSession();
+            const isDriverOrAdmin = sess.isAdmin || (sess.user && (sess.user.role === "driver" || sess.user.role === "worker"));
+            const acceptBtn = document.getElementById("btnAcceptSampleOffer");
+            const declineBtn = document.getElementById("btnDeclineSampleOffer");
+            if (acceptBtn) acceptBtn.style.display = isDriverOrAdmin ? "inline-flex" : "none";
+            if (declineBtn) declineBtn.style.display = isDriverOrAdmin ? "inline-flex" : "none";
+            if (btnCancelBidding) btnCancelBidding.style.display = "inline-flex";
+          }, 50);
+        });
+      }
+
+      // Welcome & Auth navigation bindings
+      document.getElementById("btnWelcomeChooseRole")?.addEventListener("click", () => showAuthScreen("roleSelectFullScreen"));
+      document.getElementById("btnWelcomeLogin")?.addEventListener("click", () => showAuthScreen("loginFullScreen"));
+      document.getElementById("btnWelcomeForgot")?.addEventListener("click", () => showAuthScreen("recoveryFullScreen"));
+      document.getElementById("btnWelcomeGuest")?.addEventListener("click", () => showAuthScreen(null));
+      document.getElementById("btnWelcomeAdmin")?.addEventListener("click", () => {
+        showAuthScreen(null);
+        openPage("admin");
+      });
+      document.getElementById("btnRegBackRoles")?.addEventListener("click", () => showAuthScreen("roleSelectFullScreen"));
+      document.getElementById("btnLoginToRecovery")?.addEventListener("click", () => showAuthScreen("recoveryFullScreen"));
+      document.getElementById("btnLoginToRegister")?.addEventListener("click", () => showAuthScreen("roleSelectFullScreen"));
+      document.querySelectorAll("[data-back-welcome]").forEach((b) => {
+        b.addEventListener("click", () => showAuthScreen("welcomeFullScreen"));
+      });
+
+      document.getElementById("regFullForm")?.addEventListener("submit", (e) => {
+        e.preventDefault();
+        const role = document.getElementById("regFullRole").value;
+        const phone = document.getElementById("regFullPhone").value.trim();
+        const pass = document.getElementById("regFullPass").value;
+        const user = {
+          id: "u_" + Date.now(),
+          name: document.getElementById("regFullName").value.trim(),
+          phone,
+          pass,
+          role,
+          wilaya: document.getElementById("regFullWilaya").value,
+          commune: document.getElementById("regFullCommune").value
+        };
+        const users = loadUsers().filter((u) => u.phone !== phone);
+        users.push(user);
+        saveUsers(users);
+        localStorage.setItem("demov_current_user", JSON.stringify(user));
+        localStorage.setItem("demov_role", role);
+        window.currentUserRole = role;
+        showAuthScreen(null);
+        openPage(role === "driver" || role === "worker" ? "staff" : "ride");
+        showToast("تم إنشاء الحساب بنجاح");
+      });
+
+      document.getElementById("loginFullForm")?.addEventListener("submit", (e) => {
+        e.preventDefault();
+        const phone = document.getElementById("loginFullPhone").value.trim();
+        const pass = document.getElementById("loginFullPass").value;
+        const user = loadUsers().find((u) => u.phone === phone && u.pass === pass);
+        if (!user) return showToast("رقم الهاتف أو كلمة السر غير صحيحة");
+        localStorage.setItem("demov_current_user", JSON.stringify(user));
+        localStorage.setItem("demov_role", user.role);
+        window.currentUserRole = user.role;
+        showAuthScreen(null);
+        openPage(user.role === "driver" || user.role === "worker" ? "staff" : "ride");
+        showToast("تم تسجيل الدخول");
+      });
+
+      const waCodesMap = {};
+      document.getElementById("btnSendWaCode")?.addEventListener("click", () => {
+        const phone = document.getElementById("recFullPhone").value.trim();
+        if (!phone) return showToast("أدخل رقم الهاتف أولاً");
+        const code = String(Math.floor(100000 + Math.random() * 900000));
+        waCodesMap[phone] = code;
+        document.getElementById("recCodeSection").style.display = "block";
+        const clean = phone.replace(/\D/g, "").replace(/^0/, "213");
+        window.open(`https://wa.me/${clean}?text=${encodeURIComponent("رمز استرجاع Demov: " + code)}`, "_blank");
+        showToast("تم تجهيز رمز واتساب");
+      });
+
+      document.getElementById("btnConfirmWaReset")?.addEventListener("click", () => {
+        const phone = document.getElementById("recFullPhone").value.trim();
+        const code = document.getElementById("recCodeInput").value.trim();
+        const newPass = document.getElementById("recNewPassInput").value;
+        if (!waCodesMap[phone] || waCodesMap[phone] !== code) return showToast("رمز التحقق غير صحيح");
+        const users = loadUsers();
+        const u = users.find((x) => x.phone === phone);
+        if (!u) return showToast("الحساب غير موجود");
+        u.pass = newPass;
+        saveUsers(users);
+        delete waCodesMap[phone];
+        showToast("تم تحديث كلمة السر");
+        showAuthScreen("loginFullScreen");
+      });
+
+      document.getElementById("btnAdminGateVerify")?.addEventListener("click", () => {
+        const val = document.getElementById("adminGatePassInput").value;
+        if (val !== ADMIN_PASS) return showToast("كلمة سر الإدارة غير صحيحة");
+        localStorage.setItem("demov_is_admin", "1");
+        document.getElementById("adminLoginGate").style.display = "none";
+        renderPostsWithPermissions();
+        showToast("تم تفعيل صلاحيات الإدارة");
+      });
+
+      populateWilayaSelects();
+      renderPostsWithPermissions();
+
       window.demovDriverAdGuard = {
         isDriverUser,
         showAdPopupForDriversOnly,
@@ -1809,9 +2336,3 @@ full_v4_html = """<!DOCTYPE html>
   </script>
 </body>
 </html>
-"""
-
-with open("index-v4.html", "w", encoding="utf-8") as f:
-    f.write(full_v4_html)
-
-print("index-v4.html generated successfully, bytes:", len(full_v4_html))
