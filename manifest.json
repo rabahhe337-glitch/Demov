@@ -1,0 +1,17 @@
+{
+  "id": "/Demov/",
+  "name": "Demov - الترحيل ونقل الأثاث",
+  "short_name": "Demov",
+  "description": "تطبيق الترحيل ونقل الأثاث بين الولايات",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "/Demov/",
+  "scope": "/Demov/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0f172a",
+  "theme_color": "#ea580c",
+  "icons": [
+    { "src": "/Demov/demov_icon_512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
+}
